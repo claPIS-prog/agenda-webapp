@@ -172,7 +172,7 @@
   }
   .modal-box {
     width: 100%;
-    max-width: 720px;
+    max-width: 760px;
     max-height: 88vh;
     overflow-y: auto;
     background: #ffffff;
@@ -270,88 +270,19 @@
   </div>
 </div>
 
-<!-- Modale Modifica Tutti i Campi (come Form Nominativi) -->
+<!-- Modale Modifica TUTTI CAMPI -->
 <div id="modalModifica" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalModifica')">
   <div class="modal-box">
     <div class="modal-header">
-      <div class="modal-title">✏️ Modifica Nominativo</div>
+      <div class="modal-title">✏️ Modifica Nominativo — TUTTI CAMPI</div>
       <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">✕</button>
     </div>
     <form id="formModificaContatto" onsubmit="salvaModifica(event)">
-      <div class="grid-2">
-        <div class="field">
-          <label for="edit_nominativo">Nominativo</label>
-          <input type="text" id="edit_nominativo" required>
-        </div>
-        <div class="field">
-          <label for="edit_stato">Stato</label>
-          <input type="text" id="edit_stato">
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label for="edit_cellulare">Cellulare</label>
-          <input type="text" id="edit_cellulare" oninput="aggiornaEditWhatsapp()">
-        </div>
-        <div class="field">
-          <label for="edit_whatsapp">WhatsApp</label>
-          <input type="text" id="edit_whatsapp">
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label for="edit_email">Email</label>
-          <input type="email" id="edit_email">
-        </div>
-        <div class="field">
-          <label for="edit_tipo_linea">Tipo Linea</label>
-          <select id="edit_tipo_linea">
-            <option value="Adsl">Adsl</option>
-            <option value="Connessione dati">Connessione dati</option>
-            <option value="Fibra Mb">Fibra Mb</option>
-            <option value="Fibra Gb">Fibra Gb</option>
-            <option value="Hotspot">Hotspot</option>
-            <option value="Satellitare">Satellitare</option>
-            <option value="WiFi">WiFi</option>
-            <option value="Mista">Mista</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label for="edit_server">Server</label>
-          <select id="edit_server"></select>
-        </div>
-        <div class="field">
-          <label for="edit_reseller">Reseller</label>
-          <select id="edit_reseller"></select>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label for="edit_procuratore">Procuratore</label>
-          <select id="edit_procuratore"></select>
-        </div>
-        <div class="field">
-          <label for="edit_data">Data</label>
-          <input type="date" id="edit_data">
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="edit_data_fine">Data Scadenza / Fine</label>
-        <input type="date" id="edit_data_fine">
-      </div>
-
-      <div class="field">
+      <div id="editCampiTutti" class="grid-2"></div>
+      <div class="field" style="margin-top:10px;">
         <label for="edit_note">Note / Informazioni</label>
         <textarea id="edit_note"></textarea>
       </div>
-
       <div class="modal-footer">
         <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">Annulla</button>
         <button type="submit" class="btn btn-green btn-sm">💾 Salva Modifiche</button>
@@ -366,6 +297,33 @@
   let opzioniServer = [];
   let opzioniReseller = [];
   let opzioniProcuratore = [];
+
+  const TIPI_LINEA = [
+    "Adsl",
+    "Connessione dati",
+    "Fibra Mb",
+    "Fibra Gb",
+    "Hotspot",
+    "Satellitare",
+    "WiFi",
+    "Mista"
+  ];
+
+  const CAMPI_BASE_NOMINATIVO = [
+    "nominativo",
+    "stato",
+    "cellulare",
+    "telefono",
+    "whatsapp",
+    "email",
+    "tipo_linea",
+    "server",
+    "reseller",
+    "procuratore",
+    "data",
+    "data_fine",
+    "scadenza"
+  ];
 
   try {
     if (window.Telegram && window.Telegram.WebApp) {
@@ -447,28 +405,9 @@
     return [];
   }
 
-  function popolaSelectModifica(selectId, opzioni, valoreCorrente) {
-    const sel = document.getElementById(selectId);
-    if (!sel) return;
-    const valStr = valoreCorrente == null ? "" : String(valoreCorrente);
-    const lista = [...opzioni];
-    if (valStr && !lista.some((x) => x.toLowerCase() === valStr.toLowerCase())) {
-      lista.unshift(valStr);
-    }
-    sel.innerHTML = `<option value="">-- Seleziona --</option>` + lista
-      .map((v) => `<option value="${v.replace(/"/g, "&quot;")}">${v}</option>`)
-      .join("");
-    sel.value = valStr;
-  }
-
   function costruisciUrlWhatsapp(cellulareRaw) {
     const pulito = String(cellulareRaw || "").trim().replace(/\s+/g, "");
     return `https://wa.me/${pulito}`;
-  }
-
-  function aggiornaEditWhatsapp() {
-    const cel = document.getElementById("edit_cellulare").value;
-    document.getElementById("edit_whatsapp").value = costruisciUrlWhatsapp(cel);
   }
 
   function popolaDatalistNominativi(listaNomi) {
@@ -585,6 +524,25 @@
     document.getElementById("modalDettaglio").classList.add("open");
   }
 
+  function generaSelectHtml(chiave, valoreCorrente, opzioni) {
+    const valStr = valoreCorrente == null ? "" : String(valoreCorrente);
+    const lista = [...opzioni];
+    if (valStr && !lista.some((x) => x.toLowerCase() === valStr.toLowerCase())) {
+      lista.unshift(valStr);
+    }
+    const optsHtml = [`<option value="">-- Seleziona --</option>`]
+      .concat(lista.map((v) => {
+        const sel = v === valStr ? " selected" : "";
+        return `<option value="${v.replace(/"/g, "&quot;")}"${sel}>${v}</option>`;
+      }));
+    return `
+      <div class="field">
+        <label for="edit_field_${chiave}">${chiave}</label>
+        <select id="edit_field_${chiave}" data-campo="${chiave}">${optsHtml.join("")}</select>
+      </div>
+    `;
+  }
+
   async function apriModifica(idx) {
     const item = tuttiContatti[idx];
     if (!item) return;
@@ -594,23 +552,63 @@
     if (!opzioniReseller.length) opzioniReseller = await caricaOpzioniLookup(["/api/reseller", "/api/resellers"]);
     if (!opzioniProcuratore.length) opzioniProcuratore = await caricaOpzioniLookup(["/api/procuratori", "/api/procuratore"]);
 
-    const celVal = item.cellulare ?? item.telefono ?? item.num_cellulare ?? "+39";
-    const waVal = item.whatsapp || costruisciUrlWhatsapp(celVal);
-    const lineaVal = item.tipo_linea || item.tipo || "Mista";
+    const campiNoteKeys = ["note", "informazioni", "info"];
+    let noteVal = "";
+    for (const k of campiNoteKeys) {
+      if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== "") {
+        noteVal = String(item[k]);
+        break;
+      }
+    }
+    document.getElementById("edit_note").value = noteVal;
 
-    document.getElementById("edit_nominativo").value = item.nominativo ?? item.nome ?? item.cliente ?? "";
-    document.getElementById("edit_stato").value = item.stato ?? "";
-    document.getElementById("edit_cellulare").value = celVal;
-    document.getElementById("edit_whatsapp").value = waVal;
-    document.getElementById("edit_email").value = item.email ?? "";
-    document.getElementById("edit_tipo_linea").value = lineaVal;
-    document.getElementById("edit_data").value = item.data ?? "";
-    document.getElementById("edit_data_fine").value = item.data_fine ?? item.scadenza ?? item.data_scadenza ?? "";
-    document.getElementById("edit_note").value = item.note ?? item.informazioni ?? "";
+    const chiaviEsistenti = Object.keys(item).filter((k) => k !== "id" && !campiNoteKeys.includes(k));
+    const tutteChiavi = [...chiaviEsistenti];
+    for (const c of CAMPI_BASE_NOMINATIVO) {
+      if (!tutteChiavi.includes(c)) {
+        tutteChiavi.push(c);
+      }
+    }
 
-    popolaSelectModifica("edit_server", opzioniServer, item.server ?? "");
-    popolaSelectModifica("edit_reseller", opzioniReseller, item.reseller ?? "");
-    popolaSelectModifica("edit_procuratore", opzioniProcuratore, item.procuratore ?? "");
+    const contenitore = document.getElementById("editCampiTutti");
+    contenitore.innerHTML = tutteChiavi.map((chiave) => {
+      let val = item[chiave] === null || item[chiave] === undefined ? "" : String(item[chiave]);
+      if (chiave === "tipo_linea" && !val) val = "Mista";
+      if (chiave === "cellulare" && !val) val = item.telefono ? String(item.telefono) : "+39";
+      if (chiave === "whatsapp" && !val) {
+        const celRef = item.cellulare || item.telefono || "+39";
+        val = costruisciUrlWhatsapp(celRef);
+      }
+
+      if (chiave === "tipo_linea") {
+        return generaSelectHtml(chiave, val, TIPI_LINEA);
+      }
+      if (chiave === "server") {
+        return generaSelectHtml(chiave, val, opzioniServer);
+      }
+      if (chiave === "reseller") {
+        return generaSelectHtml(chiave, val, opzioniReseller);
+      }
+      if (chiave === "procuratore") {
+        return generaSelectHtml(chiave, val, opzioniProcuratore);
+      }
+
+      const safeVal = val.replace(/"/g, "&quot;");
+      return `
+        <div class="field">
+          <label for="edit_field_${chiave}">${chiave}</label>
+          <input type="text" id="edit_field_${chiave}" data-campo="${chiave}" value="${safeVal}">
+        </div>
+      `;
+    }).join("");
+
+    const inpCell = document.getElementById("edit_field_cellulare");
+    const inpWa = document.getElementById("edit_field_whatsapp");
+    if (inpCell && inpWa) {
+      inpCell.addEventListener("input", function () {
+        inpWa.value = costruisciUrlWhatsapp(inpCell.value);
+      });
+    }
 
     document.getElementById("modalModifica").classList.add("open");
   }
@@ -620,38 +618,18 @@
     const item = tuttiContatti[idxCorrente];
     if (!item) return;
 
-    const nomVal = document.getElementById("edit_nominativo").value.trim();
-    const statoVal = document.getElementById("edit_stato").value.trim();
-    const celVal = document.getElementById("edit_cellulare").value.trim();
-    const waVal = document.getElementById("edit_whatsapp").value.trim() || costruisciUrlWhatsapp(celVal);
-    const emailVal = document.getElementById("edit_email").value.trim();
-    const lineaVal = document.getElementById("edit_tipo_linea").value;
-    const srvVal = document.getElementById("edit_server").value;
-    const resVal = document.getElementById("edit_reseller").value;
-    const procVal = document.getElementById("edit_procuratore").value;
-    const dataVal = document.getElementById("edit_data").value;
-    const fineVal = document.getElementById("edit_data_fine").value;
-    const noteVal = document.getElementById("edit_note").value;
+    const aggiornato = { ...item };
+    document.querySelectorAll("#editCampiTutti [data-campo]").forEach((el) => {
+      aggiornato[el.getAttribute("data-campo")] = el.value;
+    });
 
-    const aggiornato = {
-      ...item,
-      nominativo: nomVal,
-      nome: nomVal,
-      stato: statoVal,
-      telefono: celVal,
-      cellulare: celVal,
-      whatsapp: waVal,
-      email: emailVal,
-      tipo_linea: lineaVal,
-      server: srvVal,
-      reseller: resVal,
-      procuratore: procVal,
-      data: dataVal,
-      data_fine: fineVal,
-      scadenza: fineVal,
-      note: noteVal,
-      informazioni: noteVal
-    };
+    if ("cellulare" in aggiornato && !("whatsapp" in aggiornato)) {
+      aggiornato.whatsapp = costruisciUrlWhatsapp(aggiornato.cellulare);
+    }
+
+    const noteNuove = document.getElementById("edit_note").value;
+    if ("note" in aggiornato || !("informazioni" in aggiornato)) aggiornato.note = noteNuove;
+    if ("informazioni" in aggiornato) aggiornato.informazioni = noteNuove;
     delete aggiornato.fornitore;
 
     const idRecord = item.id;
