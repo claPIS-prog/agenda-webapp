@@ -1,331 +1,560 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lista Contatti — AgendaGest</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: #f5f5f5;
-            color: #333;
-            padding: 20px;
-        }
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-        }
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        h1 {
-            font-size: 24px;
-            color: #2c3e50;
-        }
-        .actions {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .btn {
-            padding: 10px 20px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-        .btn-primary {
-            background: #3498db;
-            color: white;
-        }
-        .btn-primary:hover {
-            background: #2980b9;
-        }
-        .btn-secondary {
-            background: #95a5a6;
-            color: white;
-        }
-        .btn-secondary:hover {
-            background: #7f8c8d;
-        }
-        .btn-success {
-            background: #27ae60;
-            color: white;
-        }
-        .btn-success:hover {
-            background: #229954;
-        }
-        .table-container {
-            background: white;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        th {
-            background: #34495e;
-            color: white;
-            padding: 12px;
-            text-align: left;
-            font-weight: 600;
-        }
-        td {
-            padding: 12px;
-            border-bottom: 1px solid #ecf0f1;
-        }
-        tr:hover {
-            background: #f8f9fa;
-        }
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.5);
-            z-index: 1000;
-            justify-content: center;
-            align-items: center;
-        }
-        .modal.active {
-            display: flex;
-        }
-        .modal-content {
-            background: white;
-            padding: 30px;
-            border-radius: 8px;
-            max-width: 500px;
-            width: 90%;
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-        .modal-header h2 {
-            font-size: 20px;
-            color: #2c3e50;
-        }
-        .close-btn {
-            background: none;
-            border: none;
-            font-size: 24px;
-            cursor: pointer;
-            color: #7f8c8d;
-        }
-        .close-btn:hover {
-            color: #2c3e50;
-        }
-        .form-group {
-            margin-bottom: 15px;
-        }
-        .form-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 600;
-            color: #555;
-        }
-        .form-group input,
-        .form-group select,
-        .form-group textarea {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 14px;
-        }
-        .form-group textarea {
-            resize: vertical;
-            min-height: 80px;
-        }
-        .modal-actions {
-            display: flex;
-            gap: 10px;
-            justify-content: flex-end;
-            margin-top: 20px;
-        }
-        .loading {
-            text-align: center;
-            padding: 20px;
-            color: #7f8c8d;
-        }
-        .empty-state {
-            text-align: center;
-            padding: 40px;
-            color: #7f8c8d;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lista Contatti — AgendaGest</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f4f4f5;
+    color: #333;
+    padding: 15px;
+}
+.container { max-width: 800px; margin: 0 auto; }
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.header h1 { font-size: 20px; color: #2c3e50; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.btn {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: #3498db; color: white; }
+.btn-success { background: #27ae60; color: white; }
+.btn-secondary { background: #95a5a6; color: white; }
+.btn-warning { background: #f39c12; color: white; }
+.btn-danger { background: #e74c3c; color: white; }
+
+.search-box {
+    position: relative;
+    margin-bottom: 15px;
+}
+.search-box input {
+    width: 100%;
+    padding: 10px 10px 10px 35px;
+    border-radius: 10px;
+    border: 1px solid #e0e0e0;
+    background: white;
+    font-size: 16px;
+    outline: none;
+}
+.search-box .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #888;
+    font-size: 14px;
+    pointer-events: none;
+}
+
+.list-container {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 15px;
+    background: #34495e;
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+}
+.list-header .col-num { width: 40px; text-align: center; }
+.list-header .col-nom { flex-grow: 1; }
+.list-header .col-tel { width: 140px; }
+.list-header .col-act { width: 120px; text-align: center; }
+
+.list-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 15px;
+    border-bottom: 1px solid #efeff4;
+    transition: background-color 0.2s;
+}
+.list-item:active { background-color: #f0f0f0; }
+.list-item:last-child { border-bottom: none; }
+
+.list-item .col-num {
+    width: 40px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 15px;
+    color: #888;
+}
+.list-item .col-nom {
+    flex-grow: 1;
+    overflow: hidden;
+}
+.list-item .col-nom .name {
+    font-weight: 600;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.list-item .col-tel {
+    width: 140px;
+    font-size: 14px;
+    color: #555;
+}
+.list-item .col-act {
+    width: 120px;
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+}
+
+.btn-icon {
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s;
+}
+.btn-icon:active { transform: scale(0.9); }
+.btn-note { background: #3498db; color: white; }
+.btn-edit { background: #f39c12; color: white; }
+.btn-delete { background: #e74c3c; color: white; }
+
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+}
+
+/* MODAL */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+    background: white;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    border-radius: 16px 16px 0 0;
+    padding: 20px;
+    overflow-y: auto;
+    animation: slideUp 0.3s ease;
+}
+@keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+.modal-header h3 { font-size: 18px; color: #2c3e50; }
+.btn-close-modal {
+    background: none;
+    border: none;
+    font-size: 22px;
+    cursor: pointer;
+    color: #888;
+}
+.btn-close-modal:hover { color: #333; }
+
+.form-group { margin-bottom: 12px; }
+.form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #888;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+}
+.form-group input,
+.form-group textarea,
+.form-group select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    background: #f9f9f9;
+}
+.form-group input:focus,
+.form-group textarea:focus {
+    border-color: #3498db;
+    background: white;
+}
+.form-group textarea { min-height: 80px; resize: vertical; }
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+.modal-actions button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.note-item {
+    background: #f9f9f9;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border-left: 3px solid #3498db;
+}
+.note-item .note-date {
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 4px;
+}
+.note-item .note-text {
+    font-size: 14px;
+    color: #333;
+}
+
+#loading {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    font-weight: bold;
+    color: #3498db;
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>📇 Lista Contatti</h1>
-            <div class="actions">
-                <button class="btn btn-primary" onclick="openModal('add')">+ Nuovo Nominativo</button>
-                <button class="btn btn-secondary" onclick="window.location.href='contabilita.html'">💰 Contabilità</button>
-                <button class="btn btn-success" onclick="loadContacts()">↻ Aggiorna</button>
-            </div>
-        </div>
 
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Nominativo</th>
-                        <th>Telefono</th>
-                    </tr>
-                </thead>
-                <tbody id="contactsTableBody">
-                    <tr>
-                        <td colspan="2" class="loading">Caricamento...</td>
-                    </tr>
-                </tbody>
-            </table>
+<div id="loading">⏳ Caricamento...</div>
+
+<div class="container">
+    <div class="header">
+        <h1>📇 Lista Contatti</h1>
+        <div class="actions">
+            <button class="btn btn-success" onclick="apriModalNominativo()">➕ Nuovo Nominativo</button>
+            <button class="btn btn-primary" onclick="window.location.href='contabilita.html'">💰 Contabilità</button>
+            <button class="btn btn-secondary" onclick="caricaContatti()">↻ Aggiorna</button>
         </div>
     </div>
 
-    <!-- Modal Nuovo/Modifica Nominativo -->
-    <div id="contactModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 id="modalTitle">Nuovo Nominativo</h2>
-                <button class="close-btn" onclick="closeModal()">✕</button>
-            </div>
-            <form id="contactForm">
-                <input type="hidden" id="contactId">
-                <div class="form-group">
-                    <label for="nominativo">Nominativo *</label>
-                    <input type="text" id="nominativo" required>
-                </div>
-                <div class="form-group">
-                    <label for="telefono">Telefono</label>
-                    <input type="tel" id="telefono">
-                </div>
-                <div class="modal-actions">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Annulla</button>
-                    <button type="submit" class="btn btn-primary">Salva</button>
-                </div>
-            </form>
-        </div>
+    <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Cerca nominativo...">
     </div>
 
-    <script>
-        const tg = window.Telegram.WebApp;
-        tg.expand();
+    <div class="list-container">
+        <div class="list-header">
+            <div class="col-num">#</div>
+            <div class="col-nom">Nominativo</div>
+            <div class="col-tel">Telefono</div>
+            <div class="col-act">Azioni</div>
+        </div>
+        <div id="listContainer"></div>
+    </div>
+</div>
 
-        let contacts = [];
+<!-- MODAL NOTE/DETTAGLI -->
+<div class="modal-overlay" id="modalNote">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="noteModalTitle">📝 Note / Dettagli</h3>
+            <button class="btn-close-modal" onclick="chiudiModalNote()">✕</button>
+        </div>
+        <div id="noteContent"></div>
+        <div class="form-group">
+            <label>Nuova Nota</label>
+            <textarea id="nuovaNota" placeholder="Scrivi una nota..."></textarea>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-secondary" onclick="chiudiModalNote()">Chiudi</button>
+            <button class="btn-success" onclick="salvaNota()">💾 Salva Nota</button>
+        </div>
+    </div>
+</div>
 
-        async function loadContacts() {
-            const tbody = document.getElementById('contactsTableBody');
-            tbody.innerHTML = '<tr><td colspan="2" class="loading">Caricamento...</td></tr>';
+<!-- MODAL NUOVO/MODIFICA NOMINATIVO -->
+<div class="modal-overlay" id="modalNominativo">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="nominativoModalTitle">➕ Nuovo Nominativo</h3>
+            <button class="btn-close-modal" onclick="chiudiModalNominativo()">✕</button>
+        </div>
+        <div class="form-group">
+            <label>Nominativo *</label>
+            <input type="text" id="f-nominativo" placeholder="Nome completo">
+        </div>
+        <div class="form-group">
+            <label>Telefono</label>
+            <input type="tel" id="f-telefono" placeholder="+39...">
+        </div>
+        <div class="form-group">
+            <label>Note / Dettagli</label>
+            <textarea id="f-note" placeholder="Informazioni aggiuntive..."></textarea>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-secondary" onclick="chiudiModalNominativo()">Annulla</button>
+            <button class="btn-success" onclick="salvaNominativo()">💾 Salva</button>
+        </div>
+    </div>
+</div>
 
-            try {
-                const response = await fetch('/api/contatti');
-                if (!response.ok) throw new Error('Errore nel caricamento');
-                
-                contacts = await response.json();
-                renderContacts();
-            } catch (error) {
-                console.error('Errore:', error);
-                tbody.innerHTML = '<tr><td colspan="2" class="empty-state">Errore nel caricamento dei contatti</td></tr>';
-            }
-        }
+<script>
+const tg = window.Telegram.WebApp;
+tg.expand();
 
-        function renderContacts() {
-            const tbody = document.getElementById('contactsTableBody');
+let contatti = [];
+let currentNominativoId = null;
+let editingId = null;
+
+async function caricaContatti() {
+    try {
+        const res = await fetch('/api/nominativi?nocache=' + Date.now());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        contatti = await res.json();
+        renderLista(contatti);
+        document.getElementById('loading').style.display = 'none';
+    } catch (e) {
+        document.getElementById('listContainer').innerHTML = 
+            `<div class="empty-state">Errore: ${e.message}</div>`;
+        document.getElementById('loading').style.display = 'none';
+    }
+}
+
+function renderLista(items) {
+    const container = document.getElementById('listContainer');
+    container.innerHTML = '';
+
+    if (items.length === 0) {
+        container.innerHTML = '<div class="empty-state">Nessun contatto trovato.</div>';
+        return;
+    }
+
+    items.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'list-item';
+        const telefono = item.telefono || item.cellulare || '-';
+        const nomeEscaped = (item.nominativo || 'Sconosciuto').replace(/'/g, "\\'");
+        
+        div.innerHTML = `
+            <div class="col-num">${index + 1}</div>
+            <div class="col-nom">
+                <div class="name">${item.nominativo || 'Sconosciuto'}</div>
+            </div>
+            <div class="col-tel">${telefono}</div>
+            <div class="col-act">
+                <button class="btn-icon btn-note" onclick="event.stopPropagation(); apriNote(${item.id}, '${nomeEscaped}')" title="Note/Dettagli">📝</button>
+                <button class="btn-icon btn-edit" onclick="event.stopPropagation(); modificaNominativo(${item.id})" title="Modifica">✏️</button>
+                <button class="btn-icon btn-delete" onclick="event.stopPropagation(); eliminaNominativo(${item.id}, '${nomeEscaped}')" title="Cancella">🗑️</button>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+// ==================== NOTE/DETTAGLI ====================
+async function apriNote(id, nome) {
+    currentNominativoId = id;
+    document.getElementById('noteModalTitle').textContent = `📝 Note di: ${nome}`;
+    document.getElementById('nuovaNota').value = '';
+    document.getElementById('modalNote').classList.add('active');
+    
+    // Carica note esistenti
+    try {
+        const res = await fetch(`/api/note?nocache=` + Date.now());
+        if (res.ok) {
+            const tutteNote = await res.json();
+            const noteUtente = tutteNote.filter(n => n.nominativo_id === id);
+            const content = document.getElementById('noteContent');
             
-            if (contacts.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="2" class="empty-state">Nessun contatto trovato</td></tr>';
-                return;
+            if (noteUtente.length === 0) {
+                content.innerHTML = '<div class="empty-state">Nessuna nota per questo nominativo.</div>';
+            } else {
+                content.innerHTML = noteUtente.map(n => `
+                    <div class="note-item">
+                        <div class="note-date">${new Date(n.creato_il).toLocaleString('it-IT')}</div>
+                        <div class="note-text">${n.messaggio || ''}</div>
+                    </div>
+                `).join('');
             }
-
-            tbody.innerHTML = contacts.map(contact => `
-                <tr>
-                    <td>${contact.nominativo || 'N/D'}</td>
-                    <td>${contact.telefono || contact.cellulare || '-'}</td>
-                </tr>
-            `).join('');
         }
+    } catch (e) {
+        document.getElementById('noteContent').innerHTML = 
+            `<div class="empty-state">Errore caricamento note: ${e.message}</div>`;
+    }
+}
 
-        function openModal(mode, contact = null) {
-            const modal = document.getElementById('contactModal');
-            const title = document.getElementById('modalTitle');
-            const form = document.getElementById('contactForm');
+function chiudiModalNote() {
+    document.getElementById('modalNote').classList.remove('active');
+    currentNominativoId = null;
+}
 
-            if (mode === 'add') {
-                title.textContent = 'Nuovo Nominativo';
-                form.reset();
-                document.getElementById('contactId').value = '';
-            } else if (mode === 'edit' && contact) {
-                title.textContent = 'Modifica Nominativo';
-                document.getElementById('contactId').value = contact.id;
-                document.getElementById('nominativo').value = contact.nominativo || '';
-                document.getElementById('telefono').value = contact.telefono || contact.cellulare || '';
-            }
-
-            modal.classList.add('active');
-        }
-
-        function closeModal() {
-            const modal = document.getElementById('contactModal');
-            modal.classList.remove('active');
-        }
-
-        document.getElementById('contactForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const id = document.getElementById('contactId').value;
-            const nominativo = document.getElementById('nominativo').value.trim();
-            const telefono = document.getElementById('telefono').value.trim();
-
-            if (!nominativo) {
-                alert('Il nominativo è obbligatorio');
-                return;
-            }
-
-            try {
-                const data = { nominativo, telefono };
-                const url = id ? `/api/contatti/${id}` : '/api/contatti';
-                const method = id ? 'PUT' : 'POST';
-
-                const response = await fetch(url, {
-                    method: method,
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
-                });
-
-                if (!response.ok) throw new Error('Errore nel salvataggio');
-
-                closeModal();
-                loadContacts();
-            } catch (error) {
-                console.error('Errore:', error);
-                alert('Errore nel salvataggio del contatto');
-            }
+async function salvaNota() {
+    if (!currentNominativoId) return;
+    const messaggio = document.getElementById('nuovaNota').value.trim();
+    if (!messaggio) {
+        tg.showPopup({ title: '⚠️ Attenzione', message: 'Scrivi una nota prima di salvare.' });
+        return;
+    }
+    
+    try {
+        const res = await fetch('/api/note', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                dati: {
+                    nominativo_id: currentNominativoId,
+                    messaggio: messaggio
+                }
+            })
         });
+        
+        if (!res.ok) throw new Error('Errore salvataggio');
+        
+        tg.showPopup({ title: '✅ Salvato', message: 'Nota aggiunta.' });
+        apriNote(currentNominativoId, ''); // Ricarica note
+    } catch (e) {
+        tg.showPopup({ title: '❌ Errore', message: e.message });
+    }
+}
 
-        // Carica i contatti all'avvio
-        loadContacts();
-    </script>
+// ==================== MODIFICA NOMINATIVO ====================
+function apriModalNominativo() {
+    editingId = null;
+    document.getElementById('nominativoModalTitle').textContent = '➕ Nuovo Nominativo';
+    document.getElementById('f-nominativo').value = '';
+    document.getElementById('f-telefono').value = '';
+    document.getElementById('f-note').value = '';
+    document.getElementById('modalNominativo').classList.add('active');
+}
+
+function modificaNominativo(id) {
+    const item = contatti.find(c => c.id === id);
+    if (!item) return;
+    
+    editingId = id;
+    document.getElementById('nominativoModalTitle').textContent = '✏️ Modifica Nominativo';
+    document.getElementById('f-nominativo').value = item.nominativo || '';
+    document.getElementById('f-telefono').value = item.telefono || item.cellulare || '';
+    document.getElementById('f-note').value = item.note || item.informazioni || '';
+    document.getElementById('modalNominativo').classList.add('active');
+}
+
+function chiudiModalNominativo() {
+    document.getElementById('modalNominativo').classList.remove('active');
+    editingId = null;
+}
+
+async function salvaNominativo() {
+    const nominativo = document.getElementById('f-nominativo').value.trim();
+    const telefono = document.getElementById('f-telefono').value.trim();
+    const note = document.getElementById('f-note').value.trim();
+    
+    if (!nominativo) {
+        tg.showPopup({ title: '⚠️ Attenzione', message: 'Nominativo obbligatorio.' });
+        return;
+    }
+    
+    try {
+        let res;
+        if (editingId) {
+            res = await fetch(`/api/nominativi/${editingId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nominativo, telefono, note, informazioni: note })
+            });
+        } else {
+            res = await fetch('/api/nominativi', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nominativo, telefono, note, informazioni: note })
+            });
+        }
+        
+        if (!res.ok) throw new Error('Errore salvataggio');
+        
+        chiudiModalNominativo();
+        await caricaContatti();
+        tg.showPopup({ title: '✅ Salvato', message: 'Nominativo salvato.' });
+    } catch (e) {
+        tg.showPopup({ title: '❌ Errore', message: e.message });
+    }
+}
+
+// ==================== ELIMINA NOMINATIVO ====================
+function eliminaNominativo(id, nome) {
+    tg.showConfirm(`Eliminare definitivamente:\n${nome}?`, async (ok) => {
+        if (!ok) return;
+        try {
+            const res = await fetch(`/api/nominativi/${id}`, { method: 'DELETE' });
+            if (!res.ok) throw new Error('Errore eliminazione');
+            await caricaContatti();
+            tg.showPopup({ title: '✅ Eliminato', message: `${nome} rimosso.` });
+        } catch (e) {
+            tg.showPopup({ title: '❌ Errore', message: e.message });
+        }
+    });
+}
+
+// ==================== RICERCA ====================
+document.getElementById('searchInput').addEventListener('input', (e) => {
+    const term = e.target.value.toLowerCase();
+    const filtered = contatti.filter(c => 
+        (c.nominativo && c.nominativo.toLowerCase().includes(term)) ||
+        (c.telefono && c.telefono.toLowerCase().includes(term)) ||
+        (c.cellulare && c.cellulare.toLowerCase().includes(term))
+    );
+    renderLista(filtered);
+});
+
+// Chiudi modali cliccando fuori
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+            overlay.classList.remove('active');
+        }
+    });
+});
+
+caricaContatti();
+</script>
 </body>
 </html>
