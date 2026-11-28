@@ -24,6 +24,15 @@ body {
     gap: 10px;
 }
 .header h1 { font-size: 20px; color: #2c3e50; }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.total-badge {
+    background: #3498db;
+    color: white;
+    padding: 6px 14px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 600;
+}
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .btn {
@@ -39,8 +48,6 @@ body {
 .btn-primary { background: #3498db; color: white; }
 .btn-success { background: #27ae60; color: white; }
 .btn-secondary { background: #95a5a6; color: white; }
-.btn-warning { background: #f39c12; color: white; }
-.btn-danger { background: #e74c3c; color: white; }
 
 .search-box {
     position: relative;
@@ -102,10 +109,7 @@ body {
     font-size: 15px;
     color: #888;
 }
-.list-item .col-nom {
-    flex-grow: 1;
-    overflow: hidden;
-}
+.list-item .col-nom { flex-grow: 1; overflow: hidden; }
 .list-item .col-nom .name {
     font-weight: 600;
     font-size: 15px;
@@ -142,11 +146,7 @@ body {
 .btn-edit { background: #f39c12; color: white; }
 .btn-delete { background: #e74c3c; color: white; }
 
-.empty-state {
-    text-align: center;
-    padding: 40px 20px;
-    color: #999;
-}
+.empty-state { text-align: center; padding: 40px 20px; color: #999; }
 
 /* MODAL */
 .modal-overlay {
@@ -191,7 +191,7 @@ body {
 }
 .btn-close-modal:hover { color: #333; }
 
-/* GRIGLIA DETTAGLI */
+/* DETTAGLI (sola lettura) */
 .detail-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -204,6 +204,10 @@ body {
     border-radius: 8px;
     border-left: 3px solid #3498db;
 }
+.detail-item.full {
+    grid-column: 1 / -1;
+    border-left-color: #27ae60;
+}
 .detail-item .label {
     font-size: 11px;
     font-weight: 600;
@@ -215,12 +219,6 @@ body {
     font-size: 14px;
     color: #333;
     word-break: break-word;
-}
-.detail-item.full {
-    grid-column: 1 / -1;
-    border-left-color: #27ae60;
-}
-.detail-item.full .value {
     white-space: pre-wrap;
 }
 
@@ -324,9 +322,12 @@ body {
 <div class="container">
     <div class="header">
         <h1>📇 Lista Contatti</h1>
-        <div class="actions">
-            <button class="btn btn-success" onclick="apriModalNuovo()">➕ Nuovo Nominativo</button>
-            <button class="btn btn-secondary" onclick="caricaContatti()">↻ Aggiorna</button>
+        <div class="header-right">
+            <div class="total-badge" id="totalBadge">Totale: 0</div>
+            <div class="actions">
+                <button class="btn btn-success" onclick="apriModalNuovo()">➕ Nuovo</button>
+                <button class="btn btn-secondary" onclick="caricaContatti()">↻ Aggiorna</button>
+            </div>
         </div>
     </div>
 
@@ -346,11 +347,11 @@ body {
     </div>
 </div>
 
-<!-- MODAL DETTAGLI/NOTE -->
+<!-- MODAL DETTAGLI (sola lettura) -->
 <div class="modal-overlay" id="modalDettagli">
     <div class="modal">
         <div class="modal-header">
-            <h3 id="dettagliTitle">📋 Dettagli Nominativo</h3>
+            <h3 id="dettagliTitle">📋 Dettagli</h3>
             <button class="btn-close-modal" onclick="chiudiModal('modalDettagli')">✕</button>
         </div>
         <div id="dettagliContent"></div>
@@ -358,11 +359,6 @@ body {
         <div class="note-section">
             <h4>📝 Note</h4>
             <div id="noteList"></div>
-            <div class="form-group full" style="margin-top: 10px;">
-                <label>Nuova Nota</label>
-                <textarea id="nuovaNota" placeholder="Scrivi una nota..."></textarea>
-            </div>
-            <button class="btn btn-success" style="width: 100%;" onclick="salvaNota()">💾 Aggiungi Nota</button>
         </div>
     </div>
 </div>
@@ -443,8 +439,8 @@ body {
             </div>
         </div>
         <div class="modal-actions">
-            <button class="btn btn-secondary" onclick="chiudiModal('modalModifica')">Annulla</button>
-            <button class="btn btn-success" onclick="salvaModifica()">💾 Salva Modifiche</button>
+            <button class="btn-secondary" onclick="chiudiModal('modalModifica')">Annulla</button>
+            <button class="btn-success" onclick="salvaModifica()">💾 Salva Modifiche</button>
         </div>
     </div>
 </div>
@@ -475,8 +471,8 @@ body {
             </div>
         </div>
         <div class="modal-actions">
-            <button class="btn btn-secondary" onclick="chiudiModal('modalNuovo')">Annulla</button>
-            <button class="btn btn-success" onclick="salvaNuovo()">💾 Salva</button>
+            <button class="btn-secondary" onclick="chiudiModal('modalNuovo')">Annulla</button>
+            <button class="btn-success" onclick="salvaNuovo()">💾 Salva</button>
         </div>
     </div>
 </div>
@@ -494,6 +490,7 @@ async function caricaContatti() {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         contatti = await res.json();
         renderLista(contatti);
+        document.getElementById('totalBadge').textContent = 'Totale: ' + contatti.length;
         document.getElementById('loading').style.display = 'none';
     } catch (e) {
         document.getElementById('listContainer').innerHTML = 
@@ -524,7 +521,7 @@ function renderLista(items) {
             </div>
             <div class="col-tel">${telefono}</div>
             <div class="col-act">
-                <button class="btn-icon btn-note" onclick="event.stopPropagation(); apriDettagli(${item.id})" title="Dettagli/Note">📋</button>
+                <button class="btn-icon btn-note" onclick="event.stopPropagation(); apriDettagli(${item.id})" title="Dettagli">📋</button>
                 <button class="btn-icon btn-edit" onclick="event.stopPropagation(); apriModifica(${item.id})" title="Modifica">✏️</button>
                 <button class="btn-icon btn-delete" onclick="event.stopPropagation(); eliminaNominativo(${item.id}, '${nomeEscaped}')" title="Cancella">🗑️</button>
             </div>
@@ -533,7 +530,7 @@ function renderLista(items) {
     });
 }
 
-// ==================== DETTAGLI ====================
+// ==================== DETTAGLI (sola lettura) ====================
 async function apriDettagli(id) {
     currentId = id;
     const item = contatti.find(c => c.id === id);
@@ -567,7 +564,6 @@ async function apriDettagli(id) {
         </div>
     `;
     
-    document.getElementById('nuovaNota').value = '';
     await caricaNote(id);
     document.getElementById('modalDettagli').classList.add('active');
 }
@@ -597,33 +593,6 @@ async function caricaNote(id) {
     }
 }
 
-async function salvaNota() {
-    if (!currentId) return;
-    const messaggio = document.getElementById('nuovaNota').value.trim();
-    if (!messaggio) {
-        tg.showPopup({ title: '⚠️', message: 'Scrivi una nota.' });
-        return;
-    }
-    
-    try {
-        const res = await fetch('/api/note', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                dati: { nominativo_id: currentId, messaggio }
-            })
-        });
-        
-        if (!res.ok) throw new Error('Errore');
-        
-        document.getElementById('nuovaNota').value = '';
-        await caricaNote(currentId);
-        tg.showPopup({ title: '✅', message: 'Nota aggiunta.' });
-    } catch (e) {
-        tg.showPopup({ title: '❌', message: e.message });
-    }
-}
-
 // ==================== MODIFICA ====================
 async function apriModifica(id) {
     currentId = id;
@@ -645,9 +614,7 @@ async function apriModifica(id) {
     document.getElementById('m-stato').value = item.stato || '';
     document.getElementById('m-note').value = item.note || item.informazioni || '';
     
-    // Carica datalist
     await caricaDatalist();
-    
     document.getElementById('modalModifica').classList.add('active');
 }
 
