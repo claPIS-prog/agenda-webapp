@@ -138,8 +138,8 @@
         <input type="text" id="cellulare" name="cellulare" value="+39" placeholder="+393330123456" oninput="aggiornaWhatsapp()">
       </div>
       <div class="field">
-        <label for="whatsapp">WhatsApp</label>
-        <input type="text" id="whatsapp" name="whatsapp" value="https://wa.me/+39" placeholder="https://wa.me/+393330123456">
+        <label for="whatsapp">Whatsapp</label>
+        <input type="text" id="whatsapp" name="whatsapp" value="https://wa.me/+39" placeholder="https://wa.me/+393330123456" oninput="whatsappManuale = true">
       </div>
     </div>
 
@@ -209,6 +209,19 @@
 </div>
 
 <script>
+  let whatsappManuale = false;
+
+  const TIPI_LINEA_OPZIONI = [
+    "Adsl",
+    "Connessione dati",
+    "Fibra Mb",
+    "Fibra Gb",
+    "Hotspot",
+    "Satellitare",
+    "WiFi",
+    "Mista"
+  ];
+
   try {
     if (window.Telegram && window.Telegram.WebApp) {
       window.Telegram.WebApp.expand();
@@ -240,9 +253,20 @@
     return `https://wa.me/${pulito}`;
   }
 
-  function aggiornaWhatsapp() {
+  function aggiornaWhatsapp(forza) {
+    if (whatsappManuale && !forza) return;
     const cel = document.getElementById("cellulare").value;
     document.getElementById("whatsapp").value = costruisciUrlWhatsapp(cel);
+  }
+
+  function popolaTipoLinea(valoreDefault) {
+    const sel = document.getElementById("tipo_linea");
+    if (!sel) return;
+    const target = valoreDefault && TIPI_LINEA_OPZIONI.includes(valoreDefault) ? valoreDefault : "Mista";
+    sel.innerHTML = TIPI_LINEA_OPZIONI
+      .map((op) => `<option value="${op}"${op === target ? " selected" : ""}>${op}</option>`)
+      .join("");
+    sel.value = target;
   }
 
   function estraiArray(data) {
@@ -258,9 +282,12 @@
   function leggiEtichettaVoce(voce) {
     if (typeof voce === "string") return voce.trim();
     if (voce && typeof voce === "object") {
-      return String(
-        voce.nome || voce.server || voce.reseller || voce.procuratore || voce.valore || voce.descrizione || ""
-      ).trim();
+      if (voce.nome && String(voce.nome).trim()) return String(voce.nome).trim();
+      for (const [k, v] of Object.entries(voce)) {
+        if (k === "id" || v === null || v === undefined) continue;
+        const s = String(v).trim();
+        if (s) return s;
+      }
     }
     return "";
   }
@@ -305,6 +332,7 @@
   }
 
   async function inizializzaForm() {
+    whatsappManuale = false;
     const oggi = new Date().toISOString().slice(0, 10);
     if (!document.getElementById("data").value) {
       document.getElementById("data").value = oggi;
@@ -312,8 +340,8 @@
     if (!document.getElementById("cellulare").value) {
       document.getElementById("cellulare").value = "+39";
     }
-    document.getElementById("tipo_linea").value = "Mista";
-    aggiornaWhatsapp();
+    popolaTipoLinea("Mista");
+    aggiornaWhatsapp(true);
 
     await Promise.all([
       popolaSelectDaEndpoint("server", "-- Seleziona Server --", ["/api/server", "/api/servers"]),
@@ -324,17 +352,18 @@
 
   function resetForm() {
     document.getElementById("formNominativo").reset();
+    whatsappManuale = false;
     document.getElementById("data").value = new Date().toISOString().slice(0, 10);
     document.getElementById("cellulare").value = "+39";
-    document.getElementById("tipo_linea").value = "Mista";
-    aggiornaWhatsapp();
+    popolaTipoLinea("Mista");
+    aggiornaWhatsapp(true);
   }
 
   async function salvaNominativo(ev) {
     ev.preventDefault();
-    aggiornaWhatsapp();
+    aggiornaWhatsapp(!whatsappManuale);
 
-    const cellulareVal = document.getElementById("cellulare").value.trim();
+    const cellulareVal = document.getElementById("cellulare").value.trim() || "+39";
     const whatsappVal = document.getElementById("whatsapp").value.trim() || costruisciUrlWhatsapp(cellulareVal);
     const noteVal = document.getElementById("note").value.trim();
 
@@ -345,7 +374,7 @@
       cellulare: cellulareVal,
       whatsapp: whatsappVal,
       email: document.getElementById("email").value.trim(),
-      tipo_linea: document.getElementById("tipo_linea").value,
+      tipo_linea: document.getElementById("tipo_linea").value || "Mista",
       server: document.getElementById("server").value,
       reseller: document.getElementById("reseller").value,
       procuratore: document.getElementById("procuratore").value,
