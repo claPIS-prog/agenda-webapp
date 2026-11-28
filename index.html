@@ -441,10 +441,10 @@
   async function inizializza() {
     resetNuovoForm();
     await Promise.all([
-      popolaSelectDaApi("add_buffett", ["/api/buffett", "/api/buffet"], ["nome", "buffett", "valore"]),
-      popolaSelectDaApi("add_modalita_pagamento", ["/api/metodi_pagamento"], ["nome", "modalita_pagamento", "valore"]),
-      popolaSelectDaApi("add_server", ["/api/server", "/api/servers"], ["nome", "server", "valore"]),
-      popolaSelectDaApi("add_reseller", ["/api/reseller", "/api/resellers"], ["nome", "reseller", "valore"])
+      popolaSelectDaApi("add_buffett", ["/api/buffett", "/api/buffet", "/api/tabelle/buffett"], ["nome", "buffett", "nominativo", "valore"]),
+      popolaSelectDaApi("add_modalita_pagamento", ["/api/metodi_pagamento", "/api/tabelle/metodi_pagamento"], ["nome", "modalita_pagamento", "nominativo", "valore"]),
+      popolaSelectDaApi("add_server", ["/api/server", "/api/servers", "/api/tabelle/server"], ["nome", "server", "nominativo", "valore", "descrizione"]),
+      popolaSelectDaApi("add_reseller", ["/api/reseller", "/api/resellers", "/api/tabelle/reseller"], ["nome", "reseller", "nominativo", "valore", "descrizione"])
     ]);
   }
 

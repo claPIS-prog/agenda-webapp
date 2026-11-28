@@ -537,10 +537,10 @@
 
   async function caricaTabelleSelect() {
     [opzioniBuffett, opzioniPagamento, opzioniServer, opzioniReseller] = await Promise.all([
-      caricaOpzioni(["/api/buffett", "/api/buffet"], ["nome", "buffett", "valore"]),
-      caricaOpzioni(["/api/metodi_pagamento"], ["nome", "modalita_pagamento", "valore"]),
-      caricaOpzioni(["/api/server", "/api/servers"], ["nome", "server", "valore"]),
-      caricaOpzioni(["/api/reseller", "/api/resellers"], ["nome", "reseller", "valore"])
+      caricaOpzioni(["/api/buffett", "/api/buffet", "/api/tabelle/buffett"], ["nome", "buffett", "nominativo", "valore"]),
+      caricaOpzioni(["/api/metodi_pagamento", "/api/tabelle/metodi_pagamento"], ["nome", "modalita_pagamento", "nominativo", "valore"]),
+      caricaOpzioni(["/api/server", "/api/servers", "/api/tabelle/server"], ["nome", "server", "nominativo", "valore", "descrizione"]),
+      caricaOpzioni(["/api/reseller", "/api/resellers", "/api/tabelle/reseller"], ["nome", "reseller", "nominativo", "valore", "descrizione"])
     ]);
   }
 

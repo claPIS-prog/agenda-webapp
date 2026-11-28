@@ -96,6 +96,21 @@ def _leggi_tabella_semplice(table_name: str, order_col: str = "id"):
         conn.close()
 
 
+def _normalizza_voci_tabella(rows: list[dict], chiavi_extra: tuple[str, ...]) -> list[dict]:
+    normalizzate = []
+    for r in rows:
+        d = dict(r)
+        val = ""
+        for k in ("nome", *chiavi_extra, "nominativo", "valore", "descrizione"):
+            if d.get(k) is not None and str(d.get(k)).strip():
+                val = str(d.get(k)).strip()
+                break
+        if val and not d.get("nome"):
+            d["nome"] = val
+        normalizzate.append(d)
+    return normalizzate
+
+
 async def _crea_voce_tabella(table_name: str, request: Request, campi_chiave: tuple[str, ...]):
     tab = _nome_tabella_sicuro(table_name)
     _verifica_utente_se_disponibile(request)
@@ -1352,7 +1367,7 @@ def api_metodi_pagamento(request: Request = None):
         _verifica_utente_se_disponibile(request)
         rows = _leggi_tabella_semplice("metodi_pagamento", "id")
         if rows:
-            return rows
+            return _normalizza_voci_tabella(rows, ("modalita_pagamento",))
     except HTTPException:
         raise
     except Exception:
@@ -1367,14 +1382,14 @@ def api_reseller_lista(request: Request = None):
     for tab in ("reseller", "resellers"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return rows
+            return _normalizza_voci_tabella(rows, ("reseller",))
     return []
 
 
 @app.post("/api/reseller")
 @app.post("/api/resellers")
 async def api_reseller_crea(request: Request):
-    return await _crea_voce_tabella("reseller", request, ("nome", "reseller", "valore", "descrizione"))
+    return await _crea_voce_tabella("reseller", request, ("nome", "reseller", "nominativo", "valore", "descrizione"))
 
 
 @app.delete("/api/reseller/{item_id}")
@@ -1390,14 +1405,14 @@ def api_procuratori_lista(request: Request = None):
     for tab in ("procuratori", "procuratore"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return rows
+            return _normalizza_voci_tabella(rows, ("procuratore",))
     return []
 
 
 @app.post("/api/procuratori")
 @app.post("/api/procuratore")
 async def api_procuratori_crea(request: Request):
-    return await _crea_voce_tabella("procuratori", request, ("nome", "procuratore", "valore", "descrizione"))
+    return await _crea_voce_tabella("procuratori", request, ("nome", "procuratore", "nominativo", "valore", "descrizione"))
 
 
 @app.delete("/api/procuratori/{item_id}")
@@ -1415,7 +1430,7 @@ def api_operatori_lista(request: Request = None):
     for tab in ("operatori_it", "operatori", "operatore_it", "operatore"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return rows
+            return _normalizza_voci_tabella(rows, ("operatore", "operatori_it"))
     return []
 
 
@@ -1425,7 +1440,7 @@ def api_operatori_lista(request: Request = None):
 @app.post("/api/operatore_it")
 async def api_operatori_crea(request: Request):
     return await _crea_voce_tabella(
-        "operatori_it", request, ("nome", "operatore", "operatori_it", "valore", "descrizione")
+        "operatori_it", request, ("nome", "operatore", "operatori_it", "nominativo", "valore", "descrizione")
     )
 
 
@@ -1444,14 +1459,14 @@ def api_server_lista(request: Request = None):
     for tab in ("server", "servers"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return rows
+            return _normalizza_voci_tabella(rows, ("server",))
     return []
 
 
 @app.post("/api/server")
 @app.post("/api/servers")
 async def api_server_crea(request: Request):
-    return await _crea_voce_tabella("server", request, ("nome", "server", "valore", "descrizione"))
+    return await _crea_voce_tabella("server", request, ("nome", "server", "nominativo", "valore", "descrizione"))
 
 
 @app.delete("/api/server/{item_id}")
@@ -1468,7 +1483,7 @@ def api_sistemi_operativi_lista(request: Request = None):
     for tab in ("sistemi_operativi", "sistema_operativo", "so"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return rows
+            return _normalizza_voci_tabella(rows, ("sistema_operativo", "so"))
     return []
 
 
@@ -1477,7 +1492,7 @@ def api_sistemi_operativi_lista(request: Request = None):
 @app.post("/api/so")
 async def api_sistemi_operativi_crea(request: Request):
     return await _crea_voce_tabella(
-        "sistemi_operativi", request, ("nome", "sistema_operativo", "so", "valore", "descrizione")
+        "sistemi_operativi", request, ("nome", "sistema_operativo", "so", "nominativo", "valore", "descrizione")
     )
 
 
@@ -1495,7 +1510,7 @@ def api_buffett_lista(request: Request = None):
     for tab in ("buffett", "buffet"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return rows
+            return _normalizza_voci_tabella(rows, ("buffett", "buffet"))
     return []
 
 
@@ -1503,7 +1518,7 @@ def api_buffett_lista(request: Request = None):
 @app.post("/api/buffet")
 async def api_buffett_crea(request: Request):
     return await _crea_voce_tabella(
-        "buffett", request, ("nome", "buffett", "buffet", "valore", "descrizione")
+        "buffett", request, ("nome", "buffett", "buffet", "nominativo", "valore", "descrizione")
     )
 
 
@@ -1520,7 +1535,7 @@ def api_dispositivi_lista(request: Request = None):
     for tab in ("dispositivi", "dispositivo"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return rows
+            return _normalizza_voci_tabella(rows, ("dispositivo",))
     return []
 
 
@@ -1528,7 +1543,7 @@ def api_dispositivi_lista(request: Request = None):
 @app.post("/api/dispositivo")
 async def api_dispositivi_crea(request: Request):
     return await _crea_voce_tabella(
-        "dispositivi", request, ("nome", "dispositivo", "valore", "descrizione")
+        "dispositivi", request, ("nome", "dispositivo", "nominativo", "valore", "descrizione")
     )
 
 
@@ -1545,7 +1560,7 @@ def api_permessi_lista(request: Request = None):
     for tab in ("permessi", "permesso"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return rows
+            return _normalizza_voci_tabella(rows, ("permesso",))
     return []
 
 
@@ -1553,7 +1568,7 @@ def api_permessi_lista(request: Request = None):
 @app.post("/api/permesso")
 async def api_permessi_crea(request: Request):
     return await _crea_voce_tabella(
-        "permessi", request, ("nome", "permesso", "valore", "descrizione")
+        "permessi", request, ("nome", "permesso", "nominativo", "valore", "descrizione")
     )
 
 
@@ -1567,13 +1582,14 @@ def api_permessi_elimina(item_id: int, request: Request):
 @app.get("/api/{table_name}")
 def api_tabella_generica_lista(table_name: str, request: Request = None):
     _verifica_utente_se_disponibile(request)
-    return _leggi_tabella_semplice(table_name, "id")
+    rows = _leggi_tabella_semplice(table_name, "id")
+    return _normalizza_voci_tabella(rows, (table_name,))
 
 
 @app.post("/api/tabelle/{table_name}")
 @app.post("/api/{table_name}")
 async def api_tabella_generica_crea(table_name: str, request: Request):
-    return await _crea_voce_tabella(table_name, request, ("nome", "valore", "descrizione"))
+    return await _crea_voce_tabella(table_name, request, ("nome", "nominativo", "valore", "descrizione"))
 
 
 @app.delete("/api/tabelle/{table_name}/{item_id}")
