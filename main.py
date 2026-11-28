@@ -22,6 +22,7 @@ HTML_ALIASES = {
     "contabilita_dettagli": ["contabilita_dettagli.html", "contabilita_dettaglio.html"],
     "tabella": ["tabelle.html", "tabella.html"],
     "tabelle": ["tabelle.html", "tabella.html"],
+    "elencazione": ["contatti.html", "elencazione.html"],
 }
 
 
@@ -277,6 +278,37 @@ def _elimina_voce_tabella(table_name: str, item_id: int, request: Request):
         conn.close()
 
 
+def _assicura_colonne_nominativi(cur, tab_name: str):
+    tab = _nome_tabella_sicuro(tab_name)
+    colonne = [
+        ("nominativo", "TEXT"),
+        ("telefono", "TEXT"),
+        ("cellulare", "TEXT"),
+        ("whatsapp", "TEXT"),
+        ("email", "TEXT"),
+        ("tipo_linea", "TEXT"),
+        ("server", "TEXT"),
+        ("reseller", "TEXT"),
+        ("procuratore", "TEXT"),
+        ("data", "TEXT"),
+        ("data_fine", "TEXT"),
+        ("scadenza", "TEXT"),
+        ("stato", "TEXT"),
+        ("note", "TEXT"),
+        ("informazioni", "TEXT"),
+    ]
+    for col, col_type in colonne:
+        try:
+            cur.execute(f"ALTER TABLE {tab} ADD COLUMN IF NOT EXISTS {col} {col_type}")
+        except Exception:
+            conn_err = getattr(cur, "connection", None)
+            if conn_err is not None:
+                try:
+                    conn_err.rollback()
+                except Exception:
+                    pass
+
+
 def _aggiorna_record_dinamico(item_id: int, data: dict, request: Request = None, tabelle_target: tuple[str, ...] = ("nominativi", "contatti", "clienti", "anagrafica", "scadenze", "calcoli", "rinnovi")):
     _verifica_utente_se_disponibile(request)
     try:
@@ -295,6 +327,9 @@ def _aggiorna_record_dinamico(item_id: int, data: dict, request: Request = None,
                 )
                 if not tab_exists:
                     continue
+
+                if tab in ("nominativi", "contatti"):
+                    _assicura_colonne_nominativi(cur, tab)
 
                 cur.execute(
                     """
@@ -975,35 +1010,53 @@ async def api_nominativi_crea(request: Request):
                         id SERIAL PRIMARY KEY,
                         nominativo TEXT NOT NULL,
                         telefono TEXT,
+                        cellulare TEXT,
+                        whatsapp TEXT,
                         email TEXT,
+                        tipo_linea TEXT,
+                        server TEXT,
+                        reseller TEXT,
+                        procuratore TEXT,
                         data TEXT,
+                        data_fine TEXT,
                         stato TEXT,
-                        note TEXT
+                        note TEXT,
+                        informazioni TEXT
                     )
                     """
                 )
+            else:
+                _assicura_colonne_nominativi(cur, "nominativi")
 
-            telefono = str(data.get("telefono") or "").strip()
+            telefono = str(data.get("telefono") or data.get("cellulare") or "").strip()
+            cellulare = str(data.get("cellulare") or data.get("telefono") or "").strip()
+            whatsapp = str(data.get("whatsapp") or "").strip() or (f"https://wa.me/{cellulare}" if cellulare else "")
             email = str(data.get("email") or "").strip()
+            tipo_linea = str(data.get("tipo_linea") or "Mista").strip()
+            server = str(data.get("server") or "").strip()
+            reseller = str(data.get("reseller") or "").strip()
+            procuratore = str(data.get("procuratore") or "").strip()
             data_op = str(data.get("data") or "").strip()
+            data_fine = str(data.get("data_fine") or data.get("scadenza") or "").strip()
             stato = str(data.get("stato") or "").strip()
-            note = str(data.get("note") or "").strip()
+            note = str(data.get("note") or data.get("informazioni") or "").strip()
 
-            try:
-                cur.execute(
-                    """
-                    INSERT INTO nominativi (nominativo, telefono, email, data, stato, note)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                    RETURNING id, nominativo, telefono, email, data, stato, note
-                    """,
-                    (nominativo, telefono, email, data_op, stato, note),
+            cur.execute(
+                """
+                INSERT INTO nominativi (
+                    nominativo, telefono, cellulare, whatsapp, email,
+                    tipo_linea, server, reseller, procuratore,
+                    data, data_fine, stato, note, informazioni
                 )
-            except Exception:
-                conn.rollback()
-                cur.execute(
-                    "INSERT INTO nominativi (nominativo) VALUES (%s) RETURNING id, nominativo",
-                    (nominativo,),
-                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING *
+                """,
+                (
+                    nominativo, telefono, cellulare, whatsapp, email,
+                    tipo_linea, server, reseller, procuratore,
+                    data_op, data_fine, stato, note, note,
+                ),
+            )
             row = cur.fetchone()
         conn.commit()
         if isinstance(row, dict):

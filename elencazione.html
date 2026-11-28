@@ -115,6 +115,16 @@
     margin-bottom: 6px;
     flex-wrap: wrap;
   }
+  .prog-num {
+    display: inline-block;
+    background: #e2e8f0;
+    color: #1e293b;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-right: 6px;
+  }
   .card-meta {
     font-size: 13px;
     color: #555555;
@@ -162,7 +172,7 @@
   }
   .modal-box {
     width: 100%;
-    max-width: 680px;
+    max-width: 720px;
     max-height: 88vh;
     overflow-y: auto;
     background: #ffffff;
@@ -201,13 +211,14 @@
     color: #444444;
     margin-bottom: 4px;
   }
-  .field input, .field textarea {
+  .field input, .field select, .field textarea {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
     font-size: 13px;
     color: #222222;
+    background: #ffffff;
   }
   .field textarea {
     min-height: 72px;
@@ -259,19 +270,88 @@
   </div>
 </div>
 
-<!-- Modale Modifica Tutti i Campi -->
+<!-- Modale Modifica Tutti i Campi (come Form Nominativi) -->
 <div id="modalModifica" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalModifica')">
   <div class="modal-box">
     <div class="modal-header">
-      <div class="modal-title">✏️ Modifica Nominativo (Tutti i Campi)</div>
+      <div class="modal-title">✏️ Modifica Nominativo</div>
       <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">✕</button>
     </div>
     <form id="formModificaContatto" onsubmit="salvaModifica(event)">
-      <div id="editCampiDinamici" class="grid-2"></div>
-      <div class="field" style="margin-top:10px;">
+      <div class="grid-2">
+        <div class="field">
+          <label for="edit_nominativo">Nominativo</label>
+          <input type="text" id="edit_nominativo" required>
+        </div>
+        <div class="field">
+          <label for="edit_stato">Stato</label>
+          <input type="text" id="edit_stato">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="edit_cellulare">Cellulare</label>
+          <input type="text" id="edit_cellulare" oninput="aggiornaEditWhatsapp()">
+        </div>
+        <div class="field">
+          <label for="edit_whatsapp">WhatsApp</label>
+          <input type="text" id="edit_whatsapp">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="edit_email">Email</label>
+          <input type="email" id="edit_email">
+        </div>
+        <div class="field">
+          <label for="edit_tipo_linea">Tipo Linea</label>
+          <select id="edit_tipo_linea">
+            <option value="Adsl">Adsl</option>
+            <option value="Connessione dati">Connessione dati</option>
+            <option value="Fibra Mb">Fibra Mb</option>
+            <option value="Fibra Gb">Fibra Gb</option>
+            <option value="Hotspot">Hotspot</option>
+            <option value="Satellitare">Satellitare</option>
+            <option value="WiFi">WiFi</option>
+            <option value="Mista">Mista</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="edit_server">Server</label>
+          <select id="edit_server"></select>
+        </div>
+        <div class="field">
+          <label for="edit_reseller">Reseller</label>
+          <select id="edit_reseller"></select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="edit_procuratore">Procuratore</label>
+          <select id="edit_procuratore"></select>
+        </div>
+        <div class="field">
+          <label for="edit_data">Data</label>
+          <input type="date" id="edit_data">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="edit_data_fine">Data Scadenza / Fine</label>
+        <input type="date" id="edit_data_fine">
+      </div>
+
+      <div class="field">
         <label for="edit_note">Note / Informazioni</label>
         <textarea id="edit_note"></textarea>
       </div>
+
       <div class="modal-footer">
         <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">Annulla</button>
         <button type="submit" class="btn btn-green btn-sm">💾 Salva Modifiche</button>
@@ -283,6 +363,9 @@
 <script>
   let tuttiContatti = [];
   let idxCorrente = -1;
+  let opzioniServer = [];
+  let opzioniReseller = [];
+  let opzioniProcuratore = [];
 
   try {
     if (window.Telegram && window.Telegram.WebApp) {
@@ -331,6 +414,63 @@
     return it.nominativo || it.nome || it.cliente || "Senza nominativo";
   }
 
+  function leggiEtichettaVoce(voce) {
+    if (typeof voce === "string") return voce.trim();
+    if (voce && typeof voce === "object") {
+      return String(
+        voce.nome || voce.server || voce.reseller || voce.procuratore || voce.valore || voce.descrizione || ""
+      ).trim();
+    }
+    return "";
+  }
+
+  async function caricaOpzioniLookup(urls) {
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { headers: getAuthHeaders() });
+        if (!res.ok) continue;
+        const arr = estraiArray(await res.json());
+        const unici = [];
+        const visti = new Set();
+        for (const r of arr) {
+          const et = leggiEtichettaVoce(r);
+          if (!et) continue;
+          const k = et.toLowerCase();
+          if (!visti.has(k)) {
+            visti.add(k);
+            unici.push(et);
+          }
+        }
+        if (unici.length) return unici;
+      } catch (e) {}
+    }
+    return [];
+  }
+
+  function popolaSelectModifica(selectId, opzioni, valoreCorrente) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const valStr = valoreCorrente == null ? "" : String(valoreCorrente);
+    const lista = [...opzioni];
+    if (valStr && !lista.some((x) => x.toLowerCase() === valStr.toLowerCase())) {
+      lista.unshift(valStr);
+    }
+    sel.innerHTML = `<option value="">-- Seleziona --</option>` + lista
+      .map((v) => `<option value="${v.replace(/"/g, "&quot;")}">${v}</option>`)
+      .join("");
+    sel.value = valStr;
+  }
+
+  function costruisciUrlWhatsapp(cellulareRaw) {
+    const pulito = String(cellulareRaw || "").trim().replace(/\s+/g, "");
+    return `https://wa.me/${pulito}`;
+  }
+
+  function aggiornaEditWhatsapp() {
+    const cel = document.getElementById("edit_cellulare").value;
+    document.getElementById("edit_whatsapp").value = costruisciUrlWhatsapp(cel);
+  }
+
   function popolaDatalistNominativi(listaNomi) {
     const dl = document.getElementById("listaNominativi");
     if (!dl) return;
@@ -359,27 +499,30 @@
       return;
     }
 
-    box.innerHTML = items.map((it) => {
+    box.innerHTML = items.map((it, pos) => {
       const idx = tuttiContatti.indexOf(it);
+      const progressivo = pos + 1;
       const nom = leggiNome(it);
-      const tipo = it.tipo || "-";
+      const tipoLinea = it.tipo_linea || it.tipo || "-";
       const srv = it.server || "-";
       const res = it.reseller || "-";
+      const proc = it.procuratore || "-";
       const scad = it.data_fine || it.scadenza || it.data_scadenza || "-";
-      const tel = it.telefono || it.cellulare || it.num_cellulare || "";
-      const telHtml = tel ? ` &nbsp;|&nbsp; <strong>Tel:</strong> ${String(tel)}` : "";
+      const tel = it.cellulare || it.telefono || it.num_cellulare || "";
+      const telHtml = tel ? ` &nbsp;|&nbsp; <strong>Cell:</strong> ${String(tel)}` : "";
       const noteText = it.informazioni || it.note || "";
       const noteHtml = noteText ? `<br><strong>Note:</strong> ${String(noteText)}` : "";
 
       return `
         <div class="card-item">
           <div class="card-top">
-            <span>${String(nom)}</span>
+            <span><span class="prog-num">#${progressivo}</span>${String(nom)}</span>
           </div>
           <div class="card-meta">
-            <strong>Tipo:</strong> ${String(tipo)} &nbsp;|&nbsp;
+            <strong>Tipo Linea:</strong> ${String(tipoLinea)} &nbsp;|&nbsp;
             <strong>Server:</strong> ${String(srv)} &nbsp;|&nbsp;
             <strong>Reseller:</strong> ${String(res)} &nbsp;|&nbsp;
+            <strong>Procuratore:</strong> ${String(proc)} &nbsp;|&nbsp;
             <strong>Scadenza:</strong> ${String(scad)}
             ${telHtml}
             ${noteHtml}
@@ -425,10 +568,14 @@
 
     document.getElementById("dettaglioTitolo").textContent = `📄 Dettaglio: ${leggiNome(item)}`;
     const corpo = document.getElementById("dettaglioCorpo");
-    corpo.innerHTML = Object.entries(item).map(([k, v]) => {
-      const val = v === null || v === undefined || v === "" ? "-" : String(v);
-      return `<div class="detail-row"><strong>${k}:</strong> ${val}</div>`;
-    }).join("");
+    const escluseDettaglio = new Set(["fornitore"]);
+    corpo.innerHTML = Object.entries(item)
+      .filter(([k]) => !escluseDettaglio.has(String(k).toLowerCase()))
+      .map(([k, v]) => {
+        const val = v === null || v === undefined || v === "" ? "-" : String(v);
+        return `<div class="detail-row"><strong>${k}:</strong> ${val}</div>`;
+      })
+      .join("");
 
     document.getElementById("btnDettaglioModifica").onclick = function () {
       chiudiModale("modalDettaglio");
@@ -438,35 +585,32 @@
     document.getElementById("modalDettaglio").classList.add("open");
   }
 
-  function apriModifica(idx) {
+  async function apriModifica(idx) {
     const item = tuttiContatti[idx];
     if (!item) return;
     idxCorrente = idx;
 
-    const campiNoteKeys = ["note", "informazioni", "info"];
-    let noteVal = "";
-    for (const k of campiNoteKeys) {
-      if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== "") {
-        noteVal = String(item[k]);
-        break;
-      }
-    }
-    document.getElementById("edit_note").value = noteVal;
+    if (!opzioniServer.length) opzioniServer = await caricaOpzioniLookup(["/api/server", "/api/servers"]);
+    if (!opzioniReseller.length) opzioniReseller = await caricaOpzioniLookup(["/api/reseller", "/api/resellers"]);
+    if (!opzioniProcuratore.length) opzioniProcuratore = await caricaOpzioniLookup(["/api/procuratori", "/api/procuratore"]);
 
-    const contenitore = document.getElementById("editCampiDinamici");
-    const escluse = new Set(["id", ...campiNoteKeys]);
-    const chiavi = Object.keys(item).filter((k) => !escluse.has(k));
+    const celVal = item.cellulare ?? item.telefono ?? item.num_cellulare ?? "+39";
+    const waVal = item.whatsapp || costruisciUrlWhatsapp(celVal);
+    const lineaVal = item.tipo_linea || item.tipo || "Mista";
 
-    contenitore.innerHTML = chiavi.map((chiave) => {
-      const val = item[chiave] === null || item[chiave] === undefined ? "" : String(item[chiave]);
-      const safeVal = val.replace(/"/g, "&quot;");
-      return `
-        <div class="field">
-          <label for="edit_field_${chiave}">${chiave}</label>
-          <input type="text" id="edit_field_${chiave}" data-campo="${chiave}" value="${safeVal}">
-        </div>
-      `;
-    }).join("");
+    document.getElementById("edit_nominativo").value = item.nominativo ?? item.nome ?? item.cliente ?? "";
+    document.getElementById("edit_stato").value = item.stato ?? "";
+    document.getElementById("edit_cellulare").value = celVal;
+    document.getElementById("edit_whatsapp").value = waVal;
+    document.getElementById("edit_email").value = item.email ?? "";
+    document.getElementById("edit_tipo_linea").value = lineaVal;
+    document.getElementById("edit_data").value = item.data ?? "";
+    document.getElementById("edit_data_fine").value = item.data_fine ?? item.scadenza ?? item.data_scadenza ?? "";
+    document.getElementById("edit_note").value = item.note ?? item.informazioni ?? "";
+
+    popolaSelectModifica("edit_server", opzioniServer, item.server ?? "");
+    popolaSelectModifica("edit_reseller", opzioniReseller, item.reseller ?? "");
+    popolaSelectModifica("edit_procuratore", opzioniProcuratore, item.procuratore ?? "");
 
     document.getElementById("modalModifica").classList.add("open");
   }
@@ -476,14 +620,39 @@
     const item = tuttiContatti[idxCorrente];
     if (!item) return;
 
-    const aggiornato = { ...item };
-    document.querySelectorAll("#editCampiDinamici input[data-campo]").forEach((inp) => {
-      aggiornato[inp.getAttribute("data-campo")] = inp.value;
-    });
+    const nomVal = document.getElementById("edit_nominativo").value.trim();
+    const statoVal = document.getElementById("edit_stato").value.trim();
+    const celVal = document.getElementById("edit_cellulare").value.trim();
+    const waVal = document.getElementById("edit_whatsapp").value.trim() || costruisciUrlWhatsapp(celVal);
+    const emailVal = document.getElementById("edit_email").value.trim();
+    const lineaVal = document.getElementById("edit_tipo_linea").value;
+    const srvVal = document.getElementById("edit_server").value;
+    const resVal = document.getElementById("edit_reseller").value;
+    const procVal = document.getElementById("edit_procuratore").value;
+    const dataVal = document.getElementById("edit_data").value;
+    const fineVal = document.getElementById("edit_data_fine").value;
+    const noteVal = document.getElementById("edit_note").value;
 
-    const noteNuove = document.getElementById("edit_note").value;
-    if ("note" in aggiornato || !("informazioni" in aggiornato)) aggiornato.note = noteNuove;
-    if ("informazioni" in aggiornato) aggiornato.informazioni = noteNuove;
+    const aggiornato = {
+      ...item,
+      nominativo: nomVal,
+      nome: nomVal,
+      stato: statoVal,
+      telefono: celVal,
+      cellulare: celVal,
+      whatsapp: waVal,
+      email: emailVal,
+      tipo_linea: lineaVal,
+      server: srvVal,
+      reseller: resVal,
+      procuratore: procVal,
+      data: dataVal,
+      data_fine: fineVal,
+      scadenza: fineVal,
+      note: noteVal,
+      informazioni: noteVal
+    };
+    delete aggiornato.fornitore;
 
     const idRecord = item.id;
     let ok = false;
@@ -566,6 +735,12 @@
     nascondiBanner();
     const box = document.getElementById("listaContatti");
     box.innerHTML = '<div class="empty-box">Caricamento contatti...</div>';
+
+    [opzioniServer, opzioniReseller, opzioniProcuratore] = await Promise.all([
+      caricaOpzioniLookup(["/api/server", "/api/servers"]),
+      caricaOpzioniLookup(["/api/reseller", "/api/resellers"]),
+      caricaOpzioniLookup(["/api/procuratori", "/api/procuratore"])
+    ]);
 
     for (const url of ["/api/contatti", "/api/nominativi"]) {
       try {

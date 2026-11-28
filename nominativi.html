@@ -3,9 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Carica Nominativo</title>
+<title>Nominativo</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="/auth.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body {
@@ -20,93 +19,91 @@
     padding: 16px;
   }
   .container {
-    max-width: 680px;
+    max-width: 820px;
     margin: 0 auto;
     background: #ffffff;
     border-radius: 10px;
     padding: 20px;
     box-shadow: 0 2px 6px rgba(0,0,0,0.08);
   }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
   h2 {
-    text-align: center;
-    margin: 0 0 6px;
-    color: #333333;
+    margin: 0;
+    color: #222222;
     font-size: 20px;
   }
-  .badge-wrap {
-    text-align: center;
-    margin-bottom: 18px;
-  }
-  .badge {
-    display: inline-block;
-    background: #0088cc;
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: bold;
-    padding: 4px 10px;
-    border-radius: 999px;
-  }
-  .form-group {
-    margin-bottom: 14px;
-  }
-  label {
-    display: block;
+  .btn {
+    padding: 9px 14px;
+    border: none;
+    border-radius: 6px;
     font-size: 13px;
     font-weight: bold;
-    color: #444444;
-    margin-bottom: 6px;
+    cursor: pointer;
+    color: #ffffff;
+    background: #0088cc;
   }
-  input, select, textarea {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid #d0d7de;
-    border-radius: 6px;
-    font-size: 14px;
-    background: #ffffff;
-    color: #222222;
-  }
-  textarea {
-    min-height: 76px;
-    resize: vertical;
-  }
-  .row-2 {
+  .btn:active { opacity: 0.85; }
+  .btn-green { background: #2e7d32; }
+  .btn-gray { background: #607d8b; }
+  .grid-2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
   }
-  .btn {
+  @media (max-width: 600px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  .field {
+    margin-bottom: 12px;
+  }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: bold;
+    color: #334155;
+    margin-bottom: 4px;
+  }
+  .field input, .field select, .field textarea {
     width: 100%;
-    padding: 12px;
-    border: none;
+    padding: 9px 11px;
+    border: 1px solid #cbd5e1;
     border-radius: 6px;
     font-size: 14px;
-    font-weight: bold;
-    cursor: pointer;
-    color: #ffffff;
-    background: #2e7d32;
-    margin-top: 6px;
+    color: #1e293b;
+    background: #ffffff;
   }
-  .btn-secondary {
-    background: #607d8b;
-    margin-top: 10px;
+  .field textarea {
+    min-height: 76px;
+    resize: vertical;
   }
-  .btn:active {
-    opacity: 0.85;
-  }
-  .msg {
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
     margin-top: 14px;
-    padding: 12px;
+    flex-wrap: wrap;
+  }
+  .status-banner {
+    margin-bottom: 14px;
+    padding: 10px 12px;
     border-radius: 6px;
     font-size: 13px;
     display: none;
   }
-  .msg.ok {
+  .status-banner.ok {
     display: block;
     background: #e8f5e9;
     color: #1b5e20;
     border: 1px solid #a5d6a7;
   }
-  .msg.err {
+  .status-banner.err {
     display: block;
     background: #ffebee;
     color: #b71c1c;
@@ -116,60 +113,99 @@
 </head>
 <body>
 <div class="container">
-  <h2>👤 Carica Nominativo</h2>
-  <div class="badge-wrap"><span class="badge">Contatti</span></div>
+  <div class="top-bar">
+    <h2>👤 Nominativo</h2>
+    <button type="button" class="btn btn-gray" onclick="vaiListaContatti()">📋 Lista Contatti</button>
+  </div>
 
-  <form id="formNominativo">
-    <div class="form-group">
-      <label for="nominativo">Nominativo</label>
-      <input type="text" id="nominativo" name="nominativo" placeholder="Inserisci nome e cognome o ragione sociale" required>
+  <div id="statusBanner" class="status-banner"></div>
+
+  <form id="formNominativo" onsubmit="salvaNominativo(event)">
+    <div class="grid-2">
+      <div class="field">
+        <label for="nominativo">Nominativo</label>
+        <input type="text" id="nominativo" name="nominativo" placeholder="Nome e cognome o ragione sociale" required>
+      </div>
+      <div class="field">
+        <label for="stato">Stato</label>
+        <input type="text" id="stato" name="stato" placeholder="Es. Attivo">
+      </div>
     </div>
 
-    <div class="row-2">
-      <div class="form-group">
-        <label for="telefono">Telefono / Cellulare</label>
-        <input type="text" id="telefono" name="telefono" placeholder="Numero di telefono">
+    <div class="grid-2">
+      <div class="field">
+        <label for="cellulare">Cellulare</label>
+        <input type="text" id="cellulare" name="cellulare" value="+39" placeholder="+393330123456" oninput="aggiornaWhatsapp()">
       </div>
-      <div class="form-group">
+      <div class="field">
+        <label for="whatsapp">WhatsApp</label>
+        <input type="text" id="whatsapp" name="whatsapp" value="https://wa.me/+39" placeholder="https://wa.me/+393330123456">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
         <label for="email">Email</label>
-        <input type="email" id="email" name="email" placeholder="nome@esempio.it">
+        <input type="email" id="email" name="email" placeholder="email@esempio.it">
       </div>
-    </div>
-
-    <div class="row-2">
-      <div class="form-group">
-        <label for="procuratore">Procuratore</label>
-        <select id="procuratore" name="procuratore">
-          <option value="">- Seleziona -</option>
+      <div class="field">
+        <label for="tipo_linea">Tipo Linea</label>
+        <select id="tipo_linea" name="tipo_linea">
+          <option value="Adsl">Adsl</option>
+          <option value="Connessione dati">Connessione dati</option>
+          <option value="Fibra Mb">Fibra Mb</option>
+          <option value="Fibra Gb">Fibra Gb</option>
+          <option value="Hotspot">Hotspot</option>
+          <option value="Satellitare">Satellitare</option>
+          <option value="WiFi">WiFi</option>
+          <option value="Mista" selected>Mista</option>
         </select>
       </div>
-      <div class="form-group">
-        <label for="stato">Stato / Categoria</label>
-        <input type="text" id="stato" name="stato" placeholder="Es. Cliente, Contatto">
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="server">Server</label>
+        <select id="server" name="server">
+          <option value="">-- Seleziona Server --</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="reseller">Reseller</label>
+        <select id="reseller" name="reseller">
+          <option value="">-- Seleziona Reseller --</option>
+        </select>
       </div>
     </div>
 
-    <div class="row-2">
-      <div class="form-group">
-        <label for="data">Data Iscrizione</label>
+    <div class="grid-2">
+      <div class="field">
+        <label for="procuratore">Procuratore</label>
+        <select id="procuratore" name="procuratore">
+          <option value="">-- Seleziona Procuratore --</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="data">Data</label>
         <input type="date" id="data" name="data">
       </div>
-      <div class="form-group">
-        <label for="data_fine">Data Fine</label>
-        <input type="date" id="data_fine" name="data_fine">
-      </div>
     </div>
 
-    <div class="form-group">
-      <label for="note">Informazioni / Note</label>
-      <textarea id="note" name="note" placeholder="Eventuali note sul nominativo..."></textarea>
+    <div class="field">
+      <label for="data_fine">Data Scadenza / Fine</label>
+      <input type="date" id="data_fine" name="data_fine">
     </div>
 
-    <button type="submit" class="btn">💾 Salva Nominativo</button>
-    <button type="button" id="btnVaiLista" class="btn btn-secondary" onclick="vaiListaContatti()">📋 Vai a Lista</button>
+    <div class="field">
+      <label for="note">Note / Informazioni</label>
+      <textarea id="note" name="note" placeholder="Note aggiuntive..."></textarea>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-gray" onclick="resetForm()">Pulisci</button>
+      <button type="submit" class="btn btn-green">💾 Salva Nominativo</button>
+    </div>
   </form>
-
-  <div id="msgBox" class="msg"></div>
 </div>
 
 <script>
@@ -182,105 +218,162 @@
   function getAuthHeaders() {
     const headers = { "Content-Type": "application/json" };
     try {
-      if (typeof window.getAuthHeaders === "function" && window.getAuthHeaders !== getAuthHeaders) {
-        Object.assign(headers, window.getAuthHeaders());
-      } else if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
+      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
         headers["X-Telegram-Init-Data"] = window.Telegram.WebApp.initData;
       }
     } catch (e) {}
     return headers;
   }
 
-  function mostraMessaggio(testo, ok) {
-    const box = document.getElementById("msgBox");
-    box.textContent = testo;
-    box.className = "msg " + (ok ? "ok" : "err");
-  }
-
   function vaiListaContatti() {
-    window.location.href = "/lista.html?t=" + Date.now();
+    window.location.href = "/contatti.html?t=" + Date.now();
   }
 
-  async function caricaOpzioniIniziali() {
-    const oggi = new Date().toISOString().slice(0, 10);
-    const dataEl = document.getElementById("data");
-    if (dataEl && !dataEl.value) dataEl.value = oggi;
+  function mostraBanner(testo, ok) {
+    const el = document.getElementById("statusBanner");
+    el.textContent = testo;
+    el.className = "status-banner " + (ok ? "ok" : "err");
+  }
 
-    try {
-      const res = await fetch("/api/procuratori", { headers: getAuthHeaders() });
-      if (res.ok) {
-        const items = await res.json();
-        const sel = document.getElementById("procuratore");
-        (Array.isArray(items) ? items : []).forEach((it) => {
-          const val = typeof it === "string" ? it : (it.nome || it.procuratore || it.valore || "");
-          if (val) {
-            const opt = document.createElement("option");
-            opt.value = val;
-            opt.textContent = val;
-            sel.appendChild(opt);
-          }
-        });
+  function costruisciUrlWhatsapp(cellulareRaw) {
+    const pulito = String(cellulareRaw || "").trim().replace(/\s+/g, "");
+    return `https://wa.me/${pulito}`;
+  }
+
+  function aggiornaWhatsapp() {
+    const cel = document.getElementById("cellulare").value;
+    document.getElementById("whatsapp").value = costruisciUrlWhatsapp(cel);
+  }
+
+  function estraiArray(data) {
+    if (Array.isArray(data)) return data;
+    if (data && typeof data === "object") {
+      for (const k of ["righe", "items", "dati", "data", "results"]) {
+        if (Array.isArray(data[k])) return data[k];
       }
-    } catch (e) {}
+    }
+    return [];
   }
 
-  document.getElementById("formNominativo").addEventListener("submit", async function (ev) {
+  function leggiEtichettaVoce(voce) {
+    if (typeof voce === "string") return voce.trim();
+    if (voce && typeof voce === "object") {
+      return String(
+        voce.nome || voce.server || voce.reseller || voce.procuratore || voce.valore || voce.descrizione || ""
+      ).trim();
+    }
+    return "";
+  }
+
+  async function popolaSelectDaEndpoint(selectId, placeholder, urls) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const precedente = sel.value;
+    let righe = [];
+
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { headers: getAuthHeaders() });
+        if (!res.ok) continue;
+        const arr = estraiArray(await res.json());
+        if (arr.length > 0) {
+          righe = arr;
+          break;
+        }
+      } catch (e) {}
+    }
+
+    const valoriUnici = [];
+    const visti = new Set();
+    for (const r of righe) {
+      const etichetta = leggiEtichettaVoce(r);
+      if (!etichetta) continue;
+      const chiave = etichetta.toLowerCase();
+      if (!visti.has(chiave)) {
+        visti.add(chiave);
+        valoriUnici.push(etichetta);
+      }
+    }
+
+    sel.innerHTML = `<option value="">${placeholder}</option>` + valoriUnici
+      .map((v) => `<option value="${v.replace(/"/g, "&quot;")}">${v}</option>`)
+      .join("");
+
+    if (precedente && valoriUnici.includes(precedente)) {
+      sel.value = precedente;
+    }
+  }
+
+  async function inizializzaForm() {
+    const oggi = new Date().toISOString().slice(0, 10);
+    if (!document.getElementById("data").value) {
+      document.getElementById("data").value = oggi;
+    }
+    if (!document.getElementById("cellulare").value) {
+      document.getElementById("cellulare").value = "+39";
+    }
+    document.getElementById("tipo_linea").value = "Mista";
+    aggiornaWhatsapp();
+
+    await Promise.all([
+      popolaSelectDaEndpoint("server", "-- Seleziona Server --", ["/api/server", "/api/servers"]),
+      popolaSelectDaEndpoint("reseller", "-- Seleziona Reseller --", ["/api/reseller", "/api/resellers"]),
+      popolaSelectDaEndpoint("procuratore", "-- Seleziona Procuratore --", ["/api/procuratori", "/api/procuratore"])
+    ]);
+  }
+
+  function resetForm() {
+    document.getElementById("formNominativo").reset();
+    document.getElementById("data").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("cellulare").value = "+39";
+    document.getElementById("tipo_linea").value = "Mista";
+    aggiornaWhatsapp();
+  }
+
+  async function salvaNominativo(ev) {
     ev.preventDefault();
+    aggiornaWhatsapp();
+
+    const cellulareVal = document.getElementById("cellulare").value.trim();
+    const whatsappVal = document.getElementById("whatsapp").value.trim() || costruisciUrlWhatsapp(cellulareVal);
+    const noteVal = document.getElementById("note").value.trim();
+
     const payload = {
       nominativo: document.getElementById("nominativo").value.trim(),
-      nome: document.getElementById("nominativo").value.trim(),
-      telefono: document.getElementById("telefono").value.trim(),
-      cellulare: document.getElementById("telefono").value.trim(),
+      stato: document.getElementById("stato").value.trim(),
+      telefono: cellulareVal,
+      cellulare: cellulareVal,
+      whatsapp: whatsappVal,
       email: document.getElementById("email").value.trim(),
-      procuratore: document.getElementById("procuratore").value.trim(),
+      tipo_linea: document.getElementById("tipo_linea").value,
+      server: document.getElementById("server").value,
+      reseller: document.getElementById("reseller").value,
+      procuratore: document.getElementById("procuratore").value,
       data: document.getElementById("data").value,
       data_fine: document.getElementById("data_fine").value,
-      stato: document.getElementById("stato").value.trim(),
-      note: document.getElementById("note").value.trim()
+      note: noteVal,
+      informazioni: noteVal
     };
 
-    if (!payload.nominativo) {
-      mostraMessaggio("Inserisci un nominativo prima di salvare.", false);
-      return;
-    }
-
-    const endpoints = ["/api/nominativi", "/api/contatti", "/api/clienti"];
-    let salvato = false;
-    let ultimoErrore = "Errore durante il salvataggio del nominativo";
-
-    for (const url of endpoints) {
-      try {
-        const res = await fetch(url, {
-          method: "POST",
-          headers: getAuthHeaders(),
-          body: JSON.stringify(payload)
-        });
-        if (res.ok) {
-          salvato = true;
-          break;
-        }
-        if (res.status !== 404 && res.status !== 405) {
-          const txt = await res.text();
-          ultimoErrore = `Errore HTTP ${res.status}: ${txt || url}`;
-          break;
-        }
-      } catch (e) {
-        ultimoErrore = "Errore di rete: " + e.message;
+    try {
+      const res = await fetch("/api/nominativi", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        mostraBanner("Errore salvataggio: " + (errText || res.status), false);
+        return;
       }
+      mostraBanner("Nominativo salvato con successo.", true);
+      resetForm();
+    } catch (e) {
+      mostraBanner("Errore di rete durante il salvataggio.", false);
     }
+  }
 
-    if (salvato) {
-      mostraMessaggio("Nominativo salvato correttamente. Puoi aprire Lista Contatti.", true);
-      document.getElementById("nominativo").value = "";
-      document.getElementById("telefono").value = "";
-      document.getElementById("email").value = "";
-      document.getElementById("note").value = "";
-    } else {
-      mostraMessaggio(ultimoErrore, false);
-    }
-  });
-
-  caricaOpzioniIniziali();
+  inizializzaForm();
 </script>
 </body>
 </html>
