@@ -13,7 +13,7 @@ body {
     color: #333;
     padding: 15px;
 }
-.container { max-width: 800px; margin: 0 auto; }
+.container { max-width: 900px; margin: 0 auto; }
 
 .header {
     display: flex;
@@ -73,7 +73,6 @@ body {
 }
 .list-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     padding: 12px 15px;
     background: #34495e;
@@ -163,7 +162,7 @@ body {
 .modal {
     background: white;
     width: 100%;
-    max-width: 600px;
+    max-width: 700px;
     max-height: 90vh;
     border-radius: 16px 16px 0 0;
     padding: 20px;
@@ -179,6 +178,8 @@ body {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #3498db;
 }
 .modal-header h3 { font-size: 18px; color: #2c3e50; }
 .btn-close-modal {
@@ -190,10 +191,51 @@ body {
 }
 .btn-close-modal:hover { color: #333; }
 
-.form-group { margin-bottom: 12px; }
+/* GRIGLIA DETTAGLI */
+.detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+.detail-item {
+    background: #f9f9f9;
+    padding: 10px;
+    border-radius: 8px;
+    border-left: 3px solid #3498db;
+}
+.detail-item .label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #888;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+}
+.detail-item .value {
+    font-size: 14px;
+    color: #333;
+    word-break: break-word;
+}
+.detail-item.full {
+    grid-column: 1 / -1;
+    border-left-color: #27ae60;
+}
+.detail-item.full .value {
+    white-space: pre-wrap;
+}
+
+/* FORM MODIFICA */
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+.form-group { margin-bottom: 10px; }
+.form-group.full { grid-column: 1 / -1; }
 .form-group label {
     display: block;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     color: #888;
     margin-bottom: 4px;
@@ -211,11 +253,41 @@ body {
     background: #f9f9f9;
 }
 .form-group input:focus,
-.form-group textarea:focus {
+.form-group textarea:focus,
+.form-group select:focus {
     border-color: #3498db;
     background: white;
 }
-.form-group textarea { min-height: 80px; resize: vertical; }
+.form-group textarea { min-height: 70px; resize: vertical; }
+
+/* NOTE */
+.note-section {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid #e0e0e0;
+}
+.note-section h4 {
+    font-size: 15px;
+    color: #2c3e50;
+    margin-bottom: 10px;
+}
+.note-item {
+    background: #f0f8ff;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border-left: 3px solid #3498db;
+}
+.note-item .note-date {
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 4px;
+}
+.note-item .note-text {
+    font-size: 14px;
+    color: #333;
+    white-space: pre-wrap;
+}
 
 .modal-actions {
     display: flex;
@@ -230,23 +302,6 @@ body {
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
-}
-
-.note-item {
-    background: #f9f9f9;
-    padding: 10px;
-    border-radius: 8px;
-    margin-bottom: 8px;
-    border-left: 3px solid #3498db;
-}
-.note-item .note-date {
-    font-size: 11px;
-    color: #888;
-    margin-bottom: 4px;
-}
-.note-item .note-text {
-    font-size: 14px;
-    color: #333;
 }
 
 #loading {
@@ -270,8 +325,7 @@ body {
     <div class="header">
         <h1>📇 Lista Contatti</h1>
         <div class="actions">
-            <button class="btn btn-success" onclick="apriModalNominativo()">➕ Nuovo Nominativo</button>
-            <button class="btn btn-primary" onclick="window.location.href='contabilita.html'">💰 Contabilità</button>
+            <button class="btn btn-success" onclick="apriModalNuovo()">➕ Nuovo Nominativo</button>
             <button class="btn btn-secondary" onclick="caricaContatti()">↻ Aggiorna</button>
         </div>
     </div>
@@ -292,47 +346,137 @@ body {
     </div>
 </div>
 
-<!-- MODAL NOTE/DETTAGLI -->
-<div class="modal-overlay" id="modalNote">
+<!-- MODAL DETTAGLI/NOTE -->
+<div class="modal-overlay" id="modalDettagli">
     <div class="modal">
         <div class="modal-header">
-            <h3 id="noteModalTitle">📝 Note / Dettagli</h3>
-            <button class="btn-close-modal" onclick="chiudiModalNote()">✕</button>
+            <h3 id="dettagliTitle">📋 Dettagli Nominativo</h3>
+            <button class="btn-close-modal" onclick="chiudiModal('modalDettagli')">✕</button>
         </div>
-        <div id="noteContent"></div>
-        <div class="form-group">
-            <label>Nuova Nota</label>
-            <textarea id="nuovaNota" placeholder="Scrivi una nota..."></textarea>
-        </div>
-        <div class="modal-actions">
-            <button class="btn-secondary" onclick="chiudiModalNote()">Chiudi</button>
-            <button class="btn-success" onclick="salvaNota()">💾 Salva Nota</button>
+        <div id="dettagliContent"></div>
+        
+        <div class="note-section">
+            <h4>📝 Note</h4>
+            <div id="noteList"></div>
+            <div class="form-group full" style="margin-top: 10px;">
+                <label>Nuova Nota</label>
+                <textarea id="nuovaNota" placeholder="Scrivi una nota..."></textarea>
+            </div>
+            <button class="btn btn-success" style="width: 100%;" onclick="salvaNota()">💾 Aggiungi Nota</button>
         </div>
     </div>
 </div>
 
-<!-- MODAL NUOVO/MODIFICA NOMINATIVO -->
-<div class="modal-overlay" id="modalNominativo">
+<!-- MODAL MODIFICA -->
+<div class="modal-overlay" id="modalModifica">
     <div class="modal">
         <div class="modal-header">
-            <h3 id="nominativoModalTitle">➕ Nuovo Nominativo</h3>
-            <button class="btn-close-modal" onclick="chiudiModalNominativo()">✕</button>
+            <h3 id="modificaTitle">✏️ Modifica Nominativo</h3>
+            <button class="btn-close-modal" onclick="chiudiModal('modalModifica')">✕</button>
         </div>
-        <div class="form-group">
-            <label>Nominativo *</label>
-            <input type="text" id="f-nominativo" placeholder="Nome completo">
-        </div>
-        <div class="form-group">
-            <label>Telefono</label>
-            <input type="tel" id="f-telefono" placeholder="+39...">
-        </div>
-        <div class="form-group">
-            <label>Note / Dettagli</label>
-            <textarea id="f-note" placeholder="Informazioni aggiuntive..."></textarea>
+        <div class="form-grid">
+            <div class="form-group full">
+                <label>Nominativo *</label>
+                <input type="text" id="m-nominativo">
+            </div>
+            <div class="form-group">
+                <label>Telefono</label>
+                <input type="tel" id="m-telefono">
+            </div>
+            <div class="form-group">
+                <label>Cellulare</label>
+                <input type="tel" id="m-cellulare">
+            </div>
+            <div class="form-group">
+                <label>WhatsApp</label>
+                <input type="text" id="m-whatsapp">
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="m-email">
+            </div>
+            <div class="form-group">
+                <label>Tipo Linea</label>
+                <select id="m-tipo_linea">
+                    <option value="">-- Seleziona --</option>
+                    <option value="Mono">Mono</option>
+                    <option value="Multi">Multi</option>
+                    <option value="Mista">Mista</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Server</label>
+                <input type="text" id="m-server" list="server-list">
+                <datalist id="server-list"></datalist>
+            </div>
+            <div class="form-group">
+                <label>Reseller</label>
+                <input type="text" id="m-reseller" list="reseller-list">
+                <datalist id="reseller-list"></datalist>
+            </div>
+            <div class="form-group">
+                <label>Procuratore</label>
+                <input type="text" id="m-procuratore" list="procuratore-list">
+                <datalist id="procuratore-list"></datalist>
+            </div>
+            <div class="form-group">
+                <label>Data Iscrizione</label>
+                <input type="date" id="m-data">
+            </div>
+            <div class="form-group">
+                <label>Data Fine / Scadenza</label>
+                <input type="date" id="m-data_fine">
+            </div>
+            <div class="form-group">
+                <label>Stato</label>
+                <select id="m-stato">
+                    <option value="">-- Seleziona --</option>
+                    <option value="Attivo">Attivo</option>
+                    <option value="Scaduto">Scaduto</option>
+                    <option value="In Prova">In Prova</option>
+                    <option value="Sospeso">Sospeso</option>
+                </select>
+            </div>
+            <div class="form-group full">
+                <label>Note / Informazioni</label>
+                <textarea id="m-note" rows="3"></textarea>
+            </div>
         </div>
         <div class="modal-actions">
-            <button class="btn-secondary" onclick="chiudiModalNominativo()">Annulla</button>
-            <button class="btn-success" onclick="salvaNominativo()">💾 Salva</button>
+            <button class="btn btn-secondary" onclick="chiudiModal('modalModifica')">Annulla</button>
+            <button class="btn btn-success" onclick="salvaModifica()">💾 Salva Modifiche</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL NUOVO -->
+<div class="modal-overlay" id="modalNuovo">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>➕ Nuovo Nominativo</h3>
+            <button class="btn-close-modal" onclick="chiudiModal('modalNuovo')">✕</button>
+        </div>
+        <div class="form-grid">
+            <div class="form-group full">
+                <label>Nominativo *</label>
+                <input type="text" id="n-nominativo">
+            </div>
+            <div class="form-group">
+                <label>Telefono</label>
+                <input type="tel" id="n-telefono">
+            </div>
+            <div class="form-group">
+                <label>Cellulare</label>
+                <input type="tel" id="n-cellulare">
+            </div>
+            <div class="form-group full">
+                <label>Note</label>
+                <textarea id="n-note" rows="2"></textarea>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="chiudiModal('modalNuovo')">Annulla</button>
+            <button class="btn btn-success" onclick="salvaNuovo()">💾 Salva</button>
         </div>
     </div>
 </div>
@@ -342,8 +486,7 @@ const tg = window.Telegram.WebApp;
 tg.expand();
 
 let contatti = [];
-let currentNominativoId = null;
-let editingId = null;
+let currentId = null;
 
 async function caricaContatti() {
     try {
@@ -381,8 +524,8 @@ function renderLista(items) {
             </div>
             <div class="col-tel">${telefono}</div>
             <div class="col-act">
-                <button class="btn-icon btn-note" onclick="event.stopPropagation(); apriNote(${item.id}, '${nomeEscaped}')" title="Note/Dettagli">📝</button>
-                <button class="btn-icon btn-edit" onclick="event.stopPropagation(); modificaNominativo(${item.id})" title="Modifica">✏️</button>
+                <button class="btn-icon btn-note" onclick="event.stopPropagation(); apriDettagli(${item.id})" title="Dettagli/Note">📋</button>
+                <button class="btn-icon btn-edit" onclick="event.stopPropagation(); apriModifica(${item.id})" title="Modifica">✏️</button>
                 <button class="btn-icon btn-delete" onclick="event.stopPropagation(); eliminaNominativo(${item.id}, '${nomeEscaped}')" title="Cancella">🗑️</button>
             </div>
         `;
@@ -390,25 +533,57 @@ function renderLista(items) {
     });
 }
 
-// ==================== NOTE/DETTAGLI ====================
-async function apriNote(id, nome) {
-    currentNominativoId = id;
-    document.getElementById('noteModalTitle').textContent = `📝 Note di: ${nome}`;
-    document.getElementById('nuovaNota').value = '';
-    document.getElementById('modalNote').classList.add('active');
+// ==================== DETTAGLI ====================
+async function apriDettagli(id) {
+    currentId = id;
+    const item = contatti.find(c => c.id === id);
+    if (!item) return;
     
-    // Carica note esistenti
+    document.getElementById('dettagliTitle').textContent = `📋 ${item.nominativo || 'N/D'}`;
+    
+    const campi = [
+        { label: 'Telefono', val: item.telefono },
+        { label: 'Cellulare', val: item.cellulare },
+        { label: 'WhatsApp', val: item.whatsapp },
+        { label: 'Email', val: item.email },
+        { label: 'Tipo Linea', val: item.tipo_linea },
+        { label: 'Server', val: item.server },
+        { label: 'Reseller', val: item.reseller },
+        { label: 'Procuratore', val: item.procuratore },
+        { label: 'Data Iscrizione', val: item.data },
+        { label: 'Data Fine', val: item.data_fine },
+        { label: 'Stato', val: item.stato },
+        { label: 'Note / Info', val: item.note || item.informazioni, full: true }
+    ];
+    
+    document.getElementById('dettagliContent').innerHTML = `
+        <div class="detail-grid">
+            ${campi.map(c => `
+                <div class="detail-item ${c.full ? 'full' : ''}">
+                    <div class="label">${c.label}</div>
+                    <div class="value">${c.val || '-'}</div>
+                </div>
+            `).join('')}
+        </div>
+    `;
+    
+    document.getElementById('nuovaNota').value = '';
+    await caricaNote(id);
+    document.getElementById('modalDettagli').classList.add('active');
+}
+
+async function caricaNote(id) {
     try {
-        const res = await fetch(`/api/note?nocache=` + Date.now());
+        const res = await fetch('/api/note?nocache=' + Date.now());
         if (res.ok) {
-            const tutteNote = await res.json();
-            const noteUtente = tutteNote.filter(n => n.nominativo_id === id);
-            const content = document.getElementById('noteContent');
+            const tutte = await res.json();
+            const noteUtente = (tutte || []).filter(n => n.nominativo_id === id);
+            const noteList = document.getElementById('noteList');
             
             if (noteUtente.length === 0) {
-                content.innerHTML = '<div class="empty-state">Nessuna nota per questo nominativo.</div>';
+                noteList.innerHTML = '<div class="empty-state" style="padding: 15px;">Nessuna nota.</div>';
             } else {
-                content.innerHTML = noteUtente.map(n => `
+                noteList.innerHTML = noteUtente.map(n => `
                     <div class="note-item">
                         <div class="note-date">${new Date(n.creato_il).toLocaleString('it-IT')}</div>
                         <div class="note-text">${n.messaggio || ''}</div>
@@ -417,21 +592,16 @@ async function apriNote(id, nome) {
             }
         }
     } catch (e) {
-        document.getElementById('noteContent').innerHTML = 
-            `<div class="empty-state">Errore caricamento note: ${e.message}</div>`;
+        document.getElementById('noteList').innerHTML = 
+            `<div class="empty-state">Errore: ${e.message}</div>`;
     }
 }
 
-function chiudiModalNote() {
-    document.getElementById('modalNote').classList.remove('active');
-    currentNominativoId = null;
-}
-
 async function salvaNota() {
-    if (!currentNominativoId) return;
+    if (!currentId) return;
     const messaggio = document.getElementById('nuovaNota').value.trim();
     if (!messaggio) {
-        tg.showPopup({ title: '⚠️ Attenzione', message: 'Scrivi una nota prima di salvare.' });
+        tg.showPopup({ title: '⚠️', message: 'Scrivi una nota.' });
         return;
     }
     
@@ -440,101 +610,164 @@ async function salvaNota() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                dati: {
-                    nominativo_id: currentNominativoId,
-                    messaggio: messaggio
-                }
+                dati: { nominativo_id: currentId, messaggio }
             })
+        });
+        
+        if (!res.ok) throw new Error('Errore');
+        
+        document.getElementById('nuovaNota').value = '';
+        await caricaNote(currentId);
+        tg.showPopup({ title: '✅', message: 'Nota aggiunta.' });
+    } catch (e) {
+        tg.showPopup({ title: '❌', message: e.message });
+    }
+}
+
+// ==================== MODIFICA ====================
+async function apriModifica(id) {
+    currentId = id;
+    const item = contatti.find(c => c.id === id);
+    if (!item) return;
+    
+    document.getElementById('modificaTitle').textContent = `✏️ ${item.nominativo || 'N/D'}`;
+    document.getElementById('m-nominativo').value = item.nominativo || '';
+    document.getElementById('m-telefono').value = item.telefono || '';
+    document.getElementById('m-cellulare').value = item.cellulare || '';
+    document.getElementById('m-whatsapp').value = item.whatsapp || '';
+    document.getElementById('m-email').value = item.email || '';
+    document.getElementById('m-tipo_linea').value = item.tipo_linea || '';
+    document.getElementById('m-server').value = item.server || '';
+    document.getElementById('m-reseller').value = item.reseller || '';
+    document.getElementById('m-procuratore').value = item.procuratore || '';
+    document.getElementById('m-data').value = item.data || '';
+    document.getElementById('m-data_fine').value = item.data_fine || '';
+    document.getElementById('m-stato').value = item.stato || '';
+    document.getElementById('m-note').value = item.note || item.informazioni || '';
+    
+    // Carica datalist
+    await caricaDatalist();
+    
+    document.getElementById('modalModifica').classList.add('active');
+}
+
+async function caricaDatalist() {
+    try {
+        const [srv, res, proc] = await Promise.all([
+            fetch('/api/server').then(r => r.ok ? r.json() : []),
+            fetch('/api/reseller').then(r => r.ok ? r.json() : []),
+            fetch('/api/procuratori').then(r => r.ok ? r.json() : [])
+        ]);
+        
+        document.getElementById('server-list').innerHTML = 
+            srv.map(s => `<option value="${s.nominativo || s.nome || ''}">`).join('');
+        document.getElementById('reseller-list').innerHTML = 
+            res.map(r => `<option value="${r.nominativo || r.nome || ''}">`).join('');
+        document.getElementById('procuratore-list').innerHTML = 
+            proc.map(p => `<option value="${p.nominativo || p.nome || ''}">`).join('');
+    } catch (e) {}
+}
+
+async function salvaModifica() {
+    const nominativo = document.getElementById('m-nominativo').value.trim();
+    if (!nominativo) {
+        tg.showPopup({ title: '⚠️', message: 'Nominativo obbligatorio.' });
+        return;
+    }
+    
+    const dati = {
+        nominativo,
+        telefono: document.getElementById('m-telefono').value.trim(),
+        cellulare: document.getElementById('m-cellulare').value.trim(),
+        whatsapp: document.getElementById('m-whatsapp').value.trim(),
+        email: document.getElementById('m-email').value.trim(),
+        tipo_linea: document.getElementById('m-tipo_linea').value,
+        server: document.getElementById('m-server').value.trim(),
+        reseller: document.getElementById('m-reseller').value.trim(),
+        procuratore: document.getElementById('m-procuratore').value.trim(),
+        data: document.getElementById('m-data').value,
+        data_fine: document.getElementById('m-data_fine').value,
+        stato: document.getElementById('m-stato').value,
+        note: document.getElementById('m-note').value.trim(),
+        informazioni: document.getElementById('m-note').value.trim()
+    };
+    
+    try {
+        const res = await fetch(`/api/nominativi/${currentId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dati)
         });
         
         if (!res.ok) throw new Error('Errore salvataggio');
         
-        tg.showPopup({ title: '✅ Salvato', message: 'Nota aggiunta.' });
-        apriNote(currentNominativoId, ''); // Ricarica note
+        chiudiModal('modalModifica');
+        await caricaContatti();
+        tg.showPopup({ title: '✅', message: 'Modifiche salvate.' });
     } catch (e) {
-        tg.showPopup({ title: '❌ Errore', message: e.message });
+        tg.showPopup({ title: '❌', message: e.message });
     }
 }
 
-// ==================== MODIFICA NOMINATIVO ====================
-function apriModalNominativo() {
-    editingId = null;
-    document.getElementById('nominativoModalTitle').textContent = '➕ Nuovo Nominativo';
-    document.getElementById('f-nominativo').value = '';
-    document.getElementById('f-telefono').value = '';
-    document.getElementById('f-note').value = '';
-    document.getElementById('modalNominativo').classList.add('active');
+// ==================== NUOVO ====================
+function apriModalNuovo() {
+    document.getElementById('n-nominativo').value = '';
+    document.getElementById('n-telefono').value = '';
+    document.getElementById('n-cellulare').value = '';
+    document.getElementById('n-note').value = '';
+    document.getElementById('modalNuovo').classList.add('active');
 }
 
-function modificaNominativo(id) {
-    const item = contatti.find(c => c.id === id);
-    if (!item) return;
-    
-    editingId = id;
-    document.getElementById('nominativoModalTitle').textContent = '✏️ Modifica Nominativo';
-    document.getElementById('f-nominativo').value = item.nominativo || '';
-    document.getElementById('f-telefono').value = item.telefono || item.cellulare || '';
-    document.getElementById('f-note').value = item.note || item.informazioni || '';
-    document.getElementById('modalNominativo').classList.add('active');
-}
-
-function chiudiModalNominativo() {
-    document.getElementById('modalNominativo').classList.remove('active');
-    editingId = null;
-}
-
-async function salvaNominativo() {
-    const nominativo = document.getElementById('f-nominativo').value.trim();
-    const telefono = document.getElementById('f-telefono').value.trim();
-    const note = document.getElementById('f-note').value.trim();
-    
+async function salvaNuovo() {
+    const nominativo = document.getElementById('n-nominativo').value.trim();
     if (!nominativo) {
-        tg.showPopup({ title: '⚠️ Attenzione', message: 'Nominativo obbligatorio.' });
+        tg.showPopup({ title: '⚠️', message: 'Nominativo obbligatorio.' });
         return;
     }
     
     try {
-        let res;
-        if (editingId) {
-            res = await fetch(`/api/nominativi/${editingId}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nominativo, telefono, note, informazioni: note })
-            });
-        } else {
-            res = await fetch('/api/nominativi', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nominativo, telefono, note, informazioni: note })
-            });
-        }
+        const res = await fetch('/api/nominativi', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nominativo,
+                telefono: document.getElementById('n-telefono').value.trim(),
+                cellulare: document.getElementById('n-cellulare').value.trim(),
+                note: document.getElementById('n-note').value.trim()
+            })
+        });
         
-        if (!res.ok) throw new Error('Errore salvataggio');
+        if (!res.ok) throw new Error('Errore');
         
-        chiudiModalNominativo();
+        chiudiModal('modalNuovo');
         await caricaContatti();
-        tg.showPopup({ title: '✅ Salvato', message: 'Nominativo salvato.' });
+        tg.showPopup({ title: '✅', message: 'Nominativo creato.' });
     } catch (e) {
-        tg.showPopup({ title: '❌ Errore', message: e.message });
+        tg.showPopup({ title: '❌', message: e.message });
     }
 }
 
-// ==================== ELIMINA NOMINATIVO ====================
+// ==================== ELIMINA ====================
 function eliminaNominativo(id, nome) {
     tg.showConfirm(`Eliminare definitivamente:\n${nome}?`, async (ok) => {
         if (!ok) return;
         try {
             const res = await fetch(`/api/nominativi/${id}`, { method: 'DELETE' });
-            if (!res.ok) throw new Error('Errore eliminazione');
+            if (!res.ok) throw new Error('Errore');
             await caricaContatti();
-            tg.showPopup({ title: '✅ Eliminato', message: `${nome} rimosso.` });
+            tg.showPopup({ title: '✅', message: `${nome} rimosso.` });
         } catch (e) {
-            tg.showPopup({ title: '❌ Errore', message: e.message });
+            tg.showPopup({ title: '❌', message: e.message });
         }
     });
 }
 
-// ==================== RICERCA ====================
+// ==================== UTILS ====================
+function chiudiModal(id) {
+    document.getElementById(id).classList.remove('active');
+    currentId = null;
+}
+
 document.getElementById('searchInput').addEventListener('input', (e) => {
     const term = e.target.value.toLowerCase();
     const filtered = contatti.filter(c => 
@@ -545,7 +778,6 @@ document.getElementById('searchInput').addEventListener('input', (e) => {
     renderLista(filtered);
 });
 
-// Chiudi modali cliccando fuori
 document.querySelectorAll('.modal-overlay').forEach(overlay => {
     overlay.addEventListener('click', (e) => {
         if (e.target === overlay) {
