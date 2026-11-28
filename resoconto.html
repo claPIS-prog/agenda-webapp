@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RESOCONTO — Contabilità</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f5f5f5;
+  }
+  body {
+    padding: 16px;
+  }
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  h2 {
+    margin: 0;
+    color: #222222;
+    font-size: 20px;
+  }
+  .btn {
+    padding: 9px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #ffffff;
+    background: #0088cc;
+  }
+  .btn:active { opacity: 0.85; }
+  .btn-green { background: #2e7d32; }
+  .btn-gray { background: #607d8b; }
+
+  .section-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+    background: #f8fafc;
+  }
+  .section-title {
+    font-size: 13px;
+    font-weight: bold;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 10px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 640px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  .sub-row {
+    margin-bottom: 10px;
+  }
+  .sub-row:last-child {
+    margin-bottom: 0;
+  }
+  .sub-label {
+    font-size: 12px;
+    font-weight: bold;
+    color: #334155;
+    margin-bottom: 4px;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: bold;
+    color: #475569;
+    margin-bottom: 3px;
+  }
+  .field input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #1e293b;
+    background: #ffffff;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .status-banner {
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    display: none;
+  }
+  .status-banner.ok {
+    display: block;
+    background: #e8f5e9;
+    color: #1b5e20;
+    border: 1px solid #a5d6a7;
+  }
+  .status-banner.err {
+    display: block;
+    background: #ffebee;
+    color: #b71c1c;
+    border: 1px solid #ef9a9a;
+  }
+
+  .output-box {
+    border: 1px solid #bae6fd;
+    background: #f0f9ff;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .output-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: #0369a1;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  .out-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 640px) {
+    .out-grid { grid-template-columns: 1fr; }
+  }
+  .out-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .out-label {
+    font-size: 11px;
+    font-weight: bold;
+    color: #64748b;
+    margin-bottom: 3px;
+  }
+  .out-val {
+    font-size: 14px;
+    font-weight: bold;
+    color: #0f172a;
+    word-break: break-word;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="top-bar">
+    <h2>📑 RESOCONTO</h2>
+    <button type="button" class="btn btn-gray" onclick="tornaContabilita()">← Torna a Contabilità</button>
+  </div>
+
+  <div id="statusBanner" class="status-banner"></div>
+
+  <form id="formResoconto" onsubmit="elaboraResoconto(event)">
+    <!-- 1) Sezione Crediti -->
+    <div class="section-box">
+      <div class="section-title">1) Sezione Crediti</div>
+
+      <div class="sub-row">
+        <div class="sub-label">Crediti Richiesti</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="cred_rich_da">Data da...</label>
+            <input type="date" id="cred_rich_da">
+          </div>
+          <div class="field">
+            <label for="cred_rich_a">Data a...</label>
+            <input type="date" id="cred_rich_a">
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-row">
+        <div class="sub-label">Crediti Dati</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="cred_dati_da">Data da...</label>
+            <input type="date" id="cred_dati_da">
+          </div>
+          <div class="field">
+            <label for="cred_dati_a">Data a...</label>
+            <input type="date" id="cred_dati_a">
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-row">
+        <div class="sub-label">Crediti Saldati</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="cred_sald_da">Data da...</label>
+            <input type="date" id="cred_sald_da">
+          </div>
+          <div class="field">
+            <label for="cred_sald_a">Data a...</label>
+            <input type="date" id="cred_sald_a">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2) Sezione Pagamenti -->
+    <div class="section-box">
+      <div class="section-title">2) Sezione Pagamenti</div>
+
+      <div class="sub-row">
+        <div class="sub-label">Concordati</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="pag_conc_da">Data da...</label>
+            <input type="date" id="pag_conc_da">
+          </div>
+          <div class="field">
+            <label for="pag_conc_a">Data a...</label>
+            <input type="date" id="pag_conc_a">
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-row">
+        <div class="sub-label">Acconti</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="pag_acc_da">Data da...</label>
+            <input type="date" id="pag_acc_da">
+          </div>
+          <div class="field">
+            <label for="pag_acc_a">Data a...</label>
+            <input type="date" id="pag_acc_a">
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-row">
+        <div class="sub-label">Saldati</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="pag_sald_da">Data da...</label>
+            <input type="date" id="pag_sald_da">
+          </div>
+          <div class="field">
+            <label for="pag_sald_a">Data a...</label>
+            <input type="date" id="pag_sald_a">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3) Sezione Nominativi -->
+    <div class="section-box">
+      <div class="section-title">3) Sezione Nominativi</div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="nom_da">Nominativi Da...</label>
+          <input type="text" id="nom_da" list="dlNominativi" placeholder="Da nominativo...">
+        </div>
+        <div class="field">
+          <label for="nom_a">Nominativi a...</label>
+          <input type="text" id="nom_a" list="dlNominativi" placeholder="A nominativo...">
+        </div>
+      </div>
+      <datalist id="dlNominativi"></datalist>
+    </div>
+
+    <!-- 4) Sezione Reseller -->
+    <div class="section-box">
+      <div class="section-title">4) Sezione Reseller</div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="res_da">Reseller Da...</label>
+          <input type="text" id="res_da" list="dlReseller" placeholder="Da reseller...">
+        </div>
+        <div class="field">
+          <label for="res_a">Reseller a...</label>
+          <input type="text" id="res_a" list="dlReseller" placeholder="A reseller...">
+        </div>
+      </div>
+      <datalist id="dlReseller"></datalist>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-gray" onclick="resetResoconto()">Pulisci Filtri</button>
+      <button type="submit" class="btn btn-green">📊 Genera Resoconto</button>
+    </div>
+  </form>
+
+  <!-- Campi di Output -->
+  <div class="output-box">
+    <div class="output-title">Campi di Output</div>
+    <div class="out-grid">
+      <div class="out-card">
+        <div class="out-label">nominativi</div>
+        <div class="out-val" id="out_nominativi">-</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">range date crediti</div>
+        <div class="out-val" id="out_range_date_crediti">-</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">range date pagamenti</div>
+        <div class="out-val" id="out_range_date_pagamenti">-</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">crediti stock (iniziale)</div>
+        <div class="out-val" id="out_crediti_stock_iniziale">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">crediti Acquistati</div>
+        <div class="out-val" id="out_crediti_acquistati">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">crediti Dati</div>
+        <div class="out-val" id="out_crediti_dati">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">crediti Saldati</div>
+        <div class="out-val" id="out_crediti_saldati">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">crediti Da saldare</div>
+        <div class="out-val" id="out_crediti_da_saldare">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">pagamenti per Acquisti</div>
+        <div class="out-val" id="out_pagamenti_per_acquisti">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">pagamenti concordati su rinnovi</div>
+        <div class="out-val" id="out_pagamenti_concordati_su_rinnovi">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">pagamenti in acconto su rinnovi</div>
+        <div class="out-val" id="out_pagamenti_in_acconto_su_rinnovi">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">pagamenti saldati su rinnovi</div>
+        <div class="out-val" id="out_pagamenti_saldati_su_rinnovi">0,00</div>
+      </div>
+      <div class="out-card" style="grid-column: 1 / -1;">
+        <div class="out-label">pagamenti da avere su rinnovi</div>
+        <div class="out-val" id="out_pagamenti_da_avere_su_rinnovi">0,00</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  try {
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.expand();
+    }
+  } catch (e) {}
+
+  function getAuthHeaders() {
+    const headers = { "Content-Type": "application/json" };
+    try {
+      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
+        headers["X-Telegram-Init-Data"] = window.Telegram.WebApp.initData;
+      }
+    } catch (e) {}
+    return headers;
+  }
+
+  function tornaContabilita() {
+    window.location.href = "/contabilita.html?t=" + Date.now();
+  }
+
+  function mostraBanner(testo, ok) {
+    const el = document.getElementById("statusBanner");
+    el.textContent = testo;
+    el.className = "status-banner " + (ok ? "ok" : "err");
+  }
+
+  function fmtNum(val) {
+    const n = Number(val || 0);
+    if (!Number.isFinite(n)) return "0,00";
+    return n.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function estraiArray(data) {
+    if (Array.isArray(data)) return data;
+    if (data && typeof data === "object") {
+      for (const k of ["righe", "items", "dati", "data", "results"]) {
+        if (Array.isArray(data[k])) return data[k];
+      }
+    }
+    return [];
+  }
+
+  async function popolaDatalist(dlId, urls, chiavi) {
+    const dl = document.getElementById(dlId);
+    if (!dl) return;
+    const valori = [];
+    const visti = new Set();
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { headers: getAuthHeaders() });
+        if (!res.ok) continue;
+        const arr = estraiArray(await res.json());
+        for (const r of arr) {
+          let testo = "";
+          if (typeof r === "string") testo = r.trim();
+          else if (r && typeof r === "object") {
+            for (const c of chiavi) {
+              if (r[c] !== undefined && r[c] !== null && String(r[c]).trim()) {
+                testo = String(r[c]).trim();
+                break;
+              }
+            }
+          }
+          if (testo && !visti.has(testo.toLowerCase())) {
+            visti.add(testo.toLowerCase());
+            valori.push(testo);
+          }
+        }
+        if (valori.length) break;
+      } catch (e) {}
+    }
+    valori.sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }));
+    dl.innerHTML = valori.map((v) => `<option value="${v.replace(/"/g, "&quot;")}"></option>`).join("");
+  }
+
+  function leggiPayloadFiltri() {
+    return {
+      crediti_richiesti_da: document.getElementById("cred_rich_da").value,
+      crediti_richiesti_a: document.getElementById("cred_rich_a").value,
+      crediti_dati_da: document.getElementById("cred_dati_da").value,
+      crediti_dati_a: document.getElementById("cred_dati_a").value,
+      crediti_saldati_da: document.getElementById("cred_sald_da").value,
+      crediti_saldati_a: document.getElementById("cred_sald_a").value,
+      pagamenti_concordati_da: document.getElementById("pag_conc_da").value,
+      pagamenti_concordati_a: document.getElementById("pag_conc_a").value,
+      pagamenti_acconti_da: document.getElementById("pag_acc_da").value,
+      pagamenti_acconti_a: document.getElementById("pag_acc_a").value,
+      pagamenti_saldati_da: document.getElementById("pag_sald_da").value,
+      pagamenti_saldati_a: document.getElementById("pag_sald_a").value,
+      nominativo_da: document.getElementById("nom_da").value.trim(),
+      nominativo_a: document.getElementById("nom_a").value.trim(),
+      reseller_da: document.getElementById("res_da").value.trim(),
+      reseller_a: document.getElementById("res_a").value.trim()
+    };
+  }
+
+  function aggiornaOutput(out) {
+    const d = out || {};
+    document.getElementById("out_nominativi").textContent = d.nominativi || "Tutti";
+    document.getElementById("out_range_date_crediti").textContent = d.range_date_crediti || "-";
+    document.getElementById("out_range_date_pagamenti").textContent = d.range_date_pagamenti || "-";
+    document.getElementById("out_crediti_stock_iniziale").textContent = fmtNum(d.crediti_stock_iniziale);
+    document.getElementById("out_crediti_acquistati").textContent = fmtNum(d.crediti_acquistati);
+    document.getElementById("out_crediti_dati").textContent = fmtNum(d.crediti_dati);
+    document.getElementById("out_crediti_saldati").textContent = fmtNum(d.crediti_saldati);
+    document.getElementById("out_crediti_da_saldare").textContent = fmtNum(d.crediti_da_saldare);
+    document.getElementById("out_pagamenti_per_acquisti").textContent = fmtNum(d.pagamenti_per_acquisti);
+    document.getElementById("out_pagamenti_concordati_su_rinnovi").textContent = fmtNum(d.pagamenti_concordati_su_rinnovi);
+    document.getElementById("out_pagamenti_in_acconto_su_rinnovi").textContent = fmtNum(d.pagamenti_in_acconto_su_rinnovi);
+    document.getElementById("out_pagamenti_saldati_su_rinnovi").textContent = fmtNum(d.pagamenti_saldati_su_rinnovi);
+    document.getElementById("out_pagamenti_da_avere_su_rinnovi").textContent = fmtNum(d.pagamenti_da_avere_su_rinnovi);
+  }
+
+  async function elaboraResoconto(ev) {
+    if (ev) ev.preventDefault();
+    const payload = leggiPayloadFiltri();
+    try {
+      const res = await fetch("/api/resoconto", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        mostraBanner("Errore generazione resoconto: " + (errText || res.status), false);
+        return;
+      }
+      const dati = await res.json();
+      aggiornaOutput(dati);
+      mostraBanner("Resoconto aggiornato.", true);
+    } catch (e) {
+      mostraBanner("Errore di rete durante la generazione del resoconto.", false);
+    }
+  }
+
+  function resetResoconto() {
+    document.getElementById("formResoconto").reset();
+    elaboraResoconto();
+  }
+
+  async function inizializza() {
+    await Promise.all([
+      popolaDatalist("dlNominativi", ["/api/nominativi", "/api/contatti"], ["nominativo", "nome", "cliente"]),
+      popolaDatalist("dlReseller", ["/api/reseller", "/api/resellers"], ["nome", "reseller", "valore"])
+    ]);
+    await elaboraResoconto();
+  }
+
+  inizializza();
+</script>
+</body>
+</html>

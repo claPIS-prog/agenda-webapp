@@ -408,6 +408,158 @@ def _elimina_record_nominativo(item_id: int, request: Request = None, tabelle_ta
         conn.close()
 
 
+def _to_float(val) -> float:
+    if val is None or val == "":
+        return 0.0
+    try:
+        return float(str(val).replace(",", ".").strip())
+    except Exception:
+        return 0.0
+
+
+def _in_range_str(val: str, d_da: str, d_a: str) -> bool:
+    s = str(val or "").strip()
+    if d_da and (not s or s < d_da.strip()):
+        return False
+    if d_a and (not s or s > d_a.strip()):
+        return False
+    return True
+
+
+def _format_range(coppie: list[tuple[str, str]]) -> str:
+    parti = []
+    for d1, d2 in coppie:
+        a = (d1 or "").strip()
+        b = (d2 or "").strip()
+        if a or b:
+            parti.append(f"{a or '...'} -> {b or '...'}")
+    return " | ".join(parti) if parti else "Tutte le date"
+
+
+def _calcola_resoconto(filtro: dict) -> dict:
+    f = filtro or {}
+    nom_da = str(f.get("nominativo_da") or "").strip()
+    nom_a = str(f.get("nominativo_a") or "").strip()
+    res_da = str(f.get("reseller_da") or "").strip()
+    res_a = str(f.get("reseller_a") or "").strip()
+
+    cred_rich_da = str(f.get("crediti_richiesti_da") or "").strip()
+    cred_rich_a = str(f.get("crediti_richiesti_a") or "").strip()
+    cred_dati_da = str(f.get("crediti_dati_da") or "").strip()
+    cred_dati_a = str(f.get("crediti_dati_a") or "").strip()
+    cred_sald_da = str(f.get("crediti_saldati_da") or "").strip()
+    cred_sald_a = str(f.get("crediti_saldati_a") or "").strip()
+
+    pag_conc_da = str(f.get("pagamenti_concordati_da") or "").strip()
+    pag_conc_a = str(f.get("pagamenti_concordati_a") or "").strip()
+    pag_acc_da = str(f.get("pagamenti_acconti_da") or "").strip()
+    pag_acc_a = str(f.get("pagamenti_acconti_a") or "").strip()
+    pag_sald_da = str(f.get("pagamenti_saldati_da") or "").strip()
+    pag_sald_a = str(f.get("pagamenti_saldati_a") or "").strip()
+
+    calcoli = _leggi_tabella_semplice("calcoli", "id")
+    crediti_rows = _leggi_tabella_semplice("crediti", "id")
+
+    nominativi_trovati = []
+    visti_nom = set()
+
+    crediti_stock_iniziale = 0.0
+    crediti_acquistati = 0.0
+    crediti_dati = 0.0
+    crediti_saldati = 0.0
+
+    pagamenti_per_acquisti = 0.0
+    pagamenti_concordati_rinnovi = 0.0
+    pagamenti_acconto_rinnovi = 0.0
+    pagamenti_saldati_rinnovi = 0.0
+
+    for c in crediti_rows:
+        crediti_stock_iniziale += _to_float(c.get("stock_iniziale") or c.get("credito_iniziale") or c.get("stock") or 0)
+        crediti_acquistati += _to_float(c.get("acquistati") or c.get("credito_acquistato") or c.get("crediti") or 0)
+        pagamenti_per_acquisti += _to_float(c.get("importo_acquisto") or c.get("pagamento_acquisto") or c.get("importo") or 0)
+
+    for r in calcoli:
+        nom = str(r.get("nominativo") or r.get("nome") or r.get("cliente") or "").strip()
+        res = str(r.get("reseller") or "").strip()
+        tipo = str(r.get("tipo") or r.get("categoria") or "").strip().lower()
+        data_op = str(r.get("data") or r.get("data_operazione") or "").strip()
+        data_saldo_cred = str(r.get("data_credito_saldo") or data_op).strip()
+
+        if nom and not _in_range_str(nom.lower(), nom_da.lower(), nom_a.lower()):
+            continue
+        if res and not _in_range_str(res.lower(), res_da.lower(), res_a.lower()):
+            continue
+        if (res_da or res_a) and not res:
+            continue
+
+        if nom and nom.lower() not in visti_nom:
+            visti_nom.add(nom.lower())
+            nominativi_trovati.append(nom)
+
+        c_rich = _to_float(r.get("credito_richiesto"))
+        c_dato = _to_float(r.get("credito_dato"))
+        c_resta = _to_float(r.get("credito_resta"))
+
+        if _in_range_str(data_op, cred_rich_da, cred_rich_a):
+            if "acquisto" in tipo:
+                crediti_acquistati += c_rich if c_rich else c_dato
+                pagamenti_per_acquisti += _to_float(r.get("importo"))
+
+        if _in_range_str(data_op, cred_dati_da, cred_dati_a):
+            crediti_dati += c_dato
+
+        if _in_range_str(data_saldo_cred, cred_sald_da, cred_sald_a):
+            saldato_cred = c_dato - c_resta if (c_dato or c_resta) else 0.0
+            if r.get("data_credito_saldo") or r.get("numero_credito_saldo") or (c_dato > 0 and c_resta == 0):
+                crediti_saldati += max(0.0, saldato_cred if saldato_cred > 0 else c_dato)
+
+        if "rinnovo" in tipo:
+            imp = _to_float(r.get("importo"))
+            acc = _to_float(r.get("importo_acconto"))
+            resta_imp = _to_float(r.get("importo_resta"))
+            if _in_range_str(data_op, pag_conc_da, pag_conc_a):
+                pagamenti_concordati_rinnovi += imp
+            if _in_range_str(data_op, pag_acc_da, pag_acc_a):
+                pagamenti_acconto_rinnovi += acc
+            if _in_range_str(data_op, pag_sald_da, pag_sald_a):
+                saldato_rin = max(0.0, imp - resta_imp) if (imp or resta_imp) else acc
+                pagamenti_saldati_rinnovi += saldato_rin
+
+    crediti_da_saldare = max(0.0, crediti_dati - crediti_saldati)
+    pagamenti_da_avere_rinnovi = max(0.0, pagamenti_concordati_rinnovi - pagamenti_acconto_rinnovi - pagamenti_saldati_rinnovi)
+
+    if nom_da or nom_a:
+        testo_nom = f"{nom_da or '...'} -> {nom_a or '...'}"
+    elif nominativi_trovati:
+        testo_nom = ", ".join(nominativi_trovati[:10]) + ("..." if len(nominativi_trovati) > 10 else "")
+    else:
+        testo_nom = "Tutti"
+
+    return {
+        "nominativi": testo_nom,
+        "range_date_crediti": _format_range([
+            (cred_rich_da, cred_rich_a),
+            (cred_dati_da, cred_dati_a),
+            (cred_sald_da, cred_sald_a),
+        ]),
+        "range_date_pagamenti": _format_range([
+            (pag_conc_da, pag_conc_a),
+            (pag_acc_da, pag_acc_a),
+            (pag_sald_da, pag_sald_a),
+        ]),
+        "crediti_stock_iniziale": round(crediti_stock_iniziale, 2),
+        "crediti_acquistati": round(crediti_acquistati, 2),
+        "crediti_dati": round(crediti_dati, 2),
+        "crediti_saldati": round(crediti_saldati, 2),
+        "crediti_da_saldare": round(crediti_da_saldare, 2),
+        "pagamenti_per_acquisti": round(pagamenti_per_acquisti, 2),
+        "pagamenti_concordati_su_rinnovi": round(pagamenti_concordati_rinnovi, 2),
+        "pagamenti_in_acconto_su_rinnovi": round(pagamenti_acconto_rinnovi, 2),
+        "pagamenti_saldati_su_rinnovi": round(pagamenti_saldati_rinnovi, 2),
+        "pagamenti_da_avere_su_rinnovi": round(pagamenti_da_avere_rinnovi, 2),
+    }
+
+
 def _leggi_calcoli_fallback(
     nominativo: str = "",
     nominativo_da: str = "",
@@ -671,6 +823,21 @@ def root():
 @app.head("/health")
 def health():
     return {"ok": True}
+
+
+@app.post("/api/resoconto")
+@app.get("/api/resoconto")
+async def api_resoconto(request: Request):
+    _verifica_utente_se_disponibile(request)
+    filtro = dict(request.query_params)
+    if request.method == "POST":
+        try:
+            body = await request.json()
+            if isinstance(body, dict):
+                filtro.update(body)
+        except Exception:
+            pass
+    return _calcola_resoconto(filtro)
 
 
 @app.get("/api/scadenze")
