@@ -22,7 +22,7 @@ HTML_ALIASES = {
     "contabilita_dettagli": ["contabilita_dettagli.html", "contabilita_dettaglio.html"],
     "tabella": ["tabelle.html", "tabella.html"],
     "tabelle": ["tabelle.html", "tabella.html"],
-    "elencazione": ["contatti.html", "elencazione.html"],
+    "elencazione": ["elencazione.html", "contatti.html"],
 }
 
 
@@ -46,6 +46,11 @@ def _trova_file_html(page_name: str):
             if os.path.isfile(percorso):
                 return percorso
     return None
+
+
+def _costruisci_whatsapp(numero: str) -> str:
+    cifre = re.sub(r"\D+", "", str(numero or ""))
+    return f"https://wa.me/{cifre}" if cifre else ""
 
 
 def _verifica_utente_se_disponibile(request: Request = None):
@@ -286,6 +291,18 @@ def _assicura_colonne_nominativi(cur, tab_name: str):
         ("cellulare", "TEXT"),
         ("whatsapp", "TEXT"),
         ("email", "TEXT"),
+        ("user", "TEXT"),
+        ("password", "TEXT"),
+        ("vpn", "TEXT"),
+        ("quale_vpn", "TEXT"),
+        ("genere", "TEXT"),
+        ("residenza", "TEXT"),
+        ("applicazioni", "TEXT"),
+        ("buffett", "TEXT"),
+        ("modalita_pagamento", "TEXT"),
+        ("prezzo_concordato", "NUMERIC"),
+        ("cadenza", "TEXT"),
+        ("linea", "TEXT"),
         ("tipo_linea", "TEXT"),
         ("server", "TEXT"),
         ("reseller", "TEXT"),
@@ -293,7 +310,6 @@ def _assicura_colonne_nominativi(cur, tab_name: str):
         ("data", "TEXT"),
         ("data_fine", "TEXT"),
         ("scadenza", "TEXT"),
-        ("stato", "TEXT"),
         ("note", "TEXT"),
         ("informazioni", "TEXT"),
     ]
@@ -309,12 +325,30 @@ def _assicura_colonne_nominativi(cur, tab_name: str):
                     pass
 
 
-def _aggiorna_record_dinamico(item_id: int, data: dict, request: Request = None, tabelle_target: tuple[str, ...] = ("nominativi", "contatti", "clienti", "anagrafica", "scadenze", "calcoli", "rinnovi")):
+def _aggiorna_record_dinamico(
+    item_id: int,
+    data: dict,
+    request: Request = None,
+    tabelle_target: tuple[str, ...] = (
+        "nominativi",
+        "contatti",
+        "clienti",
+        "anagrafica",
+        "scadenze",
+        "calcoli",
+        "rinnovi",
+    ),
+):
     _verifica_utente_se_disponibile(request)
     try:
         from db import db_conn
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
+
+    payload_dati = dict(data or {})
+    tel_cand = payload_dati.get("telefono") or payload_dati.get("cellulare")
+    if tel_cand is not None:
+        payload_dati["whatsapp"] = _costruisci_whatsapp(tel_cand)
 
     conn = db_conn()
     try:
@@ -346,7 +380,7 @@ def _aggiorna_record_dinamico(item_id: int, data: dict, request: Request = None,
 
                 aggiornabili = []
                 valori = []
-                for k, v in (data or {}).items():
+                for k, v in payload_dati.items():
                     col_pulita = re.sub(r"[^a-zA-Z0-9_]", "", str(k))
                     if col_pulita and col_pulita != "id" and col_pulita in colonne_tabella:
                         aggiornabili.append(f"{col_pulita} = %s")
@@ -376,7 +410,19 @@ def _aggiorna_record_dinamico(item_id: int, data: dict, request: Request = None,
         conn.close()
 
 
-def _elimina_record_nominativo(item_id: int, request: Request = None, tabelle_target: tuple[str, ...] = ("nominativi", "contatti", "clienti", "anagrafica", "scadenze", "calcoli", "rinnovi")):
+def _elimina_record_nominativo(
+    item_id: int,
+    request: Request = None,
+    tabelle_target: tuple[str, ...] = (
+        "nominativi",
+        "contatti",
+        "clienti",
+        "anagrafica",
+        "scadenze",
+        "calcoli",
+        "rinnovi",
+    ),
+):
     _verifica_utente_se_disponibile(request)
     try:
         from db import db_conn
@@ -474,9 +520,15 @@ def _calcola_resoconto(filtro: dict) -> dict:
     pagamenti_saldati_rinnovi = 0.0
 
     for c in crediti_rows:
-        crediti_stock_iniziale += _to_float(c.get("stock_iniziale") or c.get("credito_iniziale") or c.get("stock") or 0)
-        crediti_acquistati += _to_float(c.get("acquistati") or c.get("credito_acquistato") or c.get("crediti") or 0)
-        pagamenti_per_acquisti += _to_float(c.get("importo_acquisto") or c.get("pagamento_acquisto") or c.get("importo") or 0)
+        crediti_stock_iniziale += _to_float(
+            c.get("stock_iniziale") or c.get("credito_iniziale") or c.get("stock") or 0
+        )
+        crediti_acquistati += _to_float(
+            c.get("acquistati") or c.get("credito_acquistato") or c.get("crediti") or 0
+        )
+        pagamenti_per_acquisti += _to_float(
+            c.get("importo_acquisto") or c.get("pagamento_acquisto") or c.get("importo") or 0
+        )
 
     for r in calcoli:
         nom = str(r.get("nominativo") or r.get("nome") or r.get("cliente") or "").strip()
@@ -526,7 +578,9 @@ def _calcola_resoconto(filtro: dict) -> dict:
                 pagamenti_saldati_rinnovi += saldato_rin
 
     crediti_da_saldare = max(0.0, crediti_dati - crediti_saldati)
-    pagamenti_da_avere_rinnovi = max(0.0, pagamenti_concordati_rinnovi - pagamenti_acconto_rinnovi - pagamenti_saldati_rinnovi)
+    pagamenti_da_avere_rinnovi = max(
+        0.0, pagamenti_concordati_rinnovi - pagamenti_acconto_rinnovi - pagamenti_saldati_rinnovi
+    )
 
     if nom_da or nom_a:
         testo_nom = f"{nom_da or '...'} -> {nom_a or '...'}"
@@ -1180,13 +1234,24 @@ async def api_nominativi_crea(request: Request):
                         cellulare TEXT,
                         whatsapp TEXT,
                         email TEXT,
+                        user TEXT,
+                        password TEXT,
+                        vpn TEXT,
+                        quale_vpn TEXT,
+                        genere TEXT,
+                        residenza TEXT,
+                        applicazioni TEXT,
+                        buffett TEXT,
+                        modalita_pagamento TEXT,
+                        prezzo_concordato NUMERIC,
+                        cadenza TEXT,
+                        linea TEXT,
                         tipo_linea TEXT,
                         server TEXT,
                         reseller TEXT,
                         procuratore TEXT,
                         data TEXT,
                         data_fine TEXT,
-                        stato TEXT,
                         note TEXT,
                         informazioni TEXT
                     )
@@ -1197,31 +1262,58 @@ async def api_nominativi_crea(request: Request):
 
             telefono = str(data.get("telefono") or data.get("cellulare") or "").strip()
             cellulare = str(data.get("cellulare") or data.get("telefono") or "").strip()
-            whatsapp = str(data.get("whatsapp") or "").strip() or (f"https://wa.me/{cellulare}" if cellulare else "")
+            whatsapp = str(data.get("whatsapp") or "").strip() or _costruisci_whatsapp(cellulare or telefono)
             email = str(data.get("email") or "").strip()
-            tipo_linea = str(data.get("tipo_linea") or "Mista").strip()
+            user_val = str(data.get("user") or "").strip()
+            password_val = str(data.get("password") or "").strip()
+            vpn_val = "Si" if str(data.get("vpn") or "").strip().lower() == "si" else "No"
+            quale_vpn_val = str(data.get("quale_vpn") or "").strip() if vpn_val == "Si" else ""
+            genere_val = str(data.get("genere") or "").strip()
+            residenza_val = str(data.get("residenza") or "").strip()
+            applicazioni_val = str(data.get("applicazioni") or "Combinato").strip()
+            buffett_val = str(data.get("buffett") or "").strip()
+            modalita_pag_val = str(data.get("modalita_pagamento") or "").strip()
+            prezzo_raw = data.get("prezzo_concordato")
+            prezzo_val = None
+            if prezzo_raw not in (None, ""):
+                try:
+                    prezzo_val = float(str(prezzo_raw).replace(",", "."))
+                except Exception:
+                    prezzo_val = None
+            cadenza_val = str(data.get("cadenza") or "Mensile").strip()
+            linea_val = str(data.get("linea") or "Mono").strip()
+            tipo_linea = linea_val
             server = str(data.get("server") or "").strip()
             reseller = str(data.get("reseller") or "").strip()
             procuratore = str(data.get("procuratore") or "").strip()
             data_op = str(data.get("data") or "").strip()
             data_fine = str(data.get("data_fine") or data.get("scadenza") or "").strip()
-            stato = str(data.get("stato") or "").strip()
             note = str(data.get("note") or data.get("informazioni") or "").strip()
 
             cur.execute(
                 """
                 INSERT INTO nominativi (
                     nominativo, telefono, cellulare, whatsapp, email,
-                    tipo_linea, server, reseller, procuratore,
-                    data, data_fine, stato, note, informazioni
+                    "user", password, vpn, quale_vpn, genere, residenza,
+                    applicazioni, buffett, modalita_pagamento, prezzo_concordato,
+                    cadenza, linea, tipo_linea, server, reseller, procuratore,
+                    data, data_fine, note, informazioni
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (
+                    %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s
+                )
                 RETURNING *
                 """,
                 (
                     nominativo, telefono, cellulare, whatsapp, email,
-                    tipo_linea, server, reseller, procuratore,
-                    data_op, data_fine, stato, note, note,
+                    user_val, password_val, vpn_val, quale_vpn_val, genere_val, residenza_val,
+                    applicazioni_val, buffett_val, modalita_pag_val, prezzo_val,
+                    cadenza_val, linea_val, tipo_linea, server, reseller, procuratore,
+                    data_op, data_fine, note, note,
                 ),
             )
             row = cur.fetchone()
@@ -1332,7 +1424,9 @@ def api_operatori_lista(request: Request = None):
 @app.post("/api/operatori_it")
 @app.post("/api/operatore_it")
 async def api_operatori_crea(request: Request):
-    return await _crea_voce_tabella("operatori_it", request, ("nome", "operatore", "operatori_it", "valore", "descrizione"))
+    return await _crea_voce_tabella(
+        "operatori_it", request, ("nome", "operatore", "operatori_it", "valore", "descrizione")
+    )
 
 
 @app.delete("/api/operatori/{item_id}")
@@ -1382,7 +1476,9 @@ def api_sistemi_operativi_lista(request: Request = None):
 @app.post("/api/sistema_operativo")
 @app.post("/api/so")
 async def api_sistemi_operativi_crea(request: Request):
-    return await _crea_voce_tabella("sistemi_operativi", request, ("nome", "sistema_operativo", "so", "valore", "descrizione"))
+    return await _crea_voce_tabella(
+        "sistemi_operativi", request, ("nome", "sistema_operativo", "so", "valore", "descrizione")
+    )
 
 
 @app.delete("/api/sistemi_operativi/{item_id}")
@@ -1406,7 +1502,9 @@ def api_buffett_lista(request: Request = None):
 @app.post("/api/buffett")
 @app.post("/api/buffet")
 async def api_buffett_crea(request: Request):
-    return await _crea_voce_tabella("buffett", request, ("nome", "buffett", "buffet", "valore", "descrizione"))
+    return await _crea_voce_tabella(
+        "buffett", request, ("nome", "buffett", "buffet", "valore", "descrizione")
+    )
 
 
 @app.delete("/api/buffett/{item_id}")
@@ -1429,7 +1527,9 @@ def api_dispositivi_lista(request: Request = None):
 @app.post("/api/dispositivi")
 @app.post("/api/dispositivo")
 async def api_dispositivi_crea(request: Request):
-    return await _crea_voce_tabella("dispositivi", request, ("nome", "dispositivo", "valore", "descrizione"))
+    return await _crea_voce_tabella(
+        "dispositivi", request, ("nome", "dispositivo", "valore", "descrizione")
+    )
 
 
 @app.delete("/api/dispositivi/{item_id}")
@@ -1452,7 +1552,9 @@ def api_permessi_lista(request: Request = None):
 @app.post("/api/permessi")
 @app.post("/api/permesso")
 async def api_permessi_crea(request: Request):
-    return await _crea_voce_tabella("permessi", request, ("nome", "permesso", "valore", "descrizione"))
+    return await _crea_voce_tabella(
+        "permessi", request, ("nome", "permesso", "valore", "descrizione")
+    )
 
 
 @app.delete("/api/permessi/{item_id}")

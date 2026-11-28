@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lista Contatti</title>
+<title>Lista Contatti — AgendaGest</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   * { box-sizing: border-box; }
@@ -19,58 +19,28 @@
     padding: 16px;
   }
   .container {
-    max-width: 980px;
+    max-width: 1060px;
     margin: 0 auto;
     background: #ffffff;
     border-radius: 10px;
     padding: 20px;
     box-shadow: 0 2px 6px rgba(0,0,0,0.08);
   }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
   h2 {
-    text-align: center;
-    margin: 0 0 6px;
+    margin: 0;
     color: #222222;
     font-size: 20px;
   }
-  .badge-wrap {
-    text-align: center;
-    margin-bottom: 14px;
-  }
-  .badge {
-    display: inline-block;
-    background: #0088cc;
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: bold;
-    padding: 4px 12px;
-    border-radius: 999px;
-  }
-  .section-label {
-    font-size: 11px;
-    font-weight: bold;
-    letter-spacing: 0.4px;
-    color: #64748b;
-    text-transform: uppercase;
-    margin-bottom: 8px;
-  }
-  .toolbar {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 14px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .search-input {
-    flex: 1;
-    min-width: 220px;
-    padding: 10px 12px;
-    border: 1px solid #d0d7de;
-    border-radius: 6px;
-    font-size: 14px;
-    background: #ffffff;
-  }
   .btn {
-    padding: 9px 13px;
+    padding: 8px 13px;
     border: none;
     border-radius: 6px;
     font-size: 13px;
@@ -81,64 +51,16 @@
   }
   .btn:active { opacity: 0.85; }
   .btn-green { background: #2e7d32; }
-  .btn-info { background: #0277bd; }
-  .btn-warn { background: #ef6c00; }
-  .btn-danger { background: #c62828; }
   .btn-gray { background: #607d8b; }
-  .btn-sm { padding: 6px 10px; font-size: 12px; }
-
-  .empty-box {
-    text-align: center;
-    padding: 28px 16px;
-    color: #666666;
-    font-size: 14px;
-    background: #fafafa;
-    border: 1px dashed #d0d7de;
-    border-radius: 8px;
-  }
-
-  .card-item {
-    border: 1px solid #e0e0e0;
-    border-left: 4px solid #0088cc;
-    border-radius: 8px;
-    padding: 12px 14px;
-    margin-bottom: 10px;
-    background: #ffffff;
-  }
-  .card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    font-weight: bold;
-    color: #222222;
-    margin-bottom: 6px;
-    flex-wrap: wrap;
-  }
-  .prog-num {
-    display: inline-block;
-    background: #e2e8f0;
-    color: #1e293b;
+  .btn-amber { background: #d97706; }
+  .btn-red { background: #c62828; }
+  .btn-sm {
+    padding: 5px 9px;
     font-size: 12px;
-    font-weight: bold;
-    padding: 2px 8px;
-    border-radius: 999px;
-    margin-right: 6px;
-  }
-  .card-meta {
-    font-size: 13px;
-    color: #555555;
-    line-height: 1.5;
-    margin-bottom: 10px;
-  }
-  .card-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
   }
 
   .status-banner {
-    margin-bottom: 12px;
+    margin-bottom: 14px;
     padding: 10px 12px;
     border-radius: 6px;
     font-size: 13px;
@@ -157,171 +79,355 @@
     border: 1px solid #ef9a9a;
   }
 
+  .search-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .search-bar input {
+    flex: 1;
+    min-width: 220px;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: #ffffff;
+  }
+  th, td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    vertical-align: middle;
+  }
+  th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: bold;
+  }
+  .actions-cell {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(15, 23, 42, 0.55);
     display: none;
     align-items: center;
     justify-content: center;
     padding: 16px;
-    z-index: 999;
+    z-index: 1000;
   }
   .modal-backdrop.open {
     display: flex;
   }
   .modal-box {
     width: 100%;
-    max-width: 760px;
-    max-height: 88vh;
+    max-width: 860px;
+    max-height: 90vh;
     overflow-y: auto;
     background: #ffffff;
     border-radius: 10px;
     padding: 18px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
   }
   .modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
     border-bottom: 1px solid #e2e8f0;
-    padding-bottom: 10px;
   }
   .modal-title {
-    font-size: 17px;
+    margin: 0;
+    font-size: 16px;
     font-weight: bold;
-    color: #222222;
+    color: #0f172a;
   }
-  .grid-2 {
+  .grid-3 {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
   }
-  @media (max-width: 600px) {
-    .grid-2 { grid-template-columns: 1fr; }
+  @media (max-width: 780px) {
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 520px) {
+    .grid-3 { grid-template-columns: 1fr; }
   }
   .field {
     margin-bottom: 10px;
   }
   .field label {
     display: block;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: bold;
-    color: #444444;
-    margin-bottom: 4px;
+    color: #475569;
+    margin-bottom: 3px;
   }
-  .field input, .field select, .field textarea {
+  .field input,
+  .field select,
+  .field textarea {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
     font-size: 13px;
-    color: #222222;
+    color: #1e293b;
     background: #ffffff;
   }
+  .field input[readonly] {
+    background: #f1f5f9;
+    color: #334155;
+  }
   .field textarea {
-    min-height: 72px;
+    min-height: 70px;
     resize: vertical;
   }
-  .detail-row {
-    padding: 6px 0;
-    border-bottom: 1px solid #f1f5f9;
-    font-size: 13px;
-    color: #333333;
+  .det-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
   }
-  .modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 14px;
-    flex-wrap: wrap;
+  @media (max-width: 600px) {
+    .det-grid { grid-template-columns: 1fr; }
+  }
+  .det-item {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .det-k {
+    font-size: 11px;
+    font-weight: bold;
+    color: #64748b;
+  }
+  .det-v {
+    font-size: 13px;
+    color: #0f172a;
+    margin-top: 2px;
+    word-break: break-word;
   }
 </style>
 </head>
 <body>
 <div class="container">
-  <h2>👥 Lista Contatti</h2>
-  <div class="badge-wrap"><span class="badge" id="badgeCount">Totale: 0</span></div>
-  <div class="section-label">MOVIMENTI NOMINATIVI</div>
-
-  <div class="toolbar">
-    <input type="text" id="filtroContatti" class="search-input" list="listaNominativi" placeholder="Cerca per nominativo, telefono, server, reseller..." oninput="applicaFiltro()" onchange="applicaFiltro()">
-    <datalist id="listaNominativi"></datalist>
-    <button type="button" class="btn btn-green" onclick="vaiNuovoNominativo()">➕ Nuovo Nominativo</button>
+  <div class="top-bar">
+    <h2>📇 Lista Contatti</h2>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-green" onclick="apriPagina('/index.html')">+ Nuovo Nominativo</button>
+      <button type="button" class="btn btn-gray" onclick="apriPagina('/contabilita.html')">💰 Contabilità</button>
+    </div>
   </div>
 
   <div id="statusBanner" class="status-banner"></div>
-  <div id="listaContatti"></div>
+
+  <div class="search-bar">
+    <input type="text" id="filtroRicerca" placeholder="Cerca per nominativo, residenza, server, reseller, applicazione..." oninput="renderTabella()">
+    <button type="button" class="btn" onclick="caricaContatti()">↻ Aggiorna</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Nominativo</th>
+          <th>Telefono</th>
+          <th>WhatsApp</th>
+          <th>Residenza</th>
+          <th>Applicazioni</th>
+          <th>Server</th>
+          <th>Reseller</th>
+          <th>Cadenza</th>
+          <th>Linea</th>
+          <th>Azioni</th>
+        </tr>
+      </thead>
+      <tbody id="tbodyContatti">
+        <tr><td colspan="10">Caricamento...</td></tr>
+      </tbody>
+    </table>
+  </div>
 </div>
 
-<!-- Modale Note / Dettaglio -->
-<div id="modalDettaglio" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalDettaglio')">
+<!-- Modal Note / Dettagli -->
+<div id="modalDettagli" class="modal-backdrop" onclick="chiudiModalBackdrop(event, 'modalDettagli')">
   <div class="modal-box">
     <div class="modal-header">
-      <div class="modal-title" id="dettaglioTitolo">Note / Dettaglio Contatto</div>
-      <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalDettaglio')">✕</button>
+      <h3 class="modal-title" id="detTitolo">Note / Dettagli</h3>
+      <button type="button" class="btn btn-sm btn-gray" onclick="chiudiModal('modalDettagli')">✕ Chiudi</button>
     </div>
-    <div id="dettaglioCorpo"></div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-warn btn-sm" id="btnDettaglioModifica">✏️ Modifica</button>
-      <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalDettaglio')">Chiudi</button>
+    <div id="detContenuto" class="det-grid"></div>
+    <div class="field">
+      <label for="det_note_testo">Note / Dettagli</label>
+      <textarea id="det_note_testo" readonly></textarea>
     </div>
   </div>
 </div>
 
-<!-- Modale Modifica TUTTI CAMPI -->
-<div id="modalModifica" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalModifica')">
+<!-- Modal Modifica -->
+<div id="modalModifica" class="modal-backdrop" onclick="chiudiModalBackdrop(event, 'modalModifica')">
   <div class="modal-box">
     <div class="modal-header">
-      <div class="modal-title">✏️ Modifica Nominativo — TUTTI CAMPI</div>
-      <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">✕</button>
+      <h3 class="modal-title">Modifica Nominativo</h3>
+      <button type="button" class="btn btn-sm btn-gray" onclick="chiudiModal('modalModifica')">✕ Chiudi</button>
     </div>
-    <form id="formModificaContatto" onsubmit="salvaModifica(event)">
-      <div id="editCampiTutti" class="grid-2"></div>
-      <div class="field" style="margin-top:10px;">
-        <label for="edit_note">Note / Informazioni</label>
+    <form id="formModifica" onsubmit="salvaModifica(event)">
+      <input type="hidden" id="edit_id">
+      <div class="grid-3">
+        <div class="field">
+          <label for="edit_nominativo">Nominativo *</label>
+          <input type="text" id="edit_nominativo" required>
+        </div>
+        <div class="field">
+          <label for="edit_telefono">Telefono / Cellulare</label>
+          <input type="text" id="edit_telefono" oninput="aggiornaWhatsappModifica()">
+        </div>
+        <div class="field">
+          <label for="edit_whatsapp">WhatsApp (automatico)</label>
+          <input type="text" id="edit_whatsapp" readonly>
+        </div>
+
+        <div class="field">
+          <label for="edit_email">Email</label>
+          <input type="email" id="edit_email">
+        </div>
+        <div class="field">
+          <label for="edit_user">User</label>
+          <input type="text" id="edit_user">
+        </div>
+        <div class="field">
+          <label for="edit_password">Password</label>
+          <input type="text" id="edit_password">
+        </div>
+
+        <div class="field">
+          <label for="edit_genere">Genere</label>
+          <select id="edit_genere">
+            <option value="">-- Seleziona --</option>
+            <option value="Maschio">Maschio</option>
+            <option value="Femmina">Femmina</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="edit_residenza">Residenza (Città)</label>
+          <input type="text" id="edit_residenza">
+        </div>
+        <div class="field">
+          <label for="edit_vpn">VPN</label>
+          <select id="edit_vpn" onchange="aggiornaVisibilitaVpnModifica()">
+            <option value="No">No</option>
+            <option value="Si">Si</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="edit_quale_vpn">Quale VPN (se VPN Si)</label>
+          <input type="text" id="edit_quale_vpn">
+        </div>
+        <div class="field">
+          <label for="edit_applicazioni">Applicazioni</label>
+          <select id="edit_applicazioni">
+            <option value="XCloud">XCloud</option>
+            <option value="0Player">0Player</option>
+            <option value="TivuPlay">TivuPlay</option>
+            <option value="Paradise">Paradise</option>
+            <option value="StartApp">StartApp</option>
+            <option value="Private Server">Private Server</option>
+            <option value="Altro">Altro</option>
+            <option value="Combinato">Combinato</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="edit_buffett">Buffett</label>
+          <select id="edit_buffett">
+            <option value="">-- Seleziona --</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="edit_modalita_pagamento">Modalità di Pagamento</label>
+          <select id="edit_modalita_pagamento">
+            <option value="">-- Seleziona --</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="edit_prezzo_concordato">Prezzo Concordato</label>
+          <input type="number" step="0.01" id="edit_prezzo_concordato">
+        </div>
+        <div class="field">
+          <label for="edit_cadenza">Cadenza</label>
+          <select id="edit_cadenza">
+            <option value="Mensile">Mensile</option>
+            <option value="Bimensile">Bimensile</option>
+            <option value="Trimestrale">Trimestrale</option>
+            <option value="Semestrale">Semestrale</option>
+            <option value="Annuale">Annuale</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="edit_linea">Linea</label>
+          <select id="edit_linea">
+            <option value="Mono">Mono</option>
+            <option value="Multi">Multi</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="edit_server">Server</label>
+          <select id="edit_server">
+            <option value="">-- Seleziona --</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="edit_reseller">Reseller</label>
+          <select id="edit_reseller">
+            <option value="">-- Seleziona --</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="edit_data_fine">Scadenza / Data Fine</label>
+          <input type="date" id="edit_data_fine">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="edit_note">Note / Dettagli</label>
         <textarea id="edit_note"></textarea>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">Annulla</button>
-        <button type="submit" class="btn btn-green btn-sm">💾 Salva Modifiche</button>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-gray" onclick="chiudiModal('modalModifica')">Annulla</button>
+        <button type="submit" class="btn btn-green">Salva Modifiche</button>
       </div>
     </form>
   </div>
 </div>
 
 <script>
-  let tuttiContatti = [];
-  let idxCorrente = -1;
+  let elencoContatti = [];
+  let opzioniBuffett = [];
+  let opzioniPagamento = [];
   let opzioniServer = [];
   let opzioniReseller = [];
-  let opzioniProcuratore = [];
-
-  const TIPI_LINEA_OPZIONI = [
-    "Adsl",
-    "Connessione dati",
-    "Fibra Mb",
-    "Fibra Gb",
-    "Hotspot",
-    "Satellitare",
-    "WiFi",
-    "Mista"
-  ];
-
-  const SCHEDA_CAMPI_NOMINATIVO = [
-    { key: "nominativo", label: "Nominativo" },
-    { key: "stato", label: "Stato" },
-    { key: "cellulare", label: "Cellulare" },
-    { key: "whatsapp", label: "Whatsapp" },
-    { key: "email", label: "Email" },
-    { key: "tipo_linea", label: "Tipo Linea" },
-    { key: "server", label: "Server" },
-    { key: "reseller", label: "Reseller" },
-    { key: "procuratore", label: "Procuratore" },
-    { key: "data", label: "Data" },
-    { key: "data_fine", label: "Data Scadenza / Fine" }
-  ];
 
   try {
     if (window.Telegram && window.Telegram.WebApp) {
@@ -339,8 +445,8 @@
     return headers;
   }
 
-  function vaiNuovoNominativo() {
-    window.location.href = "/nominativo.html?t=" + Date.now();
+  function apriPagina(url) {
+    window.location.href = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
   }
 
   function mostraBanner(testo, ok) {
@@ -349,406 +455,325 @@
     el.className = "status-banner " + (ok ? "ok" : "err");
   }
 
-  function nascondiBanner() {
-    const el = document.getElementById("statusBanner");
-    el.className = "status-banner";
-    el.textContent = "";
+  function costruisciLinkWhatsapp(numero) {
+    const soloCifre = String(numero || "").replace(/\D+/g, "");
+    return soloCifre ? `https://wa.me/${soloCifre}` : "";
+  }
+
+  function aggiornaWhatsappModifica() {
+    const tel = document.getElementById("edit_telefono").value;
+    document.getElementById("edit_whatsapp").value = costruisciLinkWhatsapp(tel);
+  }
+
+  function aggiornaVisibilitaVpnModifica() {
+    const sel = document.getElementById("edit_vpn");
+    const inp = document.getElementById("edit_quale_vpn");
+    if (!sel || !inp) return;
+    const isSi = String(sel.value).toLowerCase() === "si";
+    inp.disabled = !isSi;
+    if (!isSi) inp.value = "";
   }
 
   function estraiArray(data) {
     if (Array.isArray(data)) return data;
     if (data && typeof data === "object") {
-      for (const k of ["righe", "items", "contatti", "nominativi", "data", "results"]) {
+      for (const k of ["righe", "items", "dati", "data", "results"]) {
         if (Array.isArray(data[k])) return data[k];
       }
     }
     return [];
   }
 
-  function leggiNome(it) {
-    if (typeof it === "string") return it;
-    return it.nominativo || it.nome || it.cliente || "Senza nominativo";
+  function escHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
-  function leggiEtichettaVoce(voce) {
-    if (typeof voce === "string") return voce.trim();
-    if (voce && typeof voce === "object") {
-      if (voce.nome && String(voce.nome).trim()) return String(voce.nome).trim();
-      for (const [k, v] of Object.entries(voce)) {
-        if (k === "id" || v === null || v === undefined) continue;
-        const s = String(v).trim();
-        if (s) return s;
-      }
-    }
-    return "";
-  }
-
-  async function caricaOpzioniLookup(urls) {
+  async function caricaOpzioni(urls, chiavi) {
+    const valori = [];
+    const visti = new Set();
     for (const url of urls) {
       try {
         const res = await fetch(url, { headers: getAuthHeaders() });
         if (!res.ok) continue;
         const arr = estraiArray(await res.json());
-        const unici = [];
-        const visti = new Set();
         for (const r of arr) {
-          const et = leggiEtichettaVoce(r);
-          if (!et) continue;
-          const k = et.toLowerCase();
-          if (!visti.has(k)) {
-            visti.add(k);
-            unici.push(et);
+          let testo = "";
+          if (typeof r === "string") testo = r.trim();
+          else if (r && typeof r === "object") {
+            for (const c of chiavi) {
+              if (r[c] !== undefined && r[c] !== null && String(r[c]).trim()) {
+                testo = String(r[c]).trim();
+                break;
+              }
+            }
+          }
+          if (testo && !visti.has(testo.toLowerCase())) {
+            visti.add(testo.toLowerCase());
+            valori.push(testo);
           }
         }
-        if (unici.length) return unici;
+        if (valori.length) break;
       } catch (e) {}
     }
-    return [];
+    return valori;
   }
 
-  function costruisciUrlWhatsapp(cellulareRaw) {
-    const pulito = String(cellulareRaw || "").trim().replace(/\s+/g, "");
-    return `https://wa.me/${pulito}`;
+  function popolaSelect(selectId, valori, valoreCorrente) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const unici = Array.from(new Set(valori));
+    if (valoreCorrente && !unici.includes(valoreCorrente)) {
+      unici.unshift(valoreCorrente);
+    }
+    sel.innerHTML = '<option value="">-- Seleziona --</option>' + unici
+      .map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`)
+      .join("");
+    sel.value = valoreCorrente || "";
   }
 
-  function normalizzaValoreCampo(item, key) {
-    if (key === "nominativo") return String(item.nominativo ?? item.nome ?? item.cliente ?? "");
-    if (key === "cellulare") {
-      const c = item.cellulare ?? item.telefono ?? item.num_cellulare ?? "+39";
-      return String(c || "+39");
-    }
-    if (key === "whatsapp") {
-      if (item.whatsapp && String(item.whatsapp).trim()) return String(item.whatsapp).trim();
-      const celRef = item.cellulare ?? item.telefono ?? item.num_cellulare ?? "+39";
-      return costruisciUrlWhatsapp(celRef);
-    }
-    if (key === "tipo_linea") {
-      const t = item.tipo_linea ?? item.tipo ?? "Mista";
-      return String(t || "Mista");
-    }
-    if (key === "data_fine") {
-      return String(item.data_fine ?? item.scadenza ?? item.data_scadenza ?? "");
-    }
-    const raw = item[key];
-    return raw === null || raw === undefined ? "" : String(raw);
+  async function caricaTabelleSelect() {
+    [opzioniBuffett, opzioniPagamento, opzioniServer, opzioniReseller] = await Promise.all([
+      caricaOpzioni(["/api/buffett", "/api/buffet"], ["nome", "buffett", "valore"]),
+      caricaOpzioni(["/api/metodi_pagamento"], ["nome", "modalita_pagamento", "valore"]),
+      caricaOpzioni(["/api/server", "/api/servers"], ["nome", "server", "valore"]),
+      caricaOpzioni(["/api/reseller", "/api/resellers"], ["nome", "reseller", "valore"])
+    ]);
   }
 
-  function popolaDatalistNominativi(listaNomi) {
-    const dl = document.getElementById("listaNominativi");
-    if (!dl) return;
-    const unici = [];
-    const visti = new Set();
-    for (const n of listaNomi) {
-      const pulito = String(n || "").trim();
-      if (!pulito) continue;
-      const chiave = pulito.toLowerCase();
-      if (!visti.has(chiave)) {
-        visti.add(chiave);
-        unici.push(pulito);
+  async function caricaContatti() {
+    try {
+      const res = await fetch("/api/nominativi", { headers: getAuthHeaders() });
+      if (!res.ok) {
+        mostraBanner("Errore caricamento contatti (" + res.status + ").", false);
+        return;
       }
+      elencoContatti = estraiArray(await res.json());
+      renderTabella();
+    } catch (e) {
+      mostraBanner("Errore di rete durante il caricamento.", false);
     }
-    unici.sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }));
-    dl.innerHTML = unici.map((nome) => `<option value="${nome.replace(/"/g, "&quot;")}"></option>`).join("");
   }
 
-  function renderContatti(items) {
-    const box = document.getElementById("listaContatti");
-    const badge = document.getElementById("badgeCount");
-    if (badge) badge.textContent = `Totale: ${items.length}`;
+  function renderTabella() {
+    const q = (document.getElementById("filtroRicerca").value || "").trim().toLowerCase();
+    const tbody = document.getElementById("tbodyContatti");
 
-    if (!items.length) {
-      box.innerHTML = '<div class="empty-box">Nessun contatto trovato</div>';
+    const filtrate = elencoContatti.filter((r) => {
+      if (!q) return true;
+      const blob = [
+        r.nominativo, r.nome, r.telefono, r.cellulare, r.whatsapp,
+        r.residenza, r.applicazioni, r.server, r.reseller, r.cadenza, r.linea
+      ].map((x) => String(x || "").toLowerCase()).join(" ");
+      return blob.includes(q);
+    });
+
+    if (!filtrate.length) {
+      tbody.innerHTML = '<tr><td colspan="10">Nessun contatto trovato.</td></tr>';
       return;
     }
 
-    box.innerHTML = items.map((it, pos) => {
-      const idx = tuttiContatti.indexOf(it);
-      const progressivo = pos + 1;
-      const nom = leggiNome(it);
-      const tipoLinea = normalizzaValoreCampo(it, "tipo_linea") || "Mista";
-      const srv = normalizzaValoreCampo(it, "server") || "-";
-      const res = normalizzaValoreCampo(it, "reseller") || "-";
-      const proc = normalizzaValoreCampo(it, "procuratore") || "-";
-      const scad = normalizzaValoreCampo(it, "data_fine") || "-";
-      const cel = normalizzaValoreCampo(it, "cellulare");
-      const wa = normalizzaValoreCampo(it, "whatsapp");
-      const noteText = it.informazioni || it.note || "";
-      const noteHtml = noteText ? `<br><strong>Note:</strong> ${String(noteText)}` : "";
-
+    tbody.innerHTML = filtrate.map((r) => {
+      const nom = r.nominativo || r.nome || "-";
+      const tel = r.telefono || r.cellulare || "-";
+      const wa = r.whatsapp || costruisciLinkWhatsapp(tel !== "-" ? tel : "");
       return `
-        <div class="card-item">
-          <div class="card-top">
-            <span><span class="prog-num">#${progressivo}</span>${String(nom)}</span>
-          </div>
-          <div class="card-meta">
-            <strong>Tipo Linea:</strong> ${String(tipoLinea)} &nbsp;|&nbsp;
-            <strong>Server:</strong> ${String(srv)} &nbsp;|&nbsp;
-            <strong>Reseller:</strong> ${String(res)} &nbsp;|&nbsp;
-            <strong>Procuratore:</strong> ${String(proc)} &nbsp;|&nbsp;
-            <strong>Scadenza:</strong> ${String(scad)}
-            ${cel ? ` &nbsp;|&nbsp; <strong>Cell:</strong> ${String(cel)}` : ""}
-            ${wa ? ` &nbsp;|&nbsp; <strong>Whatsapp:</strong> ${String(wa)}` : ""}
-            ${noteHtml}
-          </div>
-          <div class="card-actions">
-            <button type="button" class="btn btn-info btn-sm" onclick="apriNoteDettaglio(${idx})">📝 Note / Dettaglio</button>
-            <button type="button" class="btn btn-warn btn-sm" onclick="apriModifica(${idx})">✏️ Modifica</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="eliminaContatto(${idx})">🗑️ Elimina</button>
-          </div>
-        </div>
+        <tr>
+          <td><strong>${escHtml(nom)}</strong></td>
+          <td>${escHtml(tel)}</td>
+          <td>${wa ? `<a href="${escHtml(wa)}" target="_blank" rel="noopener">${escHtml(wa)}</a>` : "-"}</td>
+          <td>${escHtml(r.residenza || "-")}</td>
+          <td>${escHtml(r.applicazioni || "Combinato")}</td>
+          <td>${escHtml(r.server || "-")}</td>
+          <td>${escHtml(r.reseller || "-")}</td>
+          <td>${escHtml(r.cadenza || "Mensile")}</td>
+          <td>${escHtml(r.linea || "Mono")}</td>
+          <td>
+            <div class="actions-cell">
+              <button type="button" class="btn btn-sm" onclick="apriDettagli(${Number(r.id)})">Note/Dettagli</button>
+              <button type="button" class="btn btn-sm btn-amber" onclick="apriModifica(${Number(r.id)})">Modifica</button>
+              <button type="button" class="btn btn-sm btn-red" onclick="eliminaContatto(${Number(r.id)})">Elimina</button>
+            </div>
+          </td>
+        </tr>
       `;
     }).join("");
   }
 
-  function applicaFiltro() {
-    const q = (document.getElementById("filtroContatti").value || "").trim().toLowerCase();
-    if (!q) {
-      renderContatti(tuttiContatti);
-      return;
-    }
-    const filtrati = tuttiContatti.filter((it) => {
-      const testo = JSON.stringify(it).toLowerCase();
-      return testo.includes(q);
-    });
-    renderContatti(filtrati);
+  function trovaRecord(id) {
+    return elencoContatti.find((x) => Number(x.id) === Number(id)) || null;
   }
 
-  function chiudiModale(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.remove("open");
-  }
+  function apriDettagli(id) {
+    const r = trovaRecord(id);
+    if (!r) return;
+    const tel = r.telefono || r.cellulare || "";
+    const wa = r.whatsapp || costruisciLinkWhatsapp(tel);
+    document.getElementById("detTitolo").textContent = `Note / Dettagli — ${r.nominativo || r.nome || ""}`;
 
-  function chiudiModaleSeSfondo(ev, id) {
-    if (ev && ev.target && ev.target.id === id) {
-      chiudiModale(id);
-    }
-  }
+    const voci = [
+      ["Nominativo", r.nominativo || r.nome || "-"],
+      ["Telefono / Cellulare", tel || "-"],
+      ["WhatsApp", wa || "-"],
+      ["Email", r.email || "-"],
+      ["User", r.user || "-"],
+      ["Password", r.password || "-"],
+      ["Genere", r.genere || "-"],
+      ["Residenza (Città)", r.residenza || "-"],
+      ["VPN", r.vpn || "No"],
+      ["Quale VPN", r.quale_vpn || "-"],
+      ["Applicazioni", r.applicazioni || "Combinato"],
+      ["Buffett", r.buffett || "-"],
+      ["Modalità di Pagamento", r.modalita_pagamento || "-"],
+      ["Prezzo Concordato", (r.prezzo_concordato ?? "") !== "" ? Number(r.prezzo_concordato).toFixed(2) : "-"],
+      ["Cadenza", r.cadenza || "Mensile"],
+      ["Linea", r.linea || "Mono"],
+      ["Server", r.server || "-"],
+      ["Reseller", r.reseller || "-"],
+      ["Scadenza / Data Fine", r.data_fine || r.scadenza || "-"]
+    ];
 
-  function apriNoteDettaglio(idx) {
-    const item = tuttiContatti[idx];
-    if (!item) return;
-    idxCorrente = idx;
-
-    document.getElementById("dettaglioTitolo").textContent = `📄 Dettaglio: ${leggiNome(item)}`;
-    const corpo = document.getElementById("dettaglioCorpo");
-    const righeHtml = SCHEDA_CAMPI_NOMINATIVO.map(({ key, label }) => {
-      const val = normalizzaValoreCampo(item, key) || "-";
-      return `<div class="detail-row"><strong>${label}:</strong> ${val}</div>`;
-    });
-    const noteVal = String(item.informazioni || item.note || "") || "-";
-    righeHtml.push(`<div class="detail-row"><strong>Note / Informazioni:</strong> ${noteVal}</div>`);
-    corpo.innerHTML = righeHtml.join("");
-
-    document.getElementById("btnDettaglioModifica").onclick = function () {
-      chiudiModale("modalDettaglio");
-      apriModifica(idx);
-    };
-
-    document.getElementById("modalDettaglio").classList.add("open");
-  }
-
-  function generaSelectHtml(chiave, label, valoreCorrente, opzioni) {
-    const valStr = valoreCorrente == null ? "" : String(valoreCorrente);
-    const lista = [...opzioni];
-    if (valStr && !lista.some((x) => x.toLowerCase() === valStr.toLowerCase())) {
-      lista.unshift(valStr);
-    }
-    const optsHtml = [`<option value="">-- Seleziona --</option>`]
-      .concat(lista.map((v) => {
-        const sel = v === valStr ? " selected" : "";
-        return `<option value="${v.replace(/"/g, "&quot;")}"${sel}>${v}</option>`;
-      }));
-    return `
-      <div class="field">
-        <label for="edit_field_${chiave}">${label}</label>
-        <select id="edit_field_${chiave}" data-campo="${chiave}">${optsHtml.join("")}</select>
+    document.getElementById("detContenuto").innerHTML = voci.map(([k, v]) => `
+      <div class="det-item">
+        <div class="det-k">${escHtml(k)}</div>
+        <div class="det-v">${escHtml(v)}</div>
       </div>
-    `;
+    `).join("");
+
+    document.getElementById("det_note_testo").value = r.note || r.informazioni || "";
+    document.getElementById("modalDettagli").classList.add("open");
   }
 
-  async function apriModifica(idx) {
-    const item = tuttiContatti[idx];
-    if (!item) return;
-    idxCorrente = idx;
+  function apriModifica(id) {
+    const r = trovaRecord(id);
+    if (!r) return;
 
-    if (!opzioniServer.length) opzioniServer = await caricaOpzioniLookup(["/api/server", "/api/servers"]);
-    if (!opzioniReseller.length) opzioniReseller = await caricaOpzioniLookup(["/api/reseller", "/api/resellers"]);
-    if (!opzioniProcuratore.length) opzioniProcuratore = await caricaOpzioniLookup(["/api/procuratori", "/api/procuratore"]);
+    const tel = r.telefono || r.cellulare || "";
+    document.getElementById("edit_id").value = r.id;
+    document.getElementById("edit_nominativo").value = r.nominativo || r.nome || "";
+    document.getElementById("edit_telefono").value = tel;
+    document.getElementById("edit_whatsapp").value = r.whatsapp || costruisciLinkWhatsapp(tel);
+    document.getElementById("edit_email").value = r.email || "";
+    document.getElementById("edit_user").value = r.user || "";
+    document.getElementById("edit_password").value = r.password || "";
+    document.getElementById("edit_genere").value = r.genere || "";
+    document.getElementById("edit_residenza").value = r.residenza || "";
 
-    const noteVal = String(item.note ?? item.informazioni ?? "");
-    document.getElementById("edit_note").value = noteVal;
-
-    const contenitore = document.getElementById("editCampiTutti");
-    contenitore.innerHTML = SCHEDA_CAMPI_NOMINATIVO.map(({ key, label }) => {
-      const val = normalizzaValoreCampo(item, key);
-
-      if (key === "tipo_linea") {
-        return generaSelectHtml(key, label, val || "Mista", TIPI_LINEA_OPZIONI);
-      }
-      if (key === "server") {
-        return generaSelectHtml(key, label, val, opzioniServer);
-      }
-      if (key === "reseller") {
-        return generaSelectHtml(key, label, val, opzioniReseller);
-      }
-      if (key === "procuratore") {
-        return generaSelectHtml(key, label, val, opzioniProcuratore);
-      }
-
-      const safeVal = val.replace(/"/g, "&quot;");
-      return `
-        <div class="field">
-          <label for="edit_field_${key}">${label}</label>
-          <input type="text" id="edit_field_${key}" data-campo="${key}" value="${safeVal}">
-        </div>
-      `;
-    }).join("");
-
-    const inpCell = document.getElementById("edit_field_cellulare");
-    const inpWa = document.getElementById("edit_field_whatsapp");
-    if (inpCell && inpWa) {
-      inpCell.addEventListener("input", function () {
-        inpWa.value = costruisciUrlWhatsapp(inpCell.value);
-      });
+    const vpnVal = String(r.vpn || "No").toLowerCase() === "si" ? "Si" : "No";
+    document.getElementById("edit_vpn").value = vpnVal;
+    aggiornaVisibilitaVpnModifica();
+    if (vpnVal === "Si") {
+      document.getElementById("edit_quale_vpn").value = r.quale_vpn || "";
     }
+
+    document.getElementById("edit_applicazioni").value = r.applicazioni || "Combinato";
+    popolaSelect("edit_buffett", opzioniBuffett, r.buffett || "");
+    popolaSelect("edit_modalita_pagamento", opzioniPagamento, r.modalita_pagamento || "");
+    popolaSelect("edit_server", opzioniServer, r.server || "");
+    popolaSelect("edit_reseller", opzioniReseller, r.reseller || "");
+
+    document.getElementById("edit_prezzo_concordato").value = (r.prezzo_concordato ?? "") !== "" ? r.prezzo_concordato : "";
+    document.getElementById("edit_cadenza").value = r.cadenza || "Mensile";
+    document.getElementById("edit_linea").value = r.linea || "Mono";
+    document.getElementById("edit_data_fine").value = r.data_fine || r.scadenza || "";
+    document.getElementById("edit_note").value = r.note || r.informazioni || "";
 
     document.getElementById("modalModifica").classList.add("open");
   }
 
   async function salvaModifica(ev) {
     ev.preventDefault();
-    const item = tuttiContatti[idxCorrente];
-    if (!item) return;
+    aggiornaWhatsappModifica();
 
-    const aggiornato = { ...item };
-    document.querySelectorAll("#editCampiTutti [data-campo]").forEach((el) => {
-      aggiornato[el.getAttribute("data-campo")] = el.value;
-    });
+    const id = document.getElementById("edit_id").value;
+    const vpnVal = document.getElementById("edit_vpn").value;
+    const qualeVpnVal = String(vpnVal).toLowerCase() === "si"
+      ? document.getElementById("edit_quale_vpn").value.trim()
+      : "";
+    const tel = document.getElementById("edit_telefono").value.trim();
+    const waLink = costruisciLinkWhatsapp(tel);
+    const prezzoRaw = document.getElementById("edit_prezzo_concordato").value;
 
-    if ("cellulare" in aggiornato) {
-      aggiornato.telefono = aggiornato.cellulare;
-      if (!aggiornato.whatsapp || !String(aggiornato.whatsapp).trim()) {
-        aggiornato.whatsapp = costruisciUrlWhatsapp(aggiornato.cellulare);
+    const payload = {
+      nominativo: document.getElementById("edit_nominativo").value.trim(),
+      telefono: tel,
+      cellulare: tel,
+      whatsapp: waLink,
+      email: document.getElementById("edit_email").value.trim(),
+      user: document.getElementById("edit_user").value.trim(),
+      password: document.getElementById("edit_password").value.trim(),
+      genere: document.getElementById("edit_genere").value,
+      residenza: document.getElementById("edit_residenza").value.trim(),
+      vpn: vpnVal,
+      quale_vpn: qualeVpnVal,
+      applicazioni: document.getElementById("edit_applicazioni").value,
+      buffett: document.getElementById("edit_buffett").value,
+      modalita_pagamento: document.getElementById("edit_modalita_pagamento").value,
+      prezzo_concordato: prezzoRaw === "" ? null : Number(prezzoRaw),
+      cadenza: document.getElementById("edit_cadenza").value,
+      linea: document.getElementById("edit_linea").value,
+      server: document.getElementById("edit_server").value,
+      reseller: document.getElementById("edit_reseller").value,
+      data_fine: document.getElementById("edit_data_fine").value,
+      note: document.getElementById("edit_note").value.trim(),
+      informazioni: document.getElementById("edit_note").value.trim()
+    };
+
+    try {
+      const res = await fetch(`/api/nominativi/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        mostraBanner("Errore aggiornamento nominativo (" + res.status + ").", false);
+        return;
       }
+      chiudiModal("modalModifica");
+      mostraBanner("Nominativo aggiornato.", true);
+      await caricaContatti();
+    } catch (e) {
+      mostraBanner("Errore di rete durante l'aggiornamento.", false);
     }
-    if ("data_fine" in aggiornato) {
-      aggiornato.scadenza = aggiornato.data_fine;
-    }
+  }
 
-    const noteNuove = document.getElementById("edit_note").value;
-    aggiornato.note = noteNuove;
-    aggiornato.informazioni = noteNuove;
-    delete aggiornato.fornitore;
-
-    const idRecord = item.id;
-    let ok = false;
-    if (idRecord !== undefined && idRecord !== null) {
-      for (const url of [
-        `/api/contatti/${encodeURIComponent(idRecord)}`,
-        `/api/nominativi/${encodeURIComponent(idRecord)}`,
-        `/api/scadenze/${encodeURIComponent(idRecord)}`
-      ]) {
-        try {
-          const res = await fetch(url, {
-            method: "PUT",
-            headers: getAuthHeaders(),
-            body: JSON.stringify(aggiornato)
-          });
-          if (res.ok) {
-            ok = true;
-            break;
-          }
-        } catch (e) {}
+  async function eliminaContatto(id) {
+    if (!confirm("Eliminare questo nominativo?")) return;
+    try {
+      const res = await fetch(`/api/nominativi/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: getAuthHeaders()
+      });
+      if (!res.ok) {
+        mostraBanner("Errore eliminazione nominativo (" + res.status + ").", false);
+        return;
       }
+      mostraBanner("Nominativo eliminato.", true);
+      await caricaContatti();
+    } catch (e) {
+      mostraBanner("Errore di rete durante l'eliminazione.", false);
     }
-
-    tuttiContatti[idxCorrente] = aggiornato;
-    applicaFiltro();
-    chiudiModale("modalModifica");
-    mostraBanner(ok ? "Contatto modificato e salvato su server." : "Contatto aggiornato in elenco.", true);
   }
 
-  async function eliminaContatto(idx) {
-    const item = tuttiContatti[idx];
-    if (!item) return;
-
-    const nome = leggiNome(item);
-    if (!window.confirm(`Vuoi davvero eliminare "${nome}"?`)) return;
-
-    const idRecord = item.id;
-    let ok = false;
-    if (idRecord !== undefined && idRecord !== null) {
-      for (const url of [
-        `/api/contatti/${encodeURIComponent(idRecord)}`,
-        `/api/nominativi/${encodeURIComponent(idRecord)}`,
-        `/api/scadenze/${encodeURIComponent(idRecord)}`
-      ]) {
-        try {
-          const res = await fetch(url, {
-            method: "DELETE",
-            headers: getAuthHeaders()
-          });
-          if (res.ok) {
-            ok = true;
-            break;
-          }
-        } catch (e) {}
-      }
-    }
-
-    tuttiContatti.splice(idx, 1);
-    applicaFiltro();
-    mostraBanner(ok ? `Record "${nome}" eliminato dal database.` : `Record "${nome}" rimosso dall'elenco.`, true);
+  function chiudiModal(id) {
+    document.getElementById(id).classList.remove("open");
   }
 
-  async function caricaNominativiDatalist(fallbackRighe) {
-    for (const url of ["/api/nominativi", "/api/contatti"]) {
-      try {
-        const res = await fetch(url, { headers: getAuthHeaders() });
-        if (!res.ok) continue;
-        const json = await res.json();
-        const arr = estraiArray(json);
-        if (arr.length > 0) {
-          popolaDatalistNominativi(arr.map(leggiNome));
-          return;
-        }
-      } catch (e) {}
+  function chiudiModalBackdrop(ev, id) {
+    if (ev.target && ev.target.id === id) {
+      chiudiModal(id);
     }
-    popolaDatalistNominativi((fallbackRighe || []).map(leggiNome));
   }
 
-  async function caricaContatti() {
-    nascondiBanner();
-    const box = document.getElementById("listaContatti");
-    box.innerHTML = '<div class="empty-box">Caricamento contatti...</div>';
-
-    [opzioniServer, opzioniReseller, opzioniProcuratore] = await Promise.all([
-      caricaOpzioniLookup(["/api/server", "/api/servers"]),
-      caricaOpzioniLookup(["/api/reseller", "/api/resellers"]),
-      caricaOpzioniLookup(["/api/procuratori", "/api/procuratore"])
-    ]);
-
-    for (const url of ["/api/contatti", "/api/nominativi"]) {
-      try {
-        const res = await fetch(url, { headers: getAuthHeaders() });
-        if (!res.ok) continue;
-        const json = await res.json();
-        const arr = estraiArray(json);
-        if (arr.length > 0) {
-          tuttiContatti = arr;
-          await caricaNominativiDatalist(arr);
-          applicaFiltro();
-          return;
-        }
-      } catch (e) {}
-    }
-
-    tuttiContatti = [];
-    await caricaNominativiDatalist([]);
-    renderContatti([]);
+  async function inizializza() {
+    await caricaTabelleSelect();
+    await caricaContatti();
   }
 
-  caricaContatti();
+  inizializza();
 </script>
 </body>
 </html>
