@@ -255,10 +255,6 @@ function popolaSelectNominativi() {
     });
 }
 
-function getNominativoNome(rinnovo) {
-    return rinnovi.find(r => r.id === rinnovo.id)?.nominativo || 'N/D';
-}
-
 function renderLista(items) {
     const container = document.getElementById('listContainer');
     document.getElementById('total-badge').textContent = 'Rinnovi: ' + items.length;
