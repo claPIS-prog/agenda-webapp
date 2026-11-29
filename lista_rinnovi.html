@@ -35,6 +35,17 @@ body {
     padding: 4px 14px; border-radius: 14px;
     font-size: 13px; font-weight: 600; margin-top: 8px;
 }
+.nav-buttons {
+    display: flex; gap: 8px; justify-content: center;
+    margin-top: 10px; flex-wrap: wrap;
+}
+.nav-btn {
+    padding: 8px 14px; border-radius: 16px; border: none;
+    background: var(--tg-theme-button-color);
+    color: var(--tg-theme-button-text-color);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.nav-btn:active { opacity: 0.8; }
 .toolbar {
     display: flex; gap: 10px; padding: 12px 15px;
     background: var(--tg-theme-bg-color);
@@ -91,25 +102,29 @@ body {
 .modal-overlay.active { display: flex; }
 .modal {
     background: var(--tg-theme-bg-color);
-    width: 100%; max-width: 600px; max-height: 90vh;
+    width: 100%; max-width: 700px; max-height: 92vh;
     border-radius: 16px 16px 0 0; padding: 20px;
     overflow-y: auto; animation: slideUp 0.3s ease;
 }
 @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-.modal h3 { font-size: 18px; margin-bottom: 15px; color: var(--tg-theme-text-color); }
-.form-group { margin-bottom: 12px; }
+.modal h3 { font-size: 18px; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #3498db; color: var(--tg-theme-text-color); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+.form-group { margin-bottom: 10px; }
+.form-group.full { grid-column: 1 / -1; }
 .form-group label {
-    display: block; font-size: 12px; font-weight: 600;
-    color: var(--tg-theme-hint-color); margin-bottom: 4px; text-transform: uppercase;
+    display: block; font-size: 11px; font-weight: 600;
+    color: #888; margin-bottom: 4px; text-transform: uppercase;
 }
 .form-group input, .form-group textarea, .form-group select {
     width: 100%; padding: 10px; border: 1px solid #e0e0e0;
     border-radius: 8px; font-size: 14px;
-    background: var(--tg-theme-secondary-bg-color);
-    color: var(--tg-theme-text-color); outline: none;
+    background: #f9f9f9; color: #333; outline: none;
 }
-.form-group input:focus, .form-group textarea:focus { border-color: var(--tg-theme-button-color); }
+.form-group input:focus, .form-group textarea:focus { border-color: #3498db; background: white; }
 .form-group textarea { min-height: 60px; resize: vertical; }
+.form-group input[readonly], .form-group textarea[readonly], .form-group select[disabled] {
+    background: #f0f0f0; color: #333; cursor: default; border-color: #e0e0e0; font-weight: 500;
+}
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .modal-actions { display: flex; gap: 10px; margin-top: 15px; }
 .modal-actions button {
@@ -118,6 +133,11 @@ body {
 }
 .btn-cancel { background: #e0e0e0; color: #555; }
 .btn-save { background: #27ae60; color: white; }
+.note-section { margin-top: 15px; padding-top: 15px; border-top: 1px solid #e0e0e0; }
+.note-section h4 { font-size: 15px; color: #2c3e50; margin-bottom: 10px; }
+.note-item { background: #f0f8ff; padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 3px solid #3498db; }
+.note-item .note-date { font-size: 11px; color: #888; margin-bottom: 4px; }
+.note-item .note-text { font-size: 14px; color: #333; white-space: pre-wrap; }
 #loading {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0;
     background: rgba(255,255,255,0.9);
@@ -133,6 +153,10 @@ body {
 <div class="header">
     <h2>🔄 Lista Rinnovi</h2>
     <div class="total-badge" id="total-badge">Rinnovi: 0</div>
+    <div class="nav-buttons">
+        <button class="nav-btn" onclick="window.location.href='rinnovi.html'">🔄 Rinnovi</button>
+        <button class="nav-btn" onclick="window.location.href='index.html'">👤 Nominativi</button>
+    </div>
 </div>
 
 <div class="toolbar">
@@ -146,37 +170,25 @@ body {
 <div class="modal-overlay" id="modal-overlay">
     <div class="modal">
         <h3 id="modal-title">➕ Nuovo Rinnovo</h3>
-        <div class="form-group">
-            <label>Nominativo *</label>
-            <select id="f-nominativo_id"><option value="">-- Seleziona --</option></select>
-        </div>
-        <div class="form-row">
-            <div class="form-group">
-                <label>Data Operazione</label>
-                <input type="date" id="f-data_operazione">
-            </div>
-            <div class="form-group">
-                <label>Scadenza</label>
-                <input type="date" id="f-scadenza">
-            </div>
-        </div>
-        <div class="form-row">
-            <div class="form-group">
-                <label>Tipo</label>
-                <select id="f-tipo">
-                    <option value="rinnovo">Rinnovo</option>
-                    <option value="nuovo">Nuovo</option>
-                    <option value="omaggio">Omaggio</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>Importo (€)</label>
-                <input type="number" id="f-importo" step="0.01" value="0">
-            </div>
-        </div>
-        <div class="form-group">
-            <label>Note</label>
-            <textarea id="f-note" placeholder="Note..."></textarea>
+        <div class="form-grid">
+            <div class="form-group full"><label>Nominativo *</label><select id="f-nominativo_id"><option value="">-- Seleziona --</option></select></div>
+            <div class="form-group"><label>Data Operazione</label><input type="date" id="f-data_operazione"></div>
+            <div class="form-group"><label>Scadenza</label><input type="date" id="f-scadenza"></div>
+            <div class="form-group"><label>Orario Scadenza</label><input type="text" id="f-orario_scadenza" placeholder="es. 18:00"></div>
+            <div class="form-group"><label>Tipo</label><select id="f-tipo"><option value="rinnovo">Rinnovo</option><option value="nuovo">Nuovo</option><option value="omaggio">Omaggio</option></select></div>
+            <div class="form-group"><label>Mesi</label><input type="number" id="f-mesi" value="1"></div>
+            <div class="form-group"><label>Importo Acconto (€)</label><input type="number" id="f-importo_acconto" step="0.01" value="0"></div>
+            <div class="form-group"><label>Importo Saldo (€)</label><input type="number" id="f-importo_saldo" step="0.01" value="0"></div>
+            <div class="form-group"><label>Data Acconto</label><input type="date" id="f-data_acconto"></div>
+            <div class="form-group"><label>Data Saldo</label><input type="date" id="f-data_saldo"></div>
+            <div class="form-group"><label>Credito Richiesto</label><input type="number" id="f-num_credito_rich" value="0"></div>
+            <div class="form-group"><label>Credito Dato</label><input type="number" id="f-num_credito_dato" value="0"></div>
+            <div class="form-group"><label>Credito Dare</label><input type="number" id="f-num_credito_dare" value="0"></div>
+            <div class="form-group"><label>Val. Singolo NC Rich.</label><input type="number" id="f-val_singolo_nc_rich" step="0.01" value="0"></div>
+            <div class="form-group"><label>Val. NC Richiesto</label><input type="number" id="f-val_nc_rich" step="0.01" value="0"></div>
+            <div class="form-group"><label>Data Credito Rich.</label><input type="date" id="f-data_credito_rinnovo_rich"></div>
+            <div class="form-group"><label>Data Credito Dato</label><input type="date" id="f-data_credito_rinnovo_dato"></div>
+            <div class="form-group full"><label>Note</label><textarea id="f-note" placeholder="Note..."></textarea></div>
         </div>
         <div class="modal-actions">
             <button class="btn-cancel" onclick="chiudiModal()">Annulla</button>
@@ -185,18 +197,42 @@ body {
     </div>
 </div>
 
-<!-- MODAL NOTE/DETTAGLI -->
+<!-- MODAL NOTE/DETTAGLI (tutti i campi in sola lettura) -->
 <div class="modal-overlay" id="modal-note">
     <div class="modal">
-        <h3 id="note-title">📝 Note / Dettagli</h3>
-        <div id="note-content"></div>
-        <div class="form-group" style="margin-top:15px;">
-            <label>Nuova Nota</label>
-            <textarea id="nuova-nota" placeholder="Scrivi una nota..."></textarea>
+        <h3 id="note-title">📋 Dettagli Rinnovo</h3>
+        <div class="form-grid">
+            <div class="form-group full"><label>Nominativo</label><input type="text" id="d-nominativo" readonly></div>
+            <div class="form-group"><label>Data Operazione</label><input type="text" id="d-data_operazione" readonly></div>
+            <div class="form-group"><label>Scadenza</label><input type="text" id="d-scadenza" readonly></div>
+            <div class="form-group"><label>Orario Scadenza</label><input type="text" id="d-orario_scadenza" readonly></div>
+            <div class="form-group"><label>Tipo</label><input type="text" id="d-tipo" readonly></div>
+            <div class="form-group"><label>Mesi</label><input type="text" id="d-mesi" readonly></div>
+            <div class="form-group"><label>Importo Acconto</label><input type="text" id="d-importo_acconto" readonly></div>
+            <div class="form-group"><label>Importo Saldo</label><input type="text" id="d-importo_saldo" readonly></div>
+            <div class="form-group"><label>Data Acconto</label><input type="text" id="d-data_acconto" readonly></div>
+            <div class="form-group"><label>Data Saldo</label><input type="text" id="d-data_saldo" readonly></div>
+            <div class="form-group"><label>Credito Richiesto</label><input type="text" id="d-num_credito_rich" readonly></div>
+            <div class="form-group"><label>Credito Dato</label><input type="text" id="d-num_credito_dato" readonly></div>
+            <div class="form-group"><label>Credito Dare</label><input type="text" id="d-num_credito_dare" readonly></div>
+            <div class="form-group"><label>Val. Singolo NC Rich.</label><input type="text" id="d-val_singolo_nc_rich" readonly></div>
+            <div class="form-group"><label>Val. NC Richiesto</label><input type="text" id="d-val_nc_rich" readonly></div>
+            <div class="form-group"><label>Data Credito Rich.</label><input type="text" id="d-data_credito_rinnovo_rich" readonly></div>
+            <div class="form-group"><label>Data Credito Dato</label><input type="text" id="d-data_credito_rinnovo_dato" readonly></div>
+            <div class="form-group full"><label>Note</label><textarea id="d-note" rows="3" readonly></textarea></div>
         </div>
-        <div class="modal-actions">
-            <button class="btn-cancel" onclick="chiudiModalNote()">Chiudi</button>
-            <button class="btn-save" onclick="salvaNota()">💾 Salva Nota</button>
+
+        <div class="note-section">
+            <h4>📝 Note storiche</h4>
+            <div id="note-content"></div>
+            <div class="form-group full" style="margin-top: 10px;">
+                <label>Nuova Nota</label>
+                <textarea id="nuova-nota" placeholder="Scrivi una nota..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="chiudiModalNote()">Chiudi</button>
+                <button class="btn-save" onclick="salvaNota()">💾 Salva Nota</button>
+            </div>
         </div>
     </div>
 </div>
@@ -306,16 +342,40 @@ function apriModal(id = null) {
             document.getElementById('f-nominativo_id').value = r.nominativo_id || '';
             document.getElementById('f-data_operazione').value = r.data_operazione || r.data || '';
             document.getElementById('f-scadenza').value = r.scadenza || '';
+            document.getElementById('f-orario_scadenza').value = r.orario_scadenza || '';
             document.getElementById('f-tipo').value = r.tipo || 'rinnovo';
-            document.getElementById('f-importo').value = r.importo || 0;
+            document.getElementById('f-mesi').value = r.mesi || 1;
+            document.getElementById('f-importo_acconto').value = r.importo_acconto || 0;
+            document.getElementById('f-importo_saldo').value = r.importo_saldo || 0;
+            document.getElementById('f-data_acconto').value = r.data_acconto || '';
+            document.getElementById('f-data_saldo').value = r.data_saldo || '';
+            document.getElementById('f-num_credito_rich').value = r.num_credito_rich || 0;
+            document.getElementById('f-num_credito_dato').value = r.num_credito_dato || 0;
+            document.getElementById('f-num_credito_dare').value = r.num_credito_dare || 0;
+            document.getElementById('f-val_singolo_nc_rich').value = r.val_singolo_nc_rich || 0;
+            document.getElementById('f-val_nc_rich').value = r.val_nc_rich || 0;
+            document.getElementById('f-data_credito_rinnovo_rich').value = r.data_credito_rinnovo_rich || '';
+            document.getElementById('f-data_credito_rinnovo_dato').value = r.data_credito_rinnovo_dato || '';
             document.getElementById('f-note').value = r.note || '';
         }
     } else {
         document.getElementById('f-nominativo_id').value = '';
         document.getElementById('f-data_operazione').value = new Date().toISOString().split('T')[0];
         document.getElementById('f-scadenza').value = '';
+        document.getElementById('f-orario_scadenza').value = '';
         document.getElementById('f-tipo').value = 'rinnovo';
-        document.getElementById('f-importo').value = 0;
+        document.getElementById('f-mesi').value = 1;
+        document.getElementById('f-importo_acconto').value = 0;
+        document.getElementById('f-importo_saldo').value = 0;
+        document.getElementById('f-data_acconto').value = '';
+        document.getElementById('f-data_saldo').value = '';
+        document.getElementById('f-num_credito_rich').value = 0;
+        document.getElementById('f-num_credito_dato').value = 0;
+        document.getElementById('f-num_credito_dare').value = 0;
+        document.getElementById('f-val_singolo_nc_rich').value = 0;
+        document.getElementById('f-val_nc_rich').value = 0;
+        document.getElementById('f-data_credito_rinnovo_rich').value = '';
+        document.getElementById('f-data_credito_rinnovo_dato').value = '';
         document.getElementById('f-note').value = '';
     }
 
@@ -338,8 +398,20 @@ async function salvaRinnovo() {
         nominativo_id: nominativo_id,
         data_operazione: document.getElementById('f-data_operazione').value,
         scadenza: document.getElementById('f-scadenza').value,
+        orario_scadenza: document.getElementById('f-orario_scadenza').value,
         tipo: document.getElementById('f-tipo').value,
-        importo: parseFloat(document.getElementById('f-importo').value) || 0,
+        mesi: parseInt(document.getElementById('f-mesi').value) || 1,
+        importo_acconto: parseFloat(document.getElementById('f-importo_acconto').value) || 0,
+        importo_saldo: parseFloat(document.getElementById('f-importo_saldo').value) || 0,
+        data_acconto: document.getElementById('f-data_acconto').value,
+        data_saldo: document.getElementById('f-data_saldo').value,
+        num_credito_rich: parseInt(document.getElementById('f-num_credito_rich').value) || 0,
+        num_credito_dato: parseInt(document.getElementById('f-num_credito_dato').value) || 0,
+        num_credito_dare: parseInt(document.getElementById('f-num_credito_dare').value) || 0,
+        val_singolo_nc_rich: parseFloat(document.getElementById('f-val_singolo_nc_rich').value) || 0,
+        val_nc_rich: parseFloat(document.getElementById('f-val_nc_rich').value) || 0,
+        data_credito_rinnovo_rich: document.getElementById('f-data_credito_rinnovo_rich').value,
+        data_credito_rinnovo_dato: document.getElementById('f-data_credito_rinnovo_dato').value,
         note: document.getElementById('f-note').value
     };
 
@@ -394,11 +466,38 @@ function inviaWhatsapp(id, nome, scadenza) {
     window.open(url, '_blank');
 }
 
-async function apriNote(id, nome) {
+function apriNote(id, nome) {
     currentNoteId = id;
-    document.getElementById('note-title').textContent = `📝 Note di: ${nome}`;
+    const r = rinnovi.find(x => x.id === id);
+    if (!r) return;
+
+    document.getElementById('note-title').textContent = `📋 Dettagli: ${nome}`;
     document.getElementById('nuova-nota').value = '';
 
+    document.getElementById('d-nominativo').value = r.nominativo || '';
+    document.getElementById('d-data_operazione').value = formatDataIT(r.data_operazione || r.data);
+    document.getElementById('d-scadenza').value = formatDataIT(r.scadenza);
+    document.getElementById('d-orario_scadenza').value = r.orario_scadenza || '';
+    document.getElementById('d-tipo').value = r.tipo || 'rinnovo';
+    document.getElementById('d-mesi').value = r.mesi || '';
+    document.getElementById('d-importo_acconto').value = (r.importo_acconto || 0) + ' €';
+    document.getElementById('d-importo_saldo').value = (r.importo_saldo || 0) + ' €';
+    document.getElementById('d-data_acconto').value = formatDataIT(r.data_acconto);
+    document.getElementById('d-data_saldo').value = formatDataIT(r.data_saldo);
+    document.getElementById('d-num_credito_rich').value = r.num_credito_rich || 0;
+    document.getElementById('d-num_credito_dato').value = r.num_credito_dato || 0;
+    document.getElementById('d-num_credito_dare').value = r.num_credito_dare || 0;
+    document.getElementById('d-val_singolo_nc_rich').value = r.val_singolo_nc_rich || 0;
+    document.getElementById('d-val_nc_rich').value = r.val_nc_rich || 0;
+    document.getElementById('d-data_credito_rinnovo_rich').value = formatDataIT(r.data_credito_rinnovo_rich);
+    document.getElementById('d-data_credito_rinnovo_dato').value = formatDataIT(r.data_credito_rinnovo_dato);
+    document.getElementById('d-note').value = r.note || '';
+
+    caricaNoteStoriche(id);
+    document.getElementById('modal-note').classList.add('active');
+}
+
+async function caricaNoteStoriche(id) {
     try {
         const res = await fetch('/api/note?nocache=' + Date.now());
         if (res.ok) {
@@ -407,12 +506,12 @@ async function apriNote(id, nome) {
             const content = document.getElementById('note-content');
 
             if (noteRinnovo.length === 0) {
-                content.innerHTML = '<div class="empty-state">Nessuna nota.</div>';
+                content.innerHTML = '<div class="empty-state" style="padding:15px;">Nessuna nota.</div>';
             } else {
                 content.innerHTML = noteRinnovo.map(n => `
-                    <div class="record-card" style="margin-bottom:8px;">
-                        <div class="record-meta">${new Date(n.creato_il).toLocaleString('it-IT')}</div>
-                        <div>${n.messaggio || ''}</div>
+                    <div class="note-item">
+                        <div class="note-date">${new Date(n.creato_il).toLocaleString('it-IT')}</div>
+                        <div class="note-text">${n.messaggio || ''}</div>
                     </div>
                 `).join('');
             }
@@ -420,8 +519,6 @@ async function apriNote(id, nome) {
     } catch (e) {
         document.getElementById('note-content').innerHTML = `<div class="empty-state">Errore: ${e.message}</div>`;
     }
-
-    document.getElementById('modal-note').classList.add('active');
 }
 
 function chiudiModalNote() {
@@ -453,7 +550,7 @@ async function salvaNota() {
 
         document.getElementById('nuova-nota').value = '';
         tg.showPopup({ title: '✅', message: 'Nota aggiunta.' });
-        apriNote(currentNoteId, '');
+        caricaNoteStoriche(currentNoteId);
     } catch (e) {
         tg.showPopup({ title: '❌', message: e.message });
     }
