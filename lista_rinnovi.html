@@ -120,7 +120,7 @@ body {
     border-radius: 8px; font-size: 14px;
     background: #f9f9f9; color: #333; outline: none;
 }
-.form-group input:focus, .form-group textarea:focus { border-color: #3498db; background: white; }
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: #3498db; background: white; }
 .form-group textarea { min-height: 60px; resize: vertical; }
 .form-group input[readonly], .form-group textarea[readonly], .form-group select[disabled] {
     background: #f0f0f0; color: #333; cursor: default; border-color: #e0e0e0; font-weight: 500;
@@ -155,7 +155,9 @@ body {
 </div>
 
 <div class="toolbar">
-    <input type="text" class="search-box" id="searchInput" placeholder="Cerca per nominativo...">
+    <select class="search-box" id="searchSelect">
+        <option value="">Tutti i nominativi</option>
+    </select>
     <button class="btn-new" onclick="apriModal()">➕ Nuovo Rinnovo</button>
 </div>
 
@@ -192,7 +194,7 @@ body {
     </div>
 </div>
 
-<!-- MODAL NOTE/DETTAGLI (tutti i campi in sola lettura, SENZA Note Storiche) -->
+<!-- MODAL NOTE/DETTAGLI (tutti i campi in sola lettura) -->
 <div class="modal-overlay" id="modal-note">
     <div class="modal">
         <h3 id="note-title">📋 Dettagli Rinnovo</h3>
@@ -259,6 +261,7 @@ async function init() {
         if (!Array.isArray(rinnovi)) rinnovi = [];
         if (!Array.isArray(nominativi)) nominativi = [];
         popolaSelectNominativi();
+        popolaSelectRicerca();
         renderLista(rinnovi);
         document.getElementById('loading').style.display = 'none';
     } catch (e) {
@@ -274,6 +277,20 @@ function popolaSelectNominativi() {
         const opt = document.createElement('option');
         opt.value = n.id;
         opt.textContent = n.nominativo || 'N/D';
+        select.appendChild(opt);
+    });
+}
+
+// Popola il dropdown di ricerca con i nominativi unici presenti nei rinnovi
+function popolaSelectRicerca() {
+    const select = document.getElementById('searchSelect');
+    select.innerHTML = '<option value="">Tutti i nominativi</option>';
+    const nomiUnici = [...new Set(rinnovi.map(r => r.nominativo).filter(n => n && n !== 'N/D'))];
+    nomiUnici.sort();
+    nomiUnici.forEach(nome => {
+        const opt = document.createElement('option');
+        opt.value = nome;
+        opt.textContent = nome;
         select.appendChild(opt);
     });
 }
@@ -485,10 +502,15 @@ function chiudiModalNote() {
     currentNoteId = null;
 }
 
-document.getElementById('searchInput').addEventListener('input', (e) => {
-    const term = e.target.value.toLowerCase();
-    const filtered = rinnovi.filter(r => (r.nominativo || '').toLowerCase().includes(term));
-    renderLista(filtered);
+// Filtro ricerca: seleziona nominativo dal dropdown
+document.getElementById('searchSelect').addEventListener('change', (e) => {
+    const selected = e.target.value;
+    if (!selected) {
+        renderLista(rinnovi);
+    } else {
+        const filtered = rinnovi.filter(r => r.nominativo === selected);
+        renderLista(filtered);
+    }
 });
 
 document.querySelectorAll('.modal-overlay').forEach(overlay => {
