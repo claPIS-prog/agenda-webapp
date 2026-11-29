@@ -20,12 +20,10 @@ body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background-color: var(--tg-theme-secondary-bg-color);
     margin: 0; padding: 0; color: var(--tg-theme-text-color);
-    -webkit-tap-highlight-color: transparent;
 }
 .header {
     background-color: var(--tg-theme-bg-color);
-    padding: 15px;
-    text-align: center;
+    padding: 15px; text-align: center;
     border-bottom: 1px solid #e0e0e0;
     position: sticky; top: 0; z-index: 100;
 }
@@ -36,14 +34,13 @@ body {
 }
 .nav-btn {
     padding: 8px 14px; border-radius: 16px; border: none;
-    background: var(--tg-theme-button-color);
-    color: var(--tg-theme-button-text-color);
+    background: #5a7fa8;
+    color: white;
     font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .nav-btn:active { opacity: 0.8; }
-.form-container {
-    max-width: 600px; margin: 0 auto; padding: 15px;
-}
+.nav-btn-back { background: #e74c3c; }
+.form-container { max-width: 600px; margin: 0 auto; padding: 15px; }
 .form-section {
     background: var(--tg-theme-bg-color);
     border-radius: 12px; padding: 15px;
@@ -54,12 +51,7 @@ body {
     font-size: 16px; font-weight: 700;
     margin-bottom: 12px; color: var(--tg-theme-text-color);
 }
-.form-row {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-    margin-bottom: 10px;
-}
-.form-row.single { grid-template-columns: 1fr; }
-.form-group { margin-bottom: 10px; }
+.form-group { margin-bottom: 12px; }
 .form-group label {
     display: block; font-size: 12px; font-weight: 600;
     color: var(--tg-theme-hint-color); margin-bottom: 4px;
@@ -76,6 +68,17 @@ body {
     border-color: var(--tg-theme-button-color);
 }
 .form-group textarea { min-height: 60px; resize: vertical; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.checkbox-group {
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 8px;
+    border: 1px solid #e0e0e0; border-radius: 8px;
+    background: var(--tg-theme-secondary-bg-color);
+}
+.checkbox-group label {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 13px; text-transform: none; font-weight: 500;
+    margin: 0; color: var(--tg-theme-text-color);
+}
 .form-actions {
     display: flex; gap: 10px; margin-top: 15px;
 }
@@ -93,6 +96,7 @@ body {
 <div class="header">
     <h2>👤 Nominativi</h2>
     <div class="nav-buttons">
+        <button class="nav-btn nav-btn-back" onclick="window.location.href='lista_rinnovi.html'">← Ritorno</button>
         <button class="nav-btn" onclick="window.location.href='elencazione.html'">📇 Lista Contatti</button>
         <button class="nav-btn" onclick="window.location.href='contabilita.html'">💰 Contabilità</button>
         <button class="nav-btn" onclick="window.location.href='tabelle.html'">📋 Tabelle</button>
@@ -103,11 +107,9 @@ body {
     <div class="form-section">
         <h3>Nuovo Nominativo</h3>
         
-        <div class="form-row single">
-            <div class="form-group">
-                <label>Nominativo *</label>
-                <input type="text" id="f-nominativo" placeholder="Nome e Cognome">
-            </div>
+        <div class="form-group">
+            <label>Nominativo *</label>
+            <input type="text" id="f-nominativo" placeholder="Nome e Cognome">
         </div>
         
         <div class="form-row">
@@ -161,26 +163,22 @@ body {
             </div>
         </div>
         
-        <div class="form-row single" id="quale-vpn-row" style="display:none;">
-            <div class="form-group">
-                <label>Quale VPN (se VPN Si)</label>
-                <input type="text" id="f-quale_vpn" placeholder="Nome VPN">
-            </div>
+        <div class="form-group" id="quale-vpn-row" style="display:none;">
+            <label>Quale VPN (se VPN Si)</label>
+            <input type="text" id="f-quale_vpn" placeholder="Nome VPN">
         </div>
         
-        <div class="form-row single">
-            <div class="form-group">
-                <label>Applicazioni</label>
-                <div id="f-applicazioni" style="display:flex; flex-wrap:wrap; gap:8px; padding:8px; border:1px solid #e0e0e0; border-radius:8px;">
-                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="XCloud"> XCloud</label>
-                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="0Player"> 0Player</label>
-                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="TivuPlay"> TivuPlay</label>
-                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="Paradise"> Paradise</label>
-                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="StartApp"> StartApp</label>
-                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="Private Server"> Private Server</label>
-                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="Altro"> Altro</label>
-                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="Combinato"> Combinato</label>
-                </div>
+        <div class="form-group">
+            <label>Applicazioni</label>
+            <div class="checkbox-group" id="f-applicazioni">
+                <label><input type="checkbox" value="XCloud"> XCloud</label>
+                <label><input type="checkbox" value="0Player"> 0Player</label>
+                <label><input type="checkbox" value="TivuPlay"> TivuPlay</label>
+                <label><input type="checkbox" value="Paradise"> Paradise</label>
+                <label><input type="checkbox" value="StartApp"> StartApp</label>
+                <label><input type="checkbox" value="Private Server"> Private Server</label>
+                <label><input type="checkbox" value="Altro"> Altro</label>
+                <label><input type="checkbox" value="Combinato"> Combinato</label>
             </div>
         </div>
         
@@ -269,11 +267,9 @@ body {
             </div>
         </div>
         
-        <div class="form-row single">
-            <div class="form-group">
-                <label>Note / Dettagli</label>
-                <textarea id="f-informazioni" placeholder="Informazioni aggiuntive..."></textarea>
-            </div>
+        <div class="form-group">
+            <label>Note / Dettagli</label>
+            <textarea id="f-informazioni" placeholder="Informazioni aggiuntive..."></textarea>
         </div>
         
         <div class="form-actions">
@@ -292,19 +288,16 @@ document.documentElement.style.setProperty('--tg-theme-text-color', tg.themePara
 document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
 document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.themeParams.secondary_bg_color || '#f4f4f5');
 
-// Auto WhatsApp
 document.getElementById('f-cellulare').addEventListener('input', function() {
     const num = this.value.replace(/\D/g, '');
     document.getElementById('f-whatsapp').value = num ? `https://wa.me/${num}` : '';
 });
 
-// Toggle VPN
 function toggleVpn() {
     const vpn = document.getElementById('f-uso_vpn').value;
-    document.getElementById('quale-vpn-row').style.display = vpn === '1' ? 'grid' : 'none';
+    document.getElementById('quale-vpn-row').style.display = vpn === '1' ? 'block' : 'none';
 }
 
-// Carica datalist
 async function caricaDatalist() {
     try {
         const [srv, res, proc, disp, so, op, met, buf] = await Promise.all([
@@ -331,12 +324,9 @@ async function caricaDatalist() {
         fill('operatore-list', op);
         fill('metodo-list', met);
         fill('buffett-list', buf);
-    } catch (e) {
-        console.error('Errore caricamento datalist:', e);
-    }
+    } catch (e) {}
 }
 
-// Pulisci form
 function pulisciForm() {
     document.querySelectorAll('input[type="text"], input[type="tel"], input[type="email"], input[type="number"], input[type="date"], textarea').forEach(el => el.value = '');
     document.querySelectorAll('select').forEach(el => el.selectedIndex = 0);
@@ -344,11 +334,10 @@ function pulisciForm() {
     document.getElementById('quale-vpn-row').style.display = 'none';
 }
 
-// Salva
 async function salvaNominativo() {
     const nominativo = document.getElementById('f-nominativo').value.trim();
     if (!nominativo) {
-        tg.showPopup({ title: '⚠️ Attenzione', message: 'Nominativo obbligatorio.' });
+        tg.showPopup({ title: '⚠️', message: 'Nominativo obbligatorio.' });
         return;
     }
     
@@ -393,14 +382,13 @@ async function salvaNominativo() {
         
         if (!res.ok) throw new Error('Errore salvataggio');
         
-        tg.showPopup({ title: '✅ Salvato', message: 'Nominativo creato con successo.' });
+        tg.showPopup({ title: '✅', message: 'Nominativo creato.' });
         pulisciForm();
     } catch (e) {
-        tg.showPopup({ title: '❌ Errore', message: e.message });
+        tg.showPopup({ title: '❌', message: e.message });
     }
 }
 
-// Init
 caricaDatalist();
 </script>
 </body>

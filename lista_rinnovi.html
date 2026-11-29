@@ -58,12 +58,6 @@ body {
     color: var(--tg-theme-text-color);
     font-size: 15px; outline: none;
 }
-.btn-new {
-    padding: 10px 16px; background: #27ae60; color: white;
-    border: none; border-radius: 10px;
-    font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
-}
-.btn-new:active { background: #219a52; }
 .list-container { padding: 10px 15px 20px; }
 .record-card {
     background: var(--tg-theme-bg-color);
@@ -158,7 +152,6 @@ body {
     <select class="search-box" id="searchSelect">
         <option value="">Tutti i nominativi</option>
     </select>
-    <button class="btn-new" onclick="apriModal()">➕ Nuovo Rinnovo</button>
 </div>
 
 <div class="list-container" id="listContainer"></div>
@@ -281,7 +274,6 @@ function popolaSelectNominativi() {
     });
 }
 
-// Popola il dropdown di ricerca con i nominativi unici presenti nei rinnovi
 function popolaSelectRicerca() {
     const select = document.getElementById('searchSelect');
     select.innerHTML = '<option value="">Tutti i nominativi</option>';
@@ -429,7 +421,7 @@ async function salvaRinnovo() {
             res = await fetch('/api/rinnovi', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ dati })
+                body: JSON.stringify(dati)
             });
         }
 
@@ -502,7 +494,6 @@ function chiudiModalNote() {
     currentNoteId = null;
 }
 
-// Filtro ricerca: seleziona nominativo dal dropdown
 document.getElementById('searchSelect').addEventListener('change', (e) => {
     const selected = e.target.value;
     if (!selected) {
