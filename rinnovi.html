@@ -3,156 +3,388 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<title>Nuovo Rinnovo</title>
+<title>Nuovo Rinnovo — AgendaGest</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="/auth.js"></script>
 <style>
-body { font-family: -apple-system, Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 15px; }
-.container { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); max-width: 500px; margin: 0 auto; }
-h2 { text-align: center; color: #333; }
-label { display: block; font-weight: bold; margin: 10px 0 4px; font-size: 13px; }
-input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
-.row { display: flex; gap: 8px; } .row > div { flex: 1; }
-.sec-title { font-size: 12px; color: #0088cc; font-weight: bold; margin: 15px 0 5px; border-bottom: 1px solid #eee; padding-bottom: 3px; }
-.btn-save { width: 100%; background: #4caf50; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; margin-top: 20px; cursor: pointer; }
-.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px; border-radius: 6px; opacity: 0; transition: 0.3s; }
-.toast.show { opacity: 1; }
-small { color: #666; font-size: 11px; display: block; margin-top: 2px; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f5f5f5;
+  }
+  body {
+    padding: 16px;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  h2 {
+    margin: 0;
+    color: #222222;
+    font-size: 20px;
+  }
+  .btn {
+    padding: 8px 13px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #ffffff;
+    background: #0088cc;
+  }
+  .btn:active { opacity: 0.85; }
+  .btn-green { background: #2e7d32; }
+  .btn-gray { background: #607d8b; }
+
+  .card {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px;
+    background: #f8fafc;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 640px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  .field {
+    margin-bottom: 10px;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: bold;
+    color: #475569;
+    margin-bottom: 3px;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #1e293b;
+    background: #ffffff;
+  }
+  .field textarea {
+    min-height: 70px;
+    resize: vertical;
+  }
+  .status-banner {
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    display: none;
+  }
+  .status-banner.ok {
+    display: block;
+    background: #e8f5e9;
+    color: #1b5e20;
+    border: 1px solid #a5d6a7;
+  }
+  .status-banner.err {
+    display: block;
+    background: #ffebee;
+    color: #b71c1c;
+    border: 1px solid #ef9a9a;
+  }
 </style>
 </head>
 <body>
 <div class="container">
-<h2>🔄 Nuovo Rinnovo</h2>
-
-<label>Nominativo:</label>
-<select id="r_nom"><option value="">-- Caricamento --</option></select>
-
-<div class="sec-title">Dettagli Rinnovo</div>
-<div class="row">
-    <div><label>Tipo:</label>
-        <select id="r_tipo">
-            <option value="rinnovo">Rinnovo</option>
-            <option value="nuovo">Nuovo</option>
-        </select>
+  <div class="top-bar">
+    <h2>🔄 Nuovo Rinnovo</h2>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-gray" onclick="apriPagina('/index.html')">👤 Nominativi</button>
+      <button type="button" class="btn btn-gray" onclick="apriPagina('/elencazione.html')">📇 Lista Contatti</button>
+      <button type="button" class="btn btn-gray" onclick="apriPagina('/contabilita.html')">💰 Contabilità</button>
     </div>
-    <div><label>Data Operazione:</label><input type="date" id="r_data"></div>
-</div>
-<div class="row">
-    <div><label>Mesi:</label><input type="number" id="r_mesi" value="12"></div>
-    <div><label>Scadenza:</label><input type="date" id="r_scad"></div>
-</div>
-<div class="row">
-    <div><label>Acconto (€):</label><input type="number" step="0.01" id="r_acc" value="0"></div>
-    <div><label>Saldo (€):</label><input type="number" step="0.01" id="r_sal" value="0"></div>
-</div>
+  </div>
 
-<div class="sec-title">🎫 Crediti</div>
-<div class="row">
-    <div><label>Credito Richiesto:</label><input type="number" id="r_cred_rich" value="0" oninput="calcCredSaldo()"></div>
-    <div><label>Credito Dato:</label><input type="number" id="r_cred_dato" value="0" oninput="calcCredSaldo()"></div>
-</div>
-<div class="row">
-    <div><label>Credito Saldo:</label><input type="number" id="r_cred_saldo" readonly class="readonly-field" value="0"></div>
-</div>
-<div class="row">
-    <div><label>Data Cred. Richiesto:</label><input type="date" id="r_data_cred_rich"></div>
-    <div><label>Data Cred. Dato:</label><input type="date" id="r_data_cred_dato"></div>
-</div>
+  <div id="statusBanner" class="status-banner"></div>
 
-<label>Note:</label>
-<textarea id="r_note" rows="2"></textarea>
+  <div class="card">
+    <form id="formNuovoRinnovo" onsubmit="salvaRinnovo(event)">
+      <div class="grid-2">
+        <div class="field">
+          <label for="rin_nominativo">Nominativo *</label>
+          <select id="rin_nominativo" required>
+            <option value="">-- Caricamento --</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="rin_data">Data Operazione</label>
+          <input type="date" id="rin_data">
+        </div>
 
-<button class="btn-save" onclick="salva()">💾 Salva Rinnovo</button>
+        <div class="field">
+          <label for="rin_scadenza">Nuova Scadenza</label>
+          <input type="date" id="rin_scadenza">
+        </div>
+        <div class="field">
+          <label for="rin_metodo_pagamento">Modalità di Pagamento</label>
+          <select id="rin_metodo_pagamento">
+            <option value="">-- Seleziona --</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="rin_importo">Importo Concordato</label>
+          <input type="number" step="0.01" id="rin_importo" placeholder="0.00" oninput="ricalcolaImporti()">
+        </div>
+        <div class="field">
+          <label for="rin_importo_acconto">Importo Acconto</label>
+          <input type="number" step="0.01" id="rin_importo_acconto" placeholder="0.00" oninput="ricalcolaImporti()">
+        </div>
+
+        <div class="field">
+          <label for="rin_importo_resta">Importo Resta</label>
+          <input type="number" step="0.01" id="rin_importo_resta" placeholder="0.00" readonly>
+        </div>
+        <div class="field">
+          <label for="rin_numeraz_trans_crediti">Numeraz. Trans. Crediti</label>
+          <input type="text" id="rin_numeraz_trans_crediti" placeholder="Es. TX-001">
+        </div>
+
+        <div class="field">
+          <label for="rin_credito_richiesto">Credito Richiesto</label>
+          <input type="number" step="0.01" id="rin_credito_richiesto" placeholder="0.00" oninput="ricalcolaCrediti()">
+        </div>
+        <div class="field">
+          <label for="rin_credito_dato">Credito Dato</label>
+          <input type="number" step="0.01" id="rin_credito_dato" placeholder="0.00" oninput="ricalcolaCrediti()">
+        </div>
+
+        <div class="field">
+          <label for="rin_credito_resta">Credito Resta</label>
+          <input type="number" step="0.01" id="rin_credito_resta" placeholder="0.00" readonly>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="rin_note">Note</label>
+        <textarea id="rin_note" placeholder="Note sul rinnovo..."></textarea>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-gray" onclick="resetFormRinnovo()">Pulisci</button>
+        <button type="submit" class="btn btn-green">Salva Rinnovo</button>
+      </div>
+    </form>
+  </div>
 </div>
-
-<div class="toast" id="toast"></div>
 
 <script>
-const tg = window.Telegram.WebApp; 
-tg.expand();
-let creds = [];
-
-function getH(t){
-    const h = {};
-    if(t) h['Content-Type'] = t;
-    if(tg.initData) h['X-Telegram-Init-Data'] = tg.initData;
-    return h;
-}
-
-async function init(){
-    // Carica Nominativi
-    try{
-        const r = await fetch('/api/nominativi', {headers: getH()});
-        const n = await r.json();
-        const s = document.getElementById('r_nom');
-        n.forEach(x => {
-            s.innerHTML += `<option value="${x.id}">${x.nominativo}</option>`;
-        });
-    } catch(e) { console.error("Errore caricamento nominativi:", e); }
-    
-    // Imposta date default a oggi
-    const today = new Date().toISOString().split('T')[0];
-    document.getElementById('r_data').value = today;
-    document.getElementById('r_scad').value = today;
-
-    // Carica Crediti Disponibili
-    try{
-        const r = await fetch('/api/crediti_disponibili', {headers: getH()});
-        creds = await r.json();
-        const s = document.getElementById('r_cred');
-        creds.forEach(c => {
-            s.innerHTML += `<option value="${c.id}">#${c.id} ${c.tipo} (Qta:${c.quantita} €${c.valore})</option>`;
-        });
-    } catch(e) { console.error("Errore caricamento crediti:", e); }
-}
-
-function calcCredSaldo() {
-    const rich = parseInt(document.getElementById('r_cred_rich').value) || 0;
-    const dato = parseInt(document.getElementById('r_cred_dato').value) || 0;
-    document.getElementById('r_cred_saldo').value = rich - dato;
-}
-
-async function salva(){
-    if(!document.getElementById('r_nom').value) {
-        alert("⚠️ Seleziona un nominativo");
-        return;
+  try {
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.expand();
     }
-    
-    const d = {
-        nominativo_id: parseInt(document.getElementById('r_nom').value),
-        tipo: document.getElementById('r_tipo').value,
-        data_operazione: document.getElementById('r_data').value,
-        mesi: parseInt(document.getElementById('r_mesi').value) || 12,
-        scadenza: document.getElementById('r_scad').value,
-        importo_acconto: parseFloat(document.getElementById('r_acc').value) || 0,
-        importo_saldo: parseFloat(document.getElementById('r_sal').value) || 0,
-        num_credito_rich: parseInt(document.getElementById('r_cred_rich').value) || 0,
-        num_credito_dato: parseInt(document.getElementById('r_cred_dato').value) || 0,
-        num_credito_dare: parseInt(document.getElementById('r_cred_saldo').value) || 0,
-        data_credito_rinnovo_rich: document.getElementById('r_data_cred_rich').value,
-        data_credito_rinnovo_dato: document.getElementById('r_data_cred_dato').value,
-        note: document.getElementById('r_note').value
+  } catch (e) {}
+
+  function getAuthHeaders() {
+    const headers = { "Content-Type": "application/json" };
+    try {
+      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
+        headers["X-Telegram-Init-Data"] = window.Telegram.WebApp.initData;
+      }
+    } catch (e) {}
+    return headers;
+  }
+
+  function apriPagina(url) {
+    window.location.href = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
+  }
+
+  function mostraBanner(testo, ok) {
+    const el = document.getElementById("statusBanner");
+    el.textContent = testo;
+    el.className = "status-banner " + (ok ? "ok" : "err");
+  }
+
+  function escHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function estraiArray(raw) {
+    if (Array.isArray(raw)) return raw;
+    if (raw && typeof raw === "object") {
+      for (const k of ["righe", "items", "dati", "data", "results"]) {
+        if (Array.isArray(raw[k])) return raw[k];
+      }
+    }
+    return [];
+  }
+
+  function ordinaAlfabetico(lista) {
+    return [...lista].sort((a, b) =>
+      String(a || "").trim().localeCompare(String(b || "").trim(), "it", {
+        sensitivity: "base",
+        numeric: true
+      })
+    );
+  }
+
+  async function caricaNominativiAlfabetici() {
+    const sel = document.getElementById("rin_nominativo");
+    if (!sel) return;
+
+    const nomi = [];
+    const visti = new Set();
+
+    for (const url of ["/api/nominativi", "/api/contatti"]) {
+      try {
+        const res = await fetch(url, { headers: getAuthHeaders() });
+        if (!res.ok) continue;
+        const arr = estraiArray(await res.json());
+        for (const r of arr) {
+          const nome = String(
+            (typeof r === "string" ? r : (r?.nominativo || r?.nome || r?.cliente || ""))
+          ).trim();
+          const chiave = nome.toLowerCase();
+          if (nome && !visti.has(chiave)) {
+            visti.add(chiave);
+            nomi.push(nome);
+          }
+        }
+        if (nomi.length) break;
+      } catch (e) {}
+    }
+
+    const ordinati = ordinaAlfabetico(nomi);
+    sel.innerHTML =
+      '<option value="">-- Seleziona --</option>' +
+      ordinati.map((n) => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join("");
+  }
+
+  async function caricaPagamentiAlfabetici() {
+    const sel = document.getElementById("rin_metodo_pagamento");
+    if (!sel) return;
+    const voci = [];
+    const visti = new Set();
+    try {
+      const res = await fetch("/api/metodi_pagamento", { headers: getAuthHeaders() });
+      if (res.ok) {
+        const arr = estraiArray(await res.json());
+        for (const r of arr) {
+          const v = String(
+            (typeof r === "string" ? r : (r?.nome || r?.modalita_pagamento || r?.valore || ""))
+          ).trim();
+          const k = v.toLowerCase();
+          if (v && !visti.has(k)) {
+            visti.add(k);
+            voci.push(v);
+          }
+        }
+      }
+    } catch (e) {}
+
+    const ordinati = ordinaAlfabetico(voci);
+    sel.innerHTML =
+      '<option value="">-- Seleziona --</option>' +
+      ordinati.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+  }
+
+  function numVal(id) {
+    const v = parseFloat(document.getElementById(id).value);
+    return Number.isFinite(v) ? v : 0;
+  }
+
+  function ricalcolaImporti() {
+    const imp = numVal("rin_importo");
+    const acc = numVal("rin_importo_acconto");
+    document.getElementById("rin_importo_resta").value = (imp - acc).toFixed(2);
+  }
+
+  function ricalcolaCrediti() {
+    const rich = numVal("rin_credito_richiesto");
+    const dato = numVal("rin_credito_dato");
+    document.getElementById("rin_credito_resta").value = (rich - dato).toFixed(2);
+  }
+
+  function resetFormRinnovo() {
+    document.getElementById("formNuovoRinnovo").reset();
+    document.getElementById("rin_data").value = new Date().toISOString().slice(0, 10);
+    ricalcolaImporti();
+    ricalcolaCrediti();
+  }
+
+  async function salvaRinnovo(ev) {
+    ev.preventDefault();
+    ricalcolaImporti();
+    ricalcolaCrediti();
+
+    const payload = {
+      nominativo: document.getElementById("rin_nominativo").value.trim(),
+      data: document.getElementById("rin_data").value,
+      scadenza: document.getElementById("rin_scadenza").value,
+      metodo_pagamento: document.getElementById("rin_metodo_pagamento").value,
+      importo: numVal("rin_importo"),
+      importo_acconto: numVal("rin_importo_acconto"),
+      importo_resta: numVal("rin_importo_resta"),
+      numeraz_trans_crediti: document.getElementById("rin_numeraz_trans_crediti").value.trim(),
+      credito_richiesto: numVal("rin_credito_richiesto"),
+      credito_dato: numVal("rin_credito_dato"),
+      credito_resta: numVal("rin_credito_resta"),
+      note: document.getElementById("rin_note").value.trim()
     };
-    
-    try{
-        const r = await fetch('/api/rinnovo', {
-            method:'POST',
-            headers: getH('application/json'),
-            body: JSON.stringify({dati: d})
-        });
-        if(!r.ok) throw new Error("Errore server: " + r.status);
-        
-        document.getElementById('toast').textContent = "✅ Rinnovo salvato!";
-        document.getElementById('toast').classList.add('show');
-        setTimeout(() => tg.close(), 1000);
-    } catch(e) {
-        alert("❌ Errore: " + e.message);
-    }
-}
 
-// Avvia inizializzazione
-init();
+    try {
+      const res = await fetch("/api/rinnovi", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        mostraBanner("Errore salvataggio rinnovo (" + res.status + ").", false);
+        return;
+      }
+      mostraBanner("Rinnovo salvato.", true);
+      const nomSelezionato = payload.nominativo;
+      resetFormRinnovo();
+      if (nomSelezionato) {
+        document.getElementById("rin_nominativo").value = nomSelezionato;
+      }
+    } catch (e) {
+      mostraBanner("Errore di rete durante il salvataggio.", false);
+    }
+  }
+
+  async function inizializza() {
+    resetFormRinnovo();
+    await Promise.all([
+      caricaNominativiAlfabetici(),
+      caricaPagamentiAlfabetici()
+    ]);
+  }
+
+  inizializza();
 </script>
 </body>
 </html>
