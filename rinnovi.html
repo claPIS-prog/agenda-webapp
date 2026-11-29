@@ -189,6 +189,12 @@ async function caricaNominativi() {
         const res = await fetch('/api/nominativi?nocache=' + Date.now());
         if (!res.ok) throw new Error('Errore');
         const nominativi = await res.json();
+        // Ordina alfabeticamente per nominativo (case-insensitive)
+        nominativi.sort((a, b) => {
+            const na = (a.nominativo || '').toLowerCase();
+            const nb = (b.nominativo || '').toLowerCase();
+            return na.localeCompare(nb, 'it');
+        });
         const select = document.getElementById('f-nominativo');
         select.innerHTML = '<option value="">-- Seleziona --</option>';
         nominativi.forEach(n => {
@@ -209,6 +215,7 @@ function pulisciForm() {
         else el.value = '';
     });
     document.getElementById('f-metodo_pagamento').selectedIndex = 0;
+    document.getElementById('f-nominativo').selectedIndex = 0;
 }
 
 async function salvaRinnovo() {
