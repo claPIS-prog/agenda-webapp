@@ -2,453 +2,406 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Nominativi — AgendaGest</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    min-height: 100%;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    background: #f5f5f5;
-  }
-  body {
-    padding: 16px;
-  }
-  .container {
-    max-width: 1020px;
-    margin: 0 auto;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 20px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-  }
-  .top-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 16px;
-  }
-  h2 {
-    margin: 0;
-    color: #222222;
-    font-size: 20px;
-  }
-  .btn {
-    padding: 8px 13px;
-    border: none;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: bold;
-    cursor: pointer;
-    color: #ffffff;
-    background: #0088cc;
-  }
-  .btn:active { opacity: 0.85; }
-  .btn-green { background: #2e7d32; }
-  .btn-gray { background: #607d8b; }
-
-  .card {
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 14px;
-    background: #f8fafc;
-  }
-  .card-title {
-    font-size: 14px;
-    font-weight: bold;
-    color: #0f172a;
-    margin-bottom: 12px;
-  }
-  .grid-3 {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-  }
-  @media (max-width: 780px) {
-    .grid-3 { grid-template-columns: 1fr 1fr; }
-  }
-  @media (max-width: 520px) {
-    .grid-3 { grid-template-columns: 1fr; }
-  }
-  .field {
+:root {
+    --tg-theme-bg-color: #ffffff;
+    --tg-theme-text-color: #000000;
+    --tg-theme-hint-color: #999999;
+    --tg-theme-link-color: #2481cc;
+    --tg-theme-button-color: #2481cc;
+    --tg-theme-button-text-color: #ffffff;
+    --tg-theme-secondary-bg-color: #f4f4f5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--tg-theme-secondary-bg-color);
+    margin: 0; padding: 0; color: var(--tg-theme-text-color);
+    -webkit-tap-highlight-color: transparent;
+}
+.header {
+    background-color: var(--tg-theme-bg-color);
+    padding: 15px;
+    text-align: center;
+    border-bottom: 1px solid #e0e0e0;
+    position: sticky; top: 0; z-index: 100;
+}
+.header h2 { font-size: 20px; font-weight: 700; color: var(--tg-theme-text-color); }
+.nav-buttons {
+    display: flex; gap: 8px; justify-content: center;
+    margin-top: 10px; flex-wrap: wrap;
+}
+.nav-btn {
+    padding: 8px 14px; border-radius: 16px; border: none;
+    background: var(--tg-theme-button-color);
+    color: var(--tg-theme-button-text-color);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.nav-btn:active { opacity: 0.8; }
+.form-container {
+    max-width: 600px; margin: 0 auto; padding: 15px;
+}
+.form-section {
+    background: var(--tg-theme-bg-color);
+    border-radius: 12px; padding: 15px;
+    margin-bottom: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.form-section h3 {
+    font-size: 16px; font-weight: 700;
+    margin-bottom: 12px; color: var(--tg-theme-text-color);
+}
+.form-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
     margin-bottom: 10px;
-  }
-  .field label {
-    display: block;
-    font-size: 11px;
-    font-weight: bold;
-    color: #475569;
-    margin-bottom: 3px;
-  }
-  .field input,
-  .field select,
-  .field textarea {
-    width: 100%;
-    padding: 8px 10px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    font-size: 13px;
-    color: #1e293b;
-    background: #ffffff;
-  }
-  .field input[readonly] {
-    background: #f1f5f9;
-    color: #334155;
-  }
-  .field textarea {
-    min-height: 70px;
-    resize: vertical;
-  }
-
-  .status-banner {
-    margin-bottom: 14px;
-    padding: 10px 12px;
-    border-radius: 6px;
-    font-size: 13px;
-    display: none;
-  }
-  .status-banner.ok {
-    display: block;
-    background: #e8f5e9;
-    color: #1b5e20;
-    border: 1px solid #a5d6a7;
-  }
-  .status-banner.err {
-    display: block;
-    background: #ffebee;
-    color: #b71c1c;
-    border: 1px solid #ef9a9a;
-  }
+}
+.form-row.single { grid-template-columns: 1fr; }
+.form-group { margin-bottom: 10px; }
+.form-group label {
+    display: block; font-size: 12px; font-weight: 600;
+    color: var(--tg-theme-hint-color); margin-bottom: 4px;
+    text-transform: uppercase;
+}
+.form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 10px; border-radius: 8px;
+    border: 1px solid #e0e0e0;
+    background: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-text-color);
+    font-size: 15px; outline: none;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: var(--tg-theme-button-color);
+}
+.form-group textarea { min-height: 60px; resize: vertical; }
+.form-actions {
+    display: flex; gap: 10px; margin-top: 15px;
+}
+.form-actions button {
+    flex: 1; padding: 12px; border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.btn-clear { background: #e0e0e0; color: #555; }
+.btn-save { background: #27ae60; color: white; }
+.form-actions button:active { opacity: 0.8; }
 </style>
 </head>
 <body>
-<div class="container">
-  <div class="top-bar">
+
+<div class="header">
     <h2>👤 Nominativi</h2>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button type="button" class="btn btn-gray" onclick="apriPagina('/elencazione.html')">📇 Lista Contatti</button>
-      <button type="button" class="btn btn-gray" onclick="apriPagina('/contabilita.html')">💰 Contabilità</button>
-      <button type="button" class="btn btn-gray" onclick="apriPagina('/tabelle.html')">📋 Tabelle</button>
+    <div class="nav-buttons">
+        <button class="nav-btn" onclick="window.location.href='elencazione.html'">📇 Lista Contatti</button>
+        <button class="nav-btn" onclick="window.location.href='contabilita.html'">💰 Contabilità</button>
+        <button class="nav-btn" onclick="window.location.href='tabelle.html'">📋 Tabelle</button>
     </div>
-  </div>
+</div>
 
-  <div id="statusBanner" class="status-banner"></div>
-
-  <div class="card">
-    <div class="card-title">Nuovo Nominativo</div>
-    <form id="formNuovoNominativo" onsubmit="salvaNominativo(event)">
-      <div class="grid-3">
-        <div class="field">
-          <label for="add_nominativo">Nominativo *</label>
-          <input type="text" id="add_nominativo" required placeholder="Nome e Cognome">
+<div class="form-container">
+    <div class="form-section">
+        <h3>Nuovo Nominativo</h3>
+        
+        <div class="form-row single">
+            <div class="form-group">
+                <label>Nominativo *</label>
+                <input type="text" id="f-nominativo" placeholder="Nome e Cognome">
+            </div>
         </div>
-        <div class="field">
-          <label for="add_telefono">Telefono / Cellulare</label>
-          <input type="text" id="add_telefono" placeholder="Es. +39 333..." oninput="aggiornaWhatsappAutomatico()">
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>Telefono / Cellulare</label>
+                <input type="tel" id="f-cellulare" placeholder="Es. +39 333...">
+            </div>
+            <div class="form-group">
+                <label>WhatsApp (automatico)</label>
+                <input type="text" id="f-whatsapp" placeholder="https://wa.me/..." readonly>
+            </div>
         </div>
-        <div class="field">
-          <label for="add_whatsapp">WhatsApp (automatico)</label>
-          <input type="text" id="add_whatsapp" readonly placeholder="https://wa.me/...">
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="f-email" placeholder="email@esempio.it">
+            </div>
+            <div class="form-group">
+                <label>User</label>
+                <input type="text" id="f-user_id" placeholder="Username">
+            </div>
         </div>
-
-        <div class="field">
-          <label for="add_email">Email</label>
-          <input type="email" id="add_email" placeholder="email@esempio.it">
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>Password</label>
+                <input type="text" id="f-password" placeholder="Password">
+            </div>
+            <div class="form-group">
+                <label>Genere</label>
+                <select id="f-tipo">
+                    <option value="">-- Seleziona --</option>
+                    <option value="Maschio">Maschio</option>
+                    <option value="Femmina">Femmina</option>
+                </select>
+            </div>
         </div>
-        <div class="field">
-          <label for="add_user">User</label>
-          <input type="text" id="add_user" placeholder="Username">
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>Residenza (Città)</label>
+                <input type="text" id="f-citta" placeholder="Città">
+            </div>
+            <div class="form-group">
+                <label>VPN</label>
+                <select id="f-uso_vpn" onchange="toggleVpn()">
+                    <option value="0">No</option>
+                    <option value="1">Si</option>
+                </select>
+            </div>
         </div>
-        <div class="field">
-          <label for="add_password">Password</label>
-          <input type="text" id="add_password" placeholder="Password">
+        
+        <div class="form-row single" id="quale-vpn-row" style="display:none;">
+            <div class="form-group">
+                <label>Quale VPN (se VPN Si)</label>
+                <input type="text" id="f-quale_vpn" placeholder="Nome VPN">
+            </div>
         </div>
-
-        <div class="field">
-          <label for="add_genere">Genere</label>
-          <select id="add_genere">
-            <option value="">-- Seleziona --</option>
-            <option value="Maschio">Maschio</option>
-            <option value="Femmina">Femmina</option>
-          </select>
+        
+        <div class="form-row single">
+            <div class="form-group">
+                <label>Applicazioni</label>
+                <div id="f-applicazioni" style="display:flex; flex-wrap:wrap; gap:8px; padding:8px; border:1px solid #e0e0e0; border-radius:8px;">
+                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="XCloud"> XCloud</label>
+                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="0Player"> 0Player</label>
+                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="TivuPlay"> TivuPlay</label>
+                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="Paradise"> Paradise</label>
+                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="StartApp"> StartApp</label>
+                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="Private Server"> Private Server</label>
+                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="Altro"> Altro</label>
+                    <label style="display:flex; align-items:center; gap:4px; font-size:13px; text-transform:none; font-weight:500;"><input type="checkbox" value="Combinato"> Combinato</label>
+                </div>
+            </div>
         </div>
-        <div class="field">
-          <label for="add_residenza">Residenza (Città)</label>
-          <input type="text" id="add_residenza" placeholder="Città">
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>Buffett</label>
+                <input type="text" id="f-buffett" list="buffett-list" placeholder="Buffett">
+                <datalist id="buffett-list"></datalist>
+            </div>
+            <div class="form-group">
+                <label>Modalità di Pagamento</label>
+                <input type="text" id="f-metodo_pagamento" list="metodo-list" placeholder="Metodo">
+                <datalist id="metodo-list"></datalist>
+            </div>
         </div>
-        <div class="field">
-          <label for="add_vpn">VPN</label>
-          <select id="add_vpn" onchange="aggiornaVisibilitaVpn()">
-            <option value="No" selected>No</option>
-            <option value="Si">Si</option>
-          </select>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>Prezzo Concordato</label>
+                <input type="number" id="f-prezzo" step="0.01" placeholder="0.00">
+            </div>
+            <div class="form-group">
+                <label>Cadenza</label>
+                <select id="f-cadenza">
+                    <option value="">-- Seleziona --</option>
+                    <option value="Mensile">Mensile</option>
+                    <option value="Bimensile">Bimensile</option>
+                    <option value="Trimestrale">Trimestrale</option>
+                    <option value="Semestrale">Semestrale</option>
+                    <option value="Annuale">Annuale</option>
+                </select>
+            </div>
         </div>
-
-        <div class="field">
-          <label for="add_quale_vpn">Quale VPN (se VPN Si)</label>
-          <input type="text" id="add_quale_vpn" placeholder="Nome VPN" disabled>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>Linea</label>
+                <select id="f-tipo_linea">
+                    <option value="">-- Seleziona --</option>
+                    <option value="Mono">Mono</option>
+                    <option value="Multi">Multi</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Server</label>
+                <input type="text" id="f-server" list="server-list" placeholder="Server">
+                <datalist id="server-list"></datalist>
+            </div>
         </div>
-        <div class="field">
-          <label for="add_applicazioni">Applicazioni</label>
-          <select id="add_applicazioni">
-            <option value="XCloud">XCloud</option>
-            <option value="0Player">0Player</option>
-            <option value="TivuPlay">TivuPlay</option>
-            <option value="Paradise">Paradise</option>
-            <option value="StartApp">StartApp</option>
-            <option value="Private Server">Private Server</option>
-            <option value="Altro">Altro</option>
-            <option value="Combinato" selected>Combinato</option>
-          </select>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>Reseller</label>
+                <input type="text" id="f-reseller" list="reseller-list" placeholder="Reseller">
+                <datalist id="reseller-list"></datalist>
+            </div>
+            <div class="form-group">
+                <label>Procuratore</label>
+                <input type="text" id="f-procuratore" list="procuratore-list" placeholder="Procuratore">
+                <datalist id="procuratore-list"></datalist>
+            </div>
         </div>
-        <div class="field">
-          <label for="add_buffett">Buffett</label>
-          <select id="add_buffett">
-            <option value="">-- Seleziona --</option>
-          </select>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>Dispositivo</label>
+                <input type="text" id="f-dispositivo" list="dispositivo-list" placeholder="Dispositivo">
+                <datalist id="dispositivo-list"></datalist>
+            </div>
+            <div class="form-group">
+                <label>Sistema Operativo</label>
+                <input type="text" id="f-sistema_operativo" list="so-list" placeholder="Sistema Operativo">
+                <datalist id="so-list"></datalist>
+            </div>
         </div>
-
-        <div class="field">
-          <label for="add_modalita_pagamento">Modalità di Pagamento</label>
-          <select id="add_modalita_pagamento">
-            <option value="">-- Seleziona --</option>
-          </select>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>Operatore IT</label>
+                <input type="text" id="f-operatore_it" list="operatore-list" placeholder="Operatore IT">
+                <datalist id="operatore-list"></datalist>
+            </div>
+            <div class="form-group">
+                <label>Scadenza / Data Fine</label>
+                <input type="date" id="f-data_fine">
+            </div>
         </div>
-        <div class="field">
-          <label for="add_prezzo_concordato">Prezzo Concordato</label>
-          <input type="number" step="0.01" id="add_prezzo_concordato" placeholder="0.00">
+        
+        <div class="form-row single">
+            <div class="form-group">
+                <label>Note / Dettagli</label>
+                <textarea id="f-informazioni" placeholder="Informazioni aggiuntive..."></textarea>
+            </div>
         </div>
-        <div class="field">
-          <label for="add_cadenza">Cadenza</label>
-          <select id="add_cadenza">
-            <option value="Mensile" selected>Mensile</option>
-            <option value="Bimensile">Bimensile</option>
-            <option value="Trimestrale">Trimestrale</option>
-            <option value="Semestrale">Semestrale</option>
-            <option value="Annuale">Annuale</option>
-          </select>
+        
+        <div class="form-actions">
+            <button class="btn-clear" onclick="pulisciForm()">🧹 Pulisci</button>
+            <button class="btn-save" onclick="salvaNominativo()">💾 Salva Nominativo</button>
         </div>
-
-        <div class="field">
-          <label for="add_linea">Linea</label>
-          <select id="add_linea">
-            <option value="Mono" selected>Mono</option>
-            <option value="Multi">Multi</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="add_server">Server</label>
-          <select id="add_server">
-            <option value="">-- Seleziona --</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="add_reseller">Reseller</label>
-          <select id="add_reseller">
-            <option value="">-- Seleziona --</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="add_data_fine">Scadenza / Data Fine</label>
-          <input type="date" id="add_data_fine">
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="add_note">Note / Dettagli</label>
-        <textarea id="add_note" placeholder="Note aggiuntive..."></textarea>
-      </div>
-
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="btn btn-gray" onclick="resetNuovoForm()">Pulisci</button>
-        <button type="submit" class="btn btn-green">Salva Nominativo</button>
-      </div>
-    </form>
-  </div>
+    </div>
 </div>
 
 <script>
-  try {
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.expand();
-    }
-  } catch (e) {}
+const tg = window.Telegram.WebApp;
+tg.expand();
 
-  function getAuthHeaders() {
-    const headers = { "Content-Type": "application/json" };
+document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
+document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#000000');
+document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
+document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.themeParams.secondary_bg_color || '#f4f4f5');
+
+// Auto WhatsApp
+document.getElementById('f-cellulare').addEventListener('input', function() {
+    const num = this.value.replace(/\D/g, '');
+    document.getElementById('f-whatsapp').value = num ? `https://wa.me/${num}` : '';
+});
+
+// Toggle VPN
+function toggleVpn() {
+    const vpn = document.getElementById('f-uso_vpn').value;
+    document.getElementById('quale-vpn-row').style.display = vpn === '1' ? 'grid' : 'none';
+}
+
+// Carica datalist
+async function caricaDatalist() {
     try {
-      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
-        headers["X-Telegram-Init-Data"] = window.Telegram.WebApp.initData;
-      }
-    } catch (e) {}
-    return headers;
-  }
-
-  function apriPagina(url) {
-    window.location.href = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
-  }
-
-  function mostraBanner(testo, ok) {
-    const el = document.getElementById("statusBanner");
-    el.textContent = testo;
-    el.className = "status-banner " + (ok ? "ok" : "err");
-  }
-
-  function costruisciLinkWhatsapp(numero) {
-    const soloCifre = String(numero || "").replace(/\D+/g, "");
-    return soloCifre ? `https://wa.me/${soloCifre}` : "";
-  }
-
-  function aggiornaWhatsappAutomatico() {
-    const tel = document.getElementById("add_telefono").value;
-    document.getElementById("add_whatsapp").value = costruisciLinkWhatsapp(tel);
-  }
-
-  function aggiornaVisibilitaVpn() {
-    const sel = document.getElementById("add_vpn");
-    const inp = document.getElementById("add_quale_vpn");
-    if (!sel || !inp) return;
-    const isSi = String(sel.value).toLowerCase() === "si";
-    inp.disabled = !isSi;
-    if (!isSi) inp.value = "";
-  }
-
-  function estraiArray(data) {
-    if (Array.isArray(data)) return data;
-    if (data && typeof data === "object") {
-      for (const k of ["righe", "items", "dati", "data", "results"]) {
-        if (Array.isArray(data[k])) return data[k];
-      }
-    }
-    return [];
-  }
-
-  function escHtml(val) {
-    return String(val ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  async function popolaSelectDaApi(selectId, urls, chiavi) {
-    const sel = document.getElementById(selectId);
-    if (!sel) return;
-    const valori = [];
-    const visti = new Set();
-
-    for (const url of urls) {
-      try {
-        const res = await fetch(url, { headers: getAuthHeaders() });
-        if (!res.ok) continue;
-        const arr = estraiArray(await res.json());
-        for (const r of arr) {
-          let testo = "";
-          if (typeof r === "string") testo = r.trim();
-          else if (r && typeof r === "object") {
-            for (const c of chiavi) {
-              if (r[c] !== undefined && r[c] !== null && String(r[c]).trim()) {
-                testo = String(r[c]).trim();
-                break;
-              }
-            }
-          }
-          if (testo && !visti.has(testo.toLowerCase())) {
-            visti.add(testo.toLowerCase());
-            valori.push(testo);
-          }
-        }
-        if (valori.length) break;
-      } catch (e) {}
-    }
-
-    sel.innerHTML = '<option value="">-- Seleziona --</option>' + valori
-      .map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`)
-      .join("");
-  }
-
-  function resetNuovoForm() {
-    document.getElementById("formNuovoNominativo").reset();
-    document.getElementById("add_vpn").value = "No";
-    document.getElementById("add_applicazioni").value = "Combinato";
-    document.getElementById("add_cadenza").value = "Mensile";
-    document.getElementById("add_linea").value = "Mono";
-    aggiornaVisibilitaVpn();
-    aggiornaWhatsappAutomatico();
-  }
-
-  async function salvaNominativo(ev) {
-    ev.preventDefault();
-    aggiornaWhatsappAutomatico();
-
-    const vpnVal = document.getElementById("add_vpn").value;
-    const qualeVpnVal = String(vpnVal).toLowerCase() === "si"
-      ? document.getElementById("add_quale_vpn").value.trim()
-      : "";
-    const tel = document.getElementById("add_telefono").value.trim();
-    const waLink = costruisciLinkWhatsapp(tel);
-    const prezzoRaw = document.getElementById("add_prezzo_concordato").value;
-
-    const payload = {
-      nominativo: document.getElementById("add_nominativo").value.trim(),
-      telefono: tel,
-      cellulare: tel,
-      whatsapp: waLink,
-      email: document.getElementById("add_email").value.trim(),
-      user: document.getElementById("add_user").value.trim(),
-      password: document.getElementById("add_password").value.trim(),
-      genere: document.getElementById("add_genere").value,
-      residenza: document.getElementById("add_residenza").value.trim(),
-      vpn: vpnVal,
-      quale_vpn: qualeVpnVal,
-      applicazioni: document.getElementById("add_applicazioni").value,
-      buffett: document.getElementById("add_buffett").value,
-      modalita_pagamento: document.getElementById("add_modalita_pagamento").value,
-      prezzo_concordato: prezzoRaw === "" ? null : Number(prezzoRaw),
-      cadenza: document.getElementById("add_cadenza").value,
-      linea: document.getElementById("add_linea").value,
-      server: document.getElementById("add_server").value,
-      reseller: document.getElementById("add_reseller").value,
-      data_fine: document.getElementById("add_data_fine").value,
-      note: document.getElementById("add_note").value.trim(),
-      informazioni: document.getElementById("add_note").value.trim()
-    };
-
-    try {
-      const res = await fetch("/api/nominativi", {
-        method: "POST",
-        headers: getAuthHeaders(),
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) {
-        mostraBanner("Errore salvataggio nominativo (" + res.status + ").", false);
-        return;
-      }
-      mostraBanner("Nominativo salvato.", true);
-      resetNuovoForm();
+        const [srv, res, proc, disp, so, op, met, buf] = await Promise.all([
+            fetch('/api/server').then(r => r.ok ? r.json() : []),
+            fetch('/api/reseller').then(r => r.ok ? r.json() : []),
+            fetch('/api/procuratori').then(r => r.ok ? r.json() : []),
+            fetch('/api/dispositivi').then(r => r.ok ? r.json() : []),
+            fetch('/api/sistemi_operativi').then(r => r.ok ? r.json() : []),
+            fetch('/api/operatori_it').then(r => r.ok ? r.json() : []),
+            fetch('/api/metodi_pagamento').then(r => r.ok ? r.json() : []),
+            fetch('/api/buffett').then(r => r.ok ? r.json() : [])
+        ]);
+        
+        const fill = (id, arr) => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = arr.map(x => `<option value="${x.nominativo || x.nome || ''}">`).join('');
+        };
+        
+        fill('server-list', srv);
+        fill('reseller-list', res);
+        fill('procuratore-list', proc);
+        fill('dispositivo-list', disp);
+        fill('so-list', so);
+        fill('operatore-list', op);
+        fill('metodo-list', met);
+        fill('buffett-list', buf);
     } catch (e) {
-      mostraBanner("Errore di rete durante il salvataggio.", false);
+        console.error('Errore caricamento datalist:', e);
     }
-  }
+}
 
-  async function inizializza() {
-    resetNuovoForm();
-    await Promise.all([
-      popolaSelectDaApi("add_buffett", ["/api/buffett", "/api/buffet", "/api/tabelle/buffett"], ["nome", "buffett", "nominativo", "valore"]),
-      popolaSelectDaApi("add_modalita_pagamento", ["/api/metodi_pagamento", "/api/tabelle/metodi_pagamento"], ["nome", "modalita_pagamento", "nominativo", "valore"]),
-      popolaSelectDaApi("add_server", ["/api/server", "/api/servers", "/api/tabelle/server"], ["nome", "server", "nominativo", "valore", "descrizione"]),
-      popolaSelectDaApi("add_reseller", ["/api/reseller", "/api/resellers", "/api/tabelle/reseller"], ["nome", "reseller", "nominativo", "valore", "descrizione"])
-    ]);
-  }
+// Pulisci form
+function pulisciForm() {
+    document.querySelectorAll('input[type="text"], input[type="tel"], input[type="email"], input[type="number"], input[type="date"], textarea').forEach(el => el.value = '');
+    document.querySelectorAll('select').forEach(el => el.selectedIndex = 0);
+    document.querySelectorAll('#f-applicazioni input[type="checkbox"]').forEach(cb => cb.checked = false);
+    document.getElementById('quale-vpn-row').style.display = 'none';
+}
 
-  inizializza();
+// Salva
+async function salvaNominativo() {
+    const nominativo = document.getElementById('f-nominativo').value.trim();
+    if (!nominativo) {
+        tg.showPopup({ title: '⚠️ Attenzione', message: 'Nominativo obbligatorio.' });
+        return;
+    }
+    
+    const apps = [];
+    document.querySelectorAll('#f-applicazioni input[type="checkbox"]:checked').forEach(cb => apps.push(cb.value));
+    
+    const dati = {
+        nominativo,
+        cellulare: document.getElementById('f-cellulare').value.trim(),
+        telefono: document.getElementById('f-cellulare').value.trim(),
+        whatsapp: document.getElementById('f-whatsapp').value.trim(),
+        email: document.getElementById('f-email').value.trim(),
+        user_id: document.getElementById('f-user_id').value.trim(),
+        password: document.getElementById('f-password').value.trim(),
+        tipo: document.getElementById('f-tipo').value,
+        citta: document.getElementById('f-citta').value.trim(),
+        uso_vpn: parseInt(document.getElementById('f-uso_vpn').value) || 0,
+        quale_vpn: document.getElementById('f-quale_vpn').value.trim(),
+        apk_utilizzata: apps.join(', '),
+        buffett: document.getElementById('f-buffett').value.trim(),
+        metodo_pagamento: document.getElementById('f-metodo_pagamento').value.trim(),
+        prezzo: parseFloat(document.getElementById('f-prezzo').value) || 0,
+        cadenza: document.getElementById('f-cadenza').value,
+        tipo_linea: document.getElementById('f-tipo_linea').value,
+        server: document.getElementById('f-server').value.trim(),
+        reseller: document.getElementById('f-reseller').value.trim(),
+        procuratore: document.getElementById('f-procuratore').value.trim(),
+        dispositivo: document.getElementById('f-dispositivo').value.trim(),
+        sistema_operativo: document.getElementById('f-sistema_operativo').value.trim(),
+        operatore_it: document.getElementById('f-operatore_it').value.trim(),
+        data_fine: document.getElementById('f-data_fine').value,
+        informazioni: document.getElementById('f-informazioni').value.trim(),
+        note: document.getElementById('f-informazioni').value.trim()
+    };
+    
+    try {
+        const res = await fetch('/api/nominativi', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dati)
+        });
+        
+        if (!res.ok) throw new Error('Errore salvataggio');
+        
+        tg.showPopup({ title: '✅ Salvato', message: 'Nominativo creato con successo.' });
+        pulisciForm();
+    } catch (e) {
+        tg.showPopup({ title: '❌ Errore', message: e.message });
+    }
+}
+
+// Init
+caricaDatalist();
 </script>
 </body>
 </html>
