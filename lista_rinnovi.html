@@ -41,8 +41,8 @@ body {
 }
 .nav-btn {
     padding: 8px 14px; border-radius: 16px; border: none;
-    background: var(--tg-theme-button-color);
-    color: var(--tg-theme-button-text-color);
+    background: #5a7fa8;
+    color: white;
     font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .nav-btn:active { opacity: 0.8; }
@@ -133,11 +133,6 @@ body {
 }
 .btn-cancel { background: #e0e0e0; color: #555; }
 .btn-save { background: #27ae60; color: white; }
-.note-section { margin-top: 15px; padding-top: 15px; border-top: 1px solid #e0e0e0; }
-.note-section h4 { font-size: 15px; color: #2c3e50; margin-bottom: 10px; }
-.note-item { background: #f0f8ff; padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 3px solid #3498db; }
-.note-item .note-date { font-size: 11px; color: #888; margin-bottom: 4px; }
-.note-item .note-text { font-size: 14px; color: #333; white-space: pre-wrap; }
 #loading {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0;
     background: rgba(255,255,255,0.9);
@@ -197,7 +192,7 @@ body {
     </div>
 </div>
 
-<!-- MODAL NOTE/DETTAGLI (tutti i campi in sola lettura) -->
+<!-- MODAL NOTE/DETTAGLI (tutti i campi in sola lettura, SENZA Note Storiche) -->
 <div class="modal-overlay" id="modal-note">
     <div class="modal">
         <h3 id="note-title">📋 Dettagli Rinnovo</h3>
@@ -221,18 +216,8 @@ body {
             <div class="form-group"><label>Data Credito Dato</label><input type="text" id="d-data_credito_rinnovo_dato" readonly></div>
             <div class="form-group full"><label>Note</label><textarea id="d-note" rows="3" readonly></textarea></div>
         </div>
-
-        <div class="note-section">
-            <h4>📝 Note storiche</h4>
-            <div id="note-content"></div>
-            <div class="form-group full" style="margin-top: 10px;">
-                <label>Nuova Nota</label>
-                <textarea id="nuova-nota" placeholder="Scrivi una nota..."></textarea>
-            </div>
-            <div class="modal-actions">
-                <button class="btn-cancel" onclick="chiudiModalNote()">Chiudi</button>
-                <button class="btn-save" onclick="salvaNota()">💾 Salva Nota</button>
-            </div>
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="chiudiModalNote()">Chiudi</button>
         </div>
     </div>
 </div>
@@ -472,7 +457,6 @@ function apriNote(id, nome) {
     if (!r) return;
 
     document.getElementById('note-title').textContent = `📋 Dettagli: ${nome}`;
-    document.getElementById('nuova-nota').value = '';
 
     document.getElementById('d-nominativo').value = r.nominativo || '';
     document.getElementById('d-data_operazione').value = formatDataIT(r.data_operazione || r.data);
@@ -493,67 +477,12 @@ function apriNote(id, nome) {
     document.getElementById('d-data_credito_rinnovo_dato').value = formatDataIT(r.data_credito_rinnovo_dato);
     document.getElementById('d-note').value = r.note || '';
 
-    caricaNoteStoriche(id);
     document.getElementById('modal-note').classList.add('active');
-}
-
-async function caricaNoteStoriche(id) {
-    try {
-        const res = await fetch('/api/note?nocache=' + Date.now());
-        if (res.ok) {
-            const tutte = await res.json();
-            const noteRinnovo = (tutte || []).filter(n => n.rinnovo_id === id || n.nominativo_id === id);
-            const content = document.getElementById('note-content');
-
-            if (noteRinnovo.length === 0) {
-                content.innerHTML = '<div class="empty-state" style="padding:15px;">Nessuna nota.</div>';
-            } else {
-                content.innerHTML = noteRinnovo.map(n => `
-                    <div class="note-item">
-                        <div class="note-date">${new Date(n.creato_il).toLocaleString('it-IT')}</div>
-                        <div class="note-text">${n.messaggio || ''}</div>
-                    </div>
-                `).join('');
-            }
-        }
-    } catch (e) {
-        document.getElementById('note-content').innerHTML = `<div class="empty-state">Errore: ${e.message}</div>`;
-    }
 }
 
 function chiudiModalNote() {
     document.getElementById('modal-note').classList.remove('active');
     currentNoteId = null;
-}
-
-async function salvaNota() {
-    if (!currentNoteId) return;
-    const messaggio = document.getElementById('nuova-nota').value.trim();
-    if (!messaggio) {
-        tg.showPopup({ title: '⚠️', message: 'Scrivi una nota.' });
-        return;
-    }
-
-    try {
-        const res = await fetch('/api/note', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                dati: {
-                    rinnovo_id: currentNoteId,
-                    messaggio: messaggio
-                }
-            })
-        });
-
-        if (!res.ok) throw new Error('Errore salvataggio');
-
-        document.getElementById('nuova-nota').value = '';
-        tg.showPopup({ title: '✅', message: 'Nota aggiunta.' });
-        caricaNoteStoriche(currentNoteId);
-    } catch (e) {
-        tg.showPopup({ title: '❌', message: e.message });
-    }
 }
 
 document.getElementById('searchInput').addEventListener('input', (e) => {
