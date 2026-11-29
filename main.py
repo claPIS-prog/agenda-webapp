@@ -1220,17 +1220,14 @@ async def api_nominativi_crea(request: Request):
         payload = await request.json()
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
-
     data = payload or {}
     nominativo = str(data.get("nominativo") or data.get("nome") or "").strip()
     if not nominativo:
         raise HTTPException(status_code=400, detail="Nominativo obbligatorio")
-
     try:
         from db import db_conn
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
-
     conn = db_conn()
     try:
         with conn.cursor() as cur:
@@ -1245,28 +1242,30 @@ async def api_nominativi_crea(request: Request):
                     CREATE TABLE IF NOT EXISTS nominativi (
                         id SERIAL PRIMARY KEY,
                         nominativo TEXT NOT NULL,
-                        telefono TEXT,
                         cellulare TEXT,
                         whatsapp TEXT,
                         email TEXT,
-                        user TEXT,
+                        user_id TEXT,
                         password TEXT,
-                        vpn TEXT,
+                        tipo TEXT,
+                        citta TEXT,
+                        uso_vpn INTEGER DEFAULT 0,
                         quale_vpn TEXT,
-                        genere TEXT,
-                        residenza TEXT,
-                        applicazioni TEXT,
+                        apk_utilizzata TEXT,
                         buffett TEXT,
-                        modalita_pagamento TEXT,
-                        prezzo_concordato NUMERIC,
+                        metodo_pagamento TEXT,
+                        prezzo REAL DEFAULT 0,
                         cadenza TEXT,
-                        linea TEXT,
                         tipo_linea TEXT,
                         server TEXT,
                         reseller TEXT,
                         procuratore TEXT,
-                        data TEXT,
+                        dispositivo TEXT,
+                        sistema_operativo TEXT,
+                        operatore_it TEXT,
+                        data_iscrizione TEXT,
                         data_fine TEXT,
+                        stato TEXT,
                         note TEXT,
                         informazioni TEXT
                     )
@@ -1274,62 +1273,87 @@ async def api_nominativi_crea(request: Request):
                 )
             else:
                 _assicura_colonne_nominativi(cur, "nominativi")
-
-            telefono = str(data.get("telefono") or data.get("cellulare") or "").strip()
+            # Leggi colonne reali della tabella
+            cur.execute(
+                """
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'nominativi'
+                """
+            )
+            cols_rows = cur.fetchall() or []
+            colonne_reali = {
+                (r["column_name"] if isinstance(r, dict) else r[0]) for r in cols_rows
+            }
             cellulare = str(data.get("cellulare") or data.get("telefono") or "").strip()
-            whatsapp = str(data.get("whatsapp") or "").strip() or _costruisci_whatsapp(cellulare or telefono)
+            whatsapp = str(data.get("whatsapp") or "").strip() or (f"https://wa.me/{cellulare}" if cellulare else "")
             email = str(data.get("email") or "").strip()
-            user_val = str(data.get("user") or "").strip()
-            password_val = str(data.get("password") or "").strip()
-            vpn_val = "Si" if str(data.get("vpn") or "").strip().lower() == "si" else "No"
-            quale_vpn_val = str(data.get("quale_vpn") or "").strip() if vpn_val == "Si" else ""
-            genere_val = str(data.get("genere") or "").strip()
-            residenza_val = str(data.get("residenza") or "").strip()
-            applicazioni_val = str(data.get("applicazioni") or "Combinato").strip()
-            buffett_val = str(data.get("buffett") or "").strip()
-            modalita_pag_val = str(data.get("modalita_pagamento") or "").strip()
-            prezzo_raw = data.get("prezzo_concordato")
-            prezzo_val = None
-            if prezzo_raw not in (None, ""):
-                try:
-                    prezzo_val = float(str(prezzo_raw).replace(",", "."))
-                except Exception:
-                    prezzo_val = None
-            cadenza_val = str(data.get("cadenza") or "Mensile").strip()
-            linea_val = str(data.get("linea") or "Mono").strip()
-            tipo_linea = linea_val
+            user_id = str(data.get("user_id") or data.get("user") or "").strip()
+            password = str(data.get("password") or "").strip()
+            tipo = str(data.get("tipo") or data.get("genere") or "").strip()
+            citta = str(data.get("citta") or data.get("città") or data.get("residenza") or "").strip()
+            uso_vpn = int(data.get("uso_vpn") or 0)
+            quale_vpn = str(data.get("quale_vpn") or "").strip()
+            apk_utilizzata = str(data.get("apk_utilizzata") or data.get("applicazioni") or "").strip()
+            buffett = str(data.get("buffett") or "").strip()
+            metodo_pagamento = str(data.get("metodo_pagamento") or "").strip()
+            prezzo = float(data.get("prezzo") or 0)
+            cadenza = str(data.get("cadenza") or "").strip()
+            tipo_linea = str(data.get("tipo_linea") or data.get("linea") or "Mista").strip()
             server = str(data.get("server") or "").strip()
             reseller = str(data.get("reseller") or "").strip()
             procuratore = str(data.get("procuratore") or "").strip()
-            data_op = str(data.get("data") or "").strip()
+            dispositivo = str(data.get("dispositivo") or "").strip()
+            sistema_operativo = str(data.get("sistema_operativo") or "").strip()
+            operatore_it = str(data.get("operatore_it") or "").strip()
+            data_iscrizione = str(data.get("data_iscrizione") or data.get("data") or "").strip()
             data_fine = str(data.get("data_fine") or data.get("scadenza") or "").strip()
-            note = str(data.get("note") or data.get("informazioni") or "").strip()
-
+            stato = str(data.get("stato") or "").strip()
+            note = str(data.get("note") or "").strip()
+            informazioni = str(data.get("informazioni") or note).strip()
+            # Costruisci INSERT dinamico solo con colonne esistenti
+            mappa = {
+                "nominativo": nominativo,
+                "cellulare": cellulare,
+                "whatsapp": whatsapp,
+                "email": email,
+                "user_id": user_id,
+                "password": password,
+                "tipo": tipo,
+                "citta": citta,
+                "uso_vpn": uso_vpn,
+                "quale_vpn": quale_vpn,
+                "apk_utilizzata": apk_utilizzata,
+                "buffett": buffett,
+                "metodo_pagamento": metodo_pagamento,
+                "prezzo": prezzo,
+                "cadenza": cadenza,
+                "tipo_linea": tipo_linea,
+                "server": server,
+                "reseller": reseller,
+                "procuratore": procuratore,
+                "dispositivo": dispositivo,
+                "sistema_operativo": sistema_operativo,
+                "operatore_it": operatore_it,
+                "data_iscrizione": data_iscrizione,
+                "data_fine": data_fine,
+                "stato": stato,
+                "note": note,
+                "informazioni": informazioni,
+            }
+            cols_insert = []
+            vals_insert = []
+            for col_name, val in mappa.items():
+                if col_name in colonne_reali and val is not None and col_name != "id":
+                    cols_insert.append(col_name)
+                    vals_insert.append(val)
+            if not cols_insert:
+                raise HTTPException(status_code=500, detail="Nessuna colonna compatibile")
+            placeholders = ", ".join(["%s"] * len(cols_insert))
+            cols_sql = ", ".join(cols_insert)
             cur.execute(
-                """
-                INSERT INTO nominativi (
-                    nominativo, telefono, cellulare, whatsapp, email,
-                    "user", password, vpn, quale_vpn, genere, residenza,
-                    applicazioni, buffett, modalita_pagamento, prezzo_concordato,
-                    cadenza, linea, tipo_linea, server, reseller, procuratore,
-                    data, data_fine, note, informazioni
-                )
-                VALUES (
-                    %s, %s, %s, %s, %s,
-                    %s, %s, %s, %s, %s, %s,
-                    %s, %s, %s, %s,
-                    %s, %s, %s, %s, %s, %s,
-                    %s, %s, %s, %s
-                )
-                RETURNING *
-                """,
-                (
-                    nominativo, telefono, cellulare, whatsapp, email,
-                    user_val, password_val, vpn_val, quale_vpn_val, genere_val, residenza_val,
-                    applicazioni_val, buffett_val, modalita_pag_val, prezzo_val,
-                    cadenza_val, linea_val, tipo_linea, server, reseller, procuratore,
-                    data_op, data_fine, note, note,
-                ),
+                f"INSERT INTO nominativi ({cols_sql}) VALUES ({placeholders}) RETURNING *",
+                vals_insert,
             )
             row = cur.fetchone()
         conn.commit()
@@ -1341,7 +1365,6 @@ async def api_nominativi_crea(request: Request):
         raise HTTPException(status_code=500, detail=f"Errore salvataggio nominativo: {e}")
     finally:
         conn.close()
-
 
 @app.put("/api/contatti/{item_id}")
 @app.patch("/api/contatti/{item_id}")
