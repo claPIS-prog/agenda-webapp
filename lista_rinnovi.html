@@ -228,13 +228,15 @@ function formatDataIT(dataStr) {
 async function init() {
     try {
         const [resRin, resNom] = await Promise.all([
-            fetch('/api/lista_rinnovi?nocache=' + Date.now()),
+            fetch('/api/rinnovi?nocache=' + Date.now()),
             fetch('/api/nominativi?nocache=' + Date.now())
         ]);
         if (!resRin.ok) throw new Error('Errore rinnovi');
         if (!resNom.ok) throw new Error('Errore nominativi');
         rinnovi = await resRin.json();
         nominativi = await resNom.json();
+        if (!Array.isArray(rinnovi)) rinnovi = [];
+        if (!Array.isArray(nominativi)) nominativi = [];
         popolaSelectNominativi();
         renderLista(rinnovi);
         document.getElementById('loading').style.display = 'none';
@@ -268,7 +270,6 @@ function renderLista(items) {
     items.forEach(r => {
         const scaduta = r.scadenza && new Date(r.scadenza) < new Date();
         const scadClass = scaduta ? 'expired' : 'valid';
-        const scadText = scaduta ? '⚠️ Scaduta' : '✅ Valida';
         const nomeEscaped = (r.nominativo || 'N/D').replace(/'/g, "\\'");
 
         const div = document.createElement('div');
@@ -279,7 +280,7 @@ function renderLista(items) {
                 <div class="record-amount">${r.importo || 0} €</div>
             </div>
             <div class="record-meta">
-                Data: ${formatDataIT(r.data_operazione)} | 
+                Data: ${formatDataIT(r.data_operazione || r.data)} | 
                 Scadenza: <span class="${scadClass}">${formatDataIT(r.scadenza)}</span> | 
                 Pagamento: ${r.metodo_pagamento || '-'}<br>
                 Contanti | Crediti: ${r.num_credito_rich || 0}/${r.num_credito_dato || 0}
@@ -303,7 +304,7 @@ function apriModal(id = null) {
         const r = rinnovi.find(x => x.id === id);
         if (r) {
             document.getElementById('f-nominativo_id').value = r.nominativo_id || '';
-            document.getElementById('f-data_operazione').value = r.data_operazione || '';
+            document.getElementById('f-data_operazione').value = r.data_operazione || r.data || '';
             document.getElementById('f-scadenza').value = r.scadenza || '';
             document.getElementById('f-tipo').value = r.tipo || 'rinnovo';
             document.getElementById('f-importo').value = r.importo || 0;
