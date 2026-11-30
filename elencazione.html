@@ -6,117 +6,246 @@
 <title>Lista Contatti — AgendaGest</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+:root {
+    --tg-theme-bg-color: #ffffff;
+    --tg-theme-text-color: #000000;
+    --tg-theme-hint-color: #999999;
+    --tg-theme-link-color: #2481cc;
+    --tg-theme-button-color: #2481cc;
+    --tg-theme-button-text-color: #ffffff;
+    --tg-theme-secondary-bg-color: #f4f4f5;
+}
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f4f4f5; color: #333; padding: 15px; }
-.container { max-width: 900px; margin: 0 auto; }
-.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
-.header h1 { font-size: 20px; color: #2c3e50; }
-.header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.total-badge { background: #3498db; color: white; padding: 6px 14px; border-radius: 14px; font-size: 14px; font-weight: 600; }
-.actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.btn { padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; transition: all 0.2s; }
-.btn:active { transform: scale(0.97); }
-.btn-primary { background: #3498db; color: white; }
-.btn-success { background: #27ae60; color: white; }
-.btn-secondary { background: #95a5a6; color: white; }
-.search-box { position: relative; margin-bottom: 15px; }
-.search-box input { width: 100%; padding: 10px 10px 10px 35px; border-radius: 10px; border: 1px solid #e0e0e0; background: white; font-size: 16px; outline: none; }
-.search-box .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #888; font-size: 14px; pointer-events: none; }
-.list-container { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-.list-header { display: flex; align-items: center; padding: 12px 15px; background: #34495e; color: white; font-weight: 600; font-size: 14px; }
-.list-header .col-num { width: 40px; text-align: center; }
-.list-header .col-nom { flex-grow: 1; }
-.list-header .col-tel { width: 140px; }
-.list-header .col-act { width: 120px; text-align: center; }
-.list-item { display: flex; align-items: center; padding: 12px 15px; border-bottom: 1px solid #efeff4; transition: background-color 0.2s; }
-.list-item:active { background-color: #f0f0f0; }
-.list-item:last-child { border-bottom: none; }
-.list-item .col-num { width: 40px; text-align: center; font-weight: 700; font-size: 15px; color: #888; }
-.list-item .col-nom { flex-grow: 1; overflow: hidden; }
-.list-item .col-nom .name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.list-item .col-tel { width: 140px; font-size: 14px; color: #555; }
-.list-item .col-act { width: 120px; display: flex; gap: 4px; justify-content: center; }
-.btn-icon { width: 30px; height: 30px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
-.btn-icon:active { transform: scale(0.9); }
-.btn-note { background: #3498db; color: white; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--tg-theme-secondary-bg-color);
+    margin: 0; padding: 0; color: var(--tg-theme-text-color);
+}
+.header {
+    background-color: var(--tg-theme-bg-color);
+    padding: 15px; text-align: center;
+    border-bottom: 1px solid #e0e0e0;
+    position: sticky; top: 0; z-index: 100;
+}
+.header h2 { font-size: 20px; font-weight: 700; color: var(--tg-theme-text-color); }
+.total-badge {
+    display: inline-block;
+    background: var(--tg-theme-button-color);
+    color: var(--tg-theme-button-text-color);
+    padding: 4px 14px; border-radius: 14px;
+    font-size: 13px; font-weight: 600; margin-top: 8px;
+}
+.toolbar {
+    display: flex; gap: 10px; padding: 12px 15px;
+    background: var(--tg-theme-bg-color);
+    border-bottom: 1px solid #e0e0e0;
+    flex-wrap: wrap;
+}
+.search-box {
+    flex: 1; min-width: 200px; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid #e0e0e0;
+    background: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-text-color);
+    font-size: 15px; outline: none;
+}
+.btn-new {
+    padding: 10px 16px; background: #27ae60; color: white;
+    border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.btn-new:active { background: #219a52; }
+.btn-refresh {
+    padding: 10px 16px; background: #95a5a6; color: white;
+    border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.btn-refresh:active { background: #7f8c8d; }
+.table-container {
+    padding: 10px 15px 20px;
+    overflow-x: auto;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--tg-theme-bg-color);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+thead {
+    background: #2c3e50;
+    color: white;
+}
+th, td {
+    padding: 12px 10px;
+    text-align: left;
+    font-size: 14px;
+    border-bottom: 1px solid #e0e0e0;
+}
+th {
+    font-weight: 600;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+tbody tr:hover { background: #f9f9f9; }
+tbody tr:active { background: #f0f0f0; }
+.btn-action {
+    padding: 6px 10px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 4px;
+}
+.btn-action:active { opacity: 0.8; }
+.btn-view { background: #3498db; color: white; }
 .btn-edit { background: #f39c12; color: white; }
 .btn-delete { background: #e74c3c; color: white; }
-.empty-state { text-align: center; padding: 40px 20px; color: #999; }
-.modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 200; display: none; align-items: flex-end; justify-content: center; }
+.empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--tg-theme-hint-color);
+}
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+}
 .modal-overlay.active { display: flex; }
-.modal { background: white; width: 100%; max-width: 700px; max-height: 92vh; border-radius: 16px 16px 0 0; padding: 20px; overflow-y: auto; animation: slideUp 0.3s ease; }
-@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #3498db; }
-.modal-header h3 { font-size: 18px; color: #2c3e50; }
-.btn-close-modal { background: none; border: none; font-size: 22px; cursor: pointer; color: #888; }
-.btn-close-modal:hover { color: #333; }
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+.modal {
+    background: var(--tg-theme-bg-color);
+    width: 100%;
+    max-width: 700px;
+    max-height: 92vh;
+    border-radius: 16px 16px 0 0;
+    padding: 20px;
+    overflow-y: auto;
+    animation: slideUp 0.3s ease;
+}
+@keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+.modal h3 {
+    font-size: 18px;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #3498db;
+    color: var(--tg-theme-text-color);
+}
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 15px;
+}
 .form-group { margin-bottom: 10px; }
 .form-group.full { grid-column: 1 / -1; }
-.form-group label { display: block; font-size: 11px; font-weight: 600; color: #888; margin-bottom: 4px; text-transform: uppercase; }
-.form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 14px; outline: none; background: #f9f9f9; color: #333; }
-.form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: #3498db; background: white; }
-.form-group textarea { min-height: 70px; resize: vertical; }
-.form-group input[readonly], .form-group textarea[readonly], .form-group select[disabled] { background: #f0f0f0; color: #333; cursor: default; border-color: #e0e0e0; font-weight: 500; }
-.checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; border: 1px solid #e0e0e0; border-radius: 8px; background: #f9f9f9; }
-.checkbox-group label { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #333; text-transform: none; font-weight: 500; margin: 0; }
-.checkbox-group input[type="checkbox"] { width: auto; }
+.form-group label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: #888;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+}
+.form-group input, .form-group textarea, .form-group select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #f9f9f9;
+    color: #333;
+    outline: none;
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+    border-color: #3498db;
+    background: white;
+}
+.form-group textarea { min-height: 60px; resize: vertical; }
+.form-group input[readonly], .form-group textarea[readonly], .form-group select[disabled] {
+    background: #f0f0f0;
+    color: #333;
+    cursor: default;
+    border-color: #e0e0e0;
+    font-weight: 500;
+}
 .modal-actions { display: flex; gap: 10px; margin-top: 15px; }
-.modal-actions button { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
-#loading { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.9); display: flex; align-items: center; justify-content: center; z-index: 300; font-weight: bold; color: #3498db; }
+.modal-actions button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.btn-cancel { background: #e0e0e0; color: #555; }
+.btn-save { background: #27ae60; color: white; }
+#loading {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    font-weight: bold;
+    color: var(--tg-theme-button-color);
+}
 </style>
 </head>
 <body>
 
 <div id="loading">⏳ Caricamento...</div>
 
-<div class="container">
-    <div class="header">
-        <h1>📇 Lista Contatti</h1>
-        <div class="header-right">
-            <div class="total-badge" id="totalBadge">Totale: 0</div>
-            <div class="actions">
-                <button class="btn btn-success" onclick="apriModalNuovo()">➕ Nuovo</button>
-                <button class="btn btn-secondary" onclick="caricaContatti()">↻ Aggiorna</button>
-            </div>
-        </div>
-    </div>
+<div class="header">
+    <h2>📇 Lista Contatti</h2>
+    <div class="total-badge" id="total-badge">Totale: 0</div>
+</div>
 
-    <div class="search-box">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="searchInput" placeholder="Cerca nominativo...">
-    </div>
+<div class="toolbar">
+    <input type="text" class="search-box" id="searchInput" placeholder="🔍 Cerca nominativo...">
+    <button class="btn-new" onclick="apriModalNuovo()">➕ Nuovo</button>
+    <button class="btn-refresh" onclick="caricaDati()">↻ Aggiorna</button>
+</div>
 
-    <div class="list-container">
-        <div class="list-header">
-            <div class="col-num">#</div>
-            <div class="col-nom">Nominativo</div>
-            <div class="col-tel">Telefono</div>
-            <div class="col-act">Azioni</div>
-        </div>
-        <div id="listContainer"></div>
-    </div>
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Nominativo</th>
+                <th>Azioni</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
 </div>
 
 <!-- MODAL DETTAGLI (sola lettura) -->
-<div class="modal-overlay" id="modalDettagli">
+<div class="modal-overlay" id="modal-dettagli">
     <div class="modal">
-        <div class="modal-header">
-            <h3 id="dettagliTitle">📋 Dettagli</h3>
-            <button class="btn-close-modal" onclick="chiudiModal('modalDettagli')">✕</button>
-        </div>
+        <h3>📋 Dettagli</h3>
         <div class="form-grid">
             <div class="form-group full"><label>Nominativo</label><input type="text" id="d-nominativo" readonly></div>
-            <div class="form-group"><label>Cellulare</label><input type="tel" id="d-cellulare" readonly></div>
+            <div class="form-group"><label>Cellulare</label><input type="text" id="d-cellulare" readonly></div>
             <div class="form-group"><label>WhatsApp</label><input type="text" id="d-whatsapp" readonly></div>
-            <div class="form-group"><label>Email</label><input type="email" id="d-email" readonly></div>
+            <div class="form-group"><label>Email</label><input type="text" id="d-email" readonly></div>
             <div class="form-group"><label>User</label><input type="text" id="d-user_id" readonly></div>
             <div class="form-group"><label>Password</label><input type="text" id="d-password" readonly></div>
             <div class="form-group"><label>Genere</label><input type="text" id="d-tipo" readonly></div>
             <div class="form-group"><label>Residenza (Città)</label><input type="text" id="d-citta" readonly></div>
             <div class="form-group"><label>VPN</label><input type="text" id="d-uso_vpn" readonly></div>
             <div class="form-group"><label>Quale VPN</label><input type="text" id="d-quale_vpn" readonly></div>
-            <div class="form-group full"><label>Applicazioni</label><input type="text" id="d-apk_utilizzata" readonly></div>
+            <div class="form-group"><label>Applicazioni</label><input type="text" id="d-applicazioni" readonly></div>
             <div class="form-group"><label>Buffett</label><input type="text" id="d-buffett" readonly></div>
             <div class="form-group"><label>Modalità di Pagamento</label><input type="text" id="d-metodo_pagamento" readonly></div>
             <div class="form-group"><label>Prezzo Concordato</label><input type="text" id="d-prezzo" readonly></div>
@@ -128,129 +257,148 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
             <div class="form-group"><label>Dispositivo</label><input type="text" id="d-dispositivo" readonly></div>
             <div class="form-group"><label>Sistema Operativo</label><input type="text" id="d-sistema_operativo" readonly></div>
             <div class="form-group"><label>Operatore IT</label><input type="text" id="d-operatore_it" readonly></div>
-            <div class="form-group"><label>Data Iscrizione</label><input type="text" id="d-data_iscrizione" readonly></div>
+            <div class="form-group"><label>Data Iscrizione</label><input type="text" id="d-creato_il" readonly></div>
             <div class="form-group"><label>Scadenza / Data Fine</label><input type="text" id="d-data_fine" readonly></div>
-            <div class="form-group full"><label>Note / Dettagli</label><textarea id="d-informazioni" rows="3" readonly></textarea></div>
+            <div class="form-group full"><label>Note / Dettagli</label><textarea id="d-note" rows="3" readonly></textarea></div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="chiudiModal('modal-dettagli')">✕ Chiudi</button>
         </div>
     </div>
 </div>
 
 <!-- MODAL MODIFICA -->
-<div class="modal-overlay" id="modalModifica">
+<div class="modal-overlay" id="modal-modifica">
     <div class="modal">
-        <div class="modal-header">
-            <h3 id="modificaTitle">✏️ Modifica Nominativo</h3>
-            <button class="btn-close-modal" onclick="chiudiModal('modalModifica')">✕</button>
-        </div>
+        <h3>✏️ Modifica Nominativo</h3>
         <div class="form-grid">
             <div class="form-group full"><label>Nominativo *</label><input type="text" id="m-nominativo"></div>
             <div class="form-group"><label>Telefono / Cellulare</label><input type="tel" id="m-cellulare"></div>
-            <div class="form-group"><label>WhatsApp (automatico)</label><input type="text" id="m-whatsapp"></div>
+            <div class="form-group"><label>WhatsApp (automatico)</label><input type="text" id="m-whatsapp" readonly></div>
             <div class="form-group"><label>Email</label><input type="email" id="m-email"></div>
             <div class="form-group"><label>User</label><input type="text" id="m-user_id"></div>
             <div class="form-group"><label>Password</label><input type="text" id="m-password"></div>
-            <div class="form-group"><label>Genere</label>
-                <select id="m-tipo"><option value="">-- Seleziona --</option><option value="Maschio">Maschio</option><option value="Femmina">Femmina</option></select>
+            <div class="form-group">
+                <label>Genere</label>
+                <select id="m-tipo">
+                    <option value="">-- Seleziona --</option>
+                    <option value="Maschio">Maschio</option>
+                    <option value="Femmina">Femmina</option>
+                </select>
             </div>
             <div class="form-group"><label>Residenza (Città)</label><input type="text" id="m-citta"></div>
-            <div class="form-group"><label>VPN</label>
-                <select id="m-uso_vpn"><option value="0">No</option><option value="1">Si</option></select>
+            <div class="form-group">
+                <label>VPN</label>
+                <select id="m-uso_vpn" onchange="toggleVpnModifica()">
+                    <option value="0">No</option>
+                    <option value="1">Si</option>
+                </select>
             </div>
-            <div class="form-group"><label>Quale VPN (se VPN Si)</label><input type="text" id="m-quale_vpn"></div>
-            <div class="form-group full"><label>Applicazioni</label>
-                <div class="checkbox-group" id="m-applicazioni">
-                    <label><input type="checkbox" value="XCloud"> XCloud</label>
-                    <label><input type="checkbox" value="0Player"> 0Player</label>
-                    <label><input type="checkbox" value="TivuPlay"> TivuPlay</label>
-                    <label><input type="checkbox" value="Paradise"> Paradise</label>
-                    <label><input type="checkbox" value="StartApp"> StartApp</label>
-                    <label><input type="checkbox" value="Private Server"> Private Server</label>
-                    <label><input type="checkbox" value="Altro"> Altro</label>
-                    <label><input type="checkbox" value="Combinato"> Combinato</label>
-                </div>
-            </div>
-            <div class="form-group"><label>Buffett</label><input type="text" id="m-buffett" list="buffett-list"><datalist id="buffett-list"></datalist></div>
-            <div class="form-group"><label>Modalità di Pagamento</label><input type="text" id="m-metodo_pagamento" list="metodo-list"><datalist id="metodo-list"></datalist></div>
+            <div class="form-group" id="m-quale-vpn-row" style="display:none;"><label>Quale VPN (se VPN Si)</label><input type="text" id="m-quale_vpn"></div>
+            <div class="form-group full"><label>Applicazioni</label><input type="text" id="m-applicazioni" placeholder="XCloud, 0Player, ..."></div>
+            <div class="form-group"><label>Buffett</label><input type="text" id="m-buffett"></div>
+            <div class="form-group"><label>Modalità di Pagamento</label><input type="text" id="m-metodo_pagamento"></div>
             <div class="form-group"><label>Prezzo Concordato</label><input type="number" id="m-prezzo" step="0.01"></div>
-            <div class="form-group"><label>Cadenza</label>
-                <select id="m-cadenza"><option value="">-- Seleziona --</option><option value="Mensile">Mensile</option><option value="Bimensile">Bimensile</option><option value="Trimestrale">Trimestrale</option><option value="Semestrale">Semestrale</option><option value="Annuale">Annuale</option></select>
+            <div class="form-group">
+                <label>Cadenza</label>
+                <select id="m-cadenza">
+                    <option value="">-- Seleziona --</option>
+                    <option value="Mensile">Mensile</option>
+                    <option value="Bimensile">Bimensile</option>
+                    <option value="Trimestrale">Trimestrale</option>
+                    <option value="Semestrale">Semestrale</option>
+                    <option value="Annuale">Annuale</option>
+                </select>
             </div>
-            <div class="form-group"><label>Linea</label>
-                <select id="m-tipo_linea"><option value="">-- Seleziona --</option><option value="Mono">Mono</option><option value="Multi">Multi</option></select>
+            <div class="form-group">
+                <label>Linea</label>
+                <select id="m-tipo_linea">
+                    <option value="">-- Seleziona --</option>
+                    <option value="Mono">Mono</option>
+                    <option value="Multi">Multi</option>
+                </select>
             </div>
-            <div class="form-group"><label>Server</label><input type="text" id="m-server" list="server-list"><datalist id="server-list"></datalist></div>
-            <div class="form-group"><label>Reseller</label><input type="text" id="m-reseller" list="reseller-list"><datalist id="reseller-list"></datalist></div>
-            <div class="form-group"><label>Procuratore</label><input type="text" id="m-procuratore" list="procuratore-list"><datalist id="procuratore-list"></datalist></div>
-            <div class="form-group"><label>Dispositivo</label><input type="text" id="m-dispositivo" list="dispositivo-list"><datalist id="dispositivo-list"></datalist></div>
-            <div class="form-group"><label>Sistema Operativo</label><input type="text" id="m-sistema_operativo" list="so-list"><datalist id="so-list"></datalist></div>
-            <div class="form-group"><label>Operatore IT</label><input type="text" id="m-operatore_it" list="operatore-list"><datalist id="operatore-list"></datalist></div>
-            <div class="form-group"><label>Data Iscrizione</label><input type="date" id="m-data_iscrizione"></div>
+            <div class="form-group"><label>Server</label><input type="text" id="m-server"></div>
+            <div class="form-group"><label>Reseller</label><input type="text" id="m-reseller"></div>
+            <div class="form-group"><label>Procuratore</label><input type="text" id="m-procuratore"></div>
+            <div class="form-group"><label>Dispositivo</label><input type="text" id="m-dispositivo"></div>
+            <div class="form-group"><label>Sistema Operativo</label><input type="text" id="m-sistema_operativo"></div>
+            <div class="form-group"><label>Operatore IT</label><input type="text" id="m-operatore_it"></div>
+            <div class="form-group"><label>Data Iscrizione</label><input type="date" id="m-creato_il"></div>
             <div class="form-group"><label>Scadenza / Data Fine</label><input type="date" id="m-data_fine"></div>
-            <div class="form-group full"><label>Note / Dettagli</label><textarea id="m-informazioni" rows="3"></textarea></div>
+            <div class="form-group full"><label>Note / Dettagli</label><textarea id="m-note" rows="3"></textarea></div>
         </div>
         <div class="modal-actions">
-            <button class="btn-secondary" onclick="chiudiModal('modalModifica')">Annulla</button>
-            <button class="btn-success" onclick="salvaModifica()">💾 Salva Modifiche</button>
+            <button class="btn-cancel" onclick="chiudiModal('modal-modifica')">Annulla</button>
+            <button class="btn-save" onclick="salvaModifica()">💾 Salva Modifiche</button>
         </div>
     </div>
 </div>
 
 <!-- MODAL NUOVO -->
-<div class="modal-overlay" id="modalNuovo">
+<div class="modal-overlay" id="modal-nuovo">
     <div class="modal">
-        <div class="modal-header">
-            <h3>➕ Nuovo Nominativo</h3>
-            <button class="btn-close-modal" onclick="chiudiModal('modalNuovo')">✕</button>
-        </div>
+        <h3>➕ Nuovo Nominativo</h3>
         <div class="form-grid">
             <div class="form-group full"><label>Nominativo *</label><input type="text" id="n-nominativo"></div>
             <div class="form-group"><label>Telefono / Cellulare</label><input type="tel" id="n-cellulare"></div>
-            <div class="form-group"><label>WhatsApp (automatico)</label><input type="text" id="n-whatsapp"></div>
+            <div class="form-group"><label>WhatsApp (automatico)</label><input type="text" id="n-whatsapp" readonly></div>
             <div class="form-group"><label>Email</label><input type="email" id="n-email"></div>
             <div class="form-group"><label>User</label><input type="text" id="n-user_id"></div>
             <div class="form-group"><label>Password</label><input type="text" id="n-password"></div>
-            <div class="form-group"><label>Genere</label>
-                <select id="n-tipo"><option value="">-- Seleziona --</option><option value="Maschio">Maschio</option><option value="Femmina">Femmina</option></select>
+            <div class="form-group">
+                <label>Genere</label>
+                <select id="n-tipo">
+                    <option value="">-- Seleziona --</option>
+                    <option value="Maschio">Maschio</option>
+                    <option value="Femmina">Femmina</option>
+                </select>
             </div>
             <div class="form-group"><label>Residenza (Città)</label><input type="text" id="n-citta"></div>
-            <div class="form-group"><label>VPN</label>
-                <select id="n-uso_vpn"><option value="0">No</option><option value="1">Si</option></select>
+            <div class="form-group">
+                <label>VPN</label>
+                <select id="n-uso_vpn" onchange="toggleVpnNuovo()">
+                    <option value="0">No</option>
+                    <option value="1">Si</option>
+                </select>
             </div>
-            <div class="form-group"><label>Quale VPN (se VPN Si)</label><input type="text" id="n-quale_vpn"></div>
-            <div class="form-group full"><label>Applicazioni</label>
-                <div class="checkbox-group" id="n-applicazioni">
-                    <label><input type="checkbox" value="XCloud"> XCloud</label>
-                    <label><input type="checkbox" value="0Player"> 0Player</label>
-                    <label><input type="checkbox" value="TivuPlay"> TivuPlay</label>
-                    <label><input type="checkbox" value="Paradise"> Paradise</label>
-                    <label><input type="checkbox" value="StartApp"> StartApp</label>
-                    <label><input type="checkbox" value="Private Server"> Private Server</label>
-                    <label><input type="checkbox" value="Altro"> Altro</label>
-                    <label><input type="checkbox" value="Combinato"> Combinato</label>
-                </div>
-            </div>
-            <div class="form-group"><label>Buffett</label><input type="text" id="n-buffett" list="buffett-list-n"><datalist id="buffett-list-n"></datalist></div>
-            <div class="form-group"><label>Modalità di Pagamento</label><input type="text" id="n-metodo_pagamento" list="metodo-list-n"><datalist id="metodo-list-n"></datalist></div>
+            <div class="form-group" id="n-quale-vpn-row" style="display:none;"><label>Quale VPN (se VPN Si)</label><input type="text" id="n-quale_vpn"></div>
+            <div class="form-group full"><label>Applicazioni</label><input type="text" id="n-applicazioni" placeholder="XCloud, 0Player, ..."></div>
+            <div class="form-group"><label>Buffett</label><input type="text" id="n-buffett"></div>
+            <div class="form-group"><label>Modalità di Pagamento</label><input type="text" id="n-metodo_pagamento"></div>
             <div class="form-group"><label>Prezzo Concordato</label><input type="number" id="n-prezzo" step="0.01"></div>
-            <div class="form-group"><label>Cadenza</label>
-                <select id="n-cadenza"><option value="">-- Seleziona --</option><option value="Mensile">Mensile</option><option value="Bimensile">Bimensile</option><option value="Trimestrale">Trimestrale</option><option value="Semestrale">Semestrale</option><option value="Annuale">Annuale</option></select>
+            <div class="form-group">
+                <label>Cadenza</label>
+                <select id="n-cadenza">
+                    <option value="">-- Seleziona --</option>
+                    <option value="Mensile">Mensile</option>
+                    <option value="Bimensile">Bimensile</option>
+                    <option value="Trimestrale">Trimestrale</option>
+                    <option value="Semestrale">Semestrale</option>
+                    <option value="Annuale">Annuale</option>
+                </select>
             </div>
-            <div class="form-group"><label>Linea</label>
-                <select id="n-tipo_linea"><option value="">-- Seleziona --</option><option value="Mono">Mono</option><option value="Multi">Multi</option></select>
+            <div class="form-group">
+                <label>Linea</label>
+                <select id="n-tipo_linea">
+                    <option value="">-- Seleziona --</option>
+                    <option value="Mono">Mono</option>
+                    <option value="Multi">Multi</option>
+                </select>
             </div>
-            <div class="form-group"><label>Server</label><input type="text" id="n-server" list="server-list-n"><datalist id="server-list-n"></datalist></div>
-            <div class="form-group"><label>Reseller</label><input type="text" id="n-reseller" list="reseller-list-n"><datalist id="reseller-list-n"></datalist></div>
-            <div class="form-group"><label>Procuratore</label><input type="text" id="n-procuratore" list="procuratore-list-n"><datalist id="procuratore-list-n"></datalist></div>
-            <div class="form-group"><label>Dispositivo</label><input type="text" id="n-dispositivo" list="dispositivo-list-n"><datalist id="dispositivo-list-n"></datalist></div>
-            <div class="form-group"><label>Sistema Operativo</label><input type="text" id="n-sistema_operativo" list="so-list-n"><datalist id="so-list-n"></datalist></div>
-            <div class="form-group"><label>Operatore IT</label><input type="text" id="n-operatore_it" list="operatore-list-n"><datalist id="operatore-list-n"></datalist></div>
-            <div class="form-group"><label>Data Iscrizione</label><input type="date" id="n-data_iscrizione"></div>
+            <div class="form-group"><label>Server</label><input type="text" id="n-server"></div>
+            <div class="form-group"><label>Reseller</label><input type="text" id="n-reseller"></div>
+            <div class="form-group"><label>Procuratore</label><input type="text" id="n-procuratore"></div>
+            <div class="form-group"><label>Dispositivo</label><input type="text" id="n-dispositivo"></div>
+            <div class="form-group"><label>Sistema Operativo</label><input type="text" id="n-sistema_operativo"></div>
+            <div class="form-group"><label>Operatore IT</label><input type="text" id="n-operatore_it"></div>
+            <div class="form-group"><label>Data Iscrizione</label><input type="date" id="n-creato_il"></div>
             <div class="form-group"><label>Scadenza / Data Fine</label><input type="date" id="n-data_fine"></div>
-            <div class="form-group full"><label>Note / Dettagli</label><textarea id="n-informazioni" rows="3"></textarea></div>
+            <div class="form-group full"><label>Note / Dettagli</label><textarea id="n-note" rows="3"></textarea></div>
         </div>
         <div class="modal-actions">
-            <button class="btn-secondary" onclick="chiudiModal('modalNuovo')">Annulla</button>
-            <button class="btn-success" onclick="salvaNuovo()">💾 Salva</button>
+            <button class="btn-cancel" onclick="chiudiModal('modal-nuovo')">Annulla</button>
+            <button class="btn-save" onclick="salvaNuovo()">💾 Salva</button>
         </div>
     </div>
 </div>
@@ -259,272 +407,285 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 const tg = window.Telegram.WebApp;
 tg.expand();
 
-let contatti = [];
-let currentId = null;
+document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
+document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#000000');
+document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
+document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.themeParams.secondary_bg_color || '#f4f4f5');
 
-function formatDataIT(dataStr) {
-    if (!dataStr) return '';
-    const d = new Date(dataStr);
-    if (isNaN(d.getTime())) return dataStr;
-    const gg = String(d.getDate()).padStart(2, '0');
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const aaaa = d.getFullYear();
-    return `${gg}/${mm}/${aaaa}`;
-}
+let nominativi = [];
+let editingId = null;
 
-async function caricaContatti() {
+async function caricaDati() {
     try {
         const res = await fetch('/api/nominativi?nocache=' + Date.now());
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        contatti = await res.json();
-        renderLista(contatti);
-        document.getElementById('totalBadge').textContent = 'Totale: ' + contatti.length;
+        if (!res.ok) throw new Error('Errore caricamento');
+        nominativi = await res.json();
+        if (!Array.isArray(nominativi)) nominativi = [];
+        renderTabella(nominativi);
         document.getElementById('loading').style.display = 'none';
     } catch (e) {
-        document.getElementById('listContainer').innerHTML = `<div class="empty-state">Errore: ${e.message}</div>`;
+        document.getElementById('tableBody').innerHTML = `<tr><td colspan="3" class="empty-state">❌ Errore: ${e.message}</td></tr>`;
         document.getElementById('loading').style.display = 'none';
     }
 }
 
-function renderLista(items) {
-    const container = document.getElementById('listContainer');
-    container.innerHTML = '';
+function renderTabella(items) {
+    const tbody = document.getElementById('tableBody');
+    document.getElementById('total-badge').textContent = 'Totale: ' + items.length;
+    tbody.innerHTML = '';
+
     if (items.length === 0) {
-        container.innerHTML = '<div class="empty-state">Nessun contatto trovato.</div>';
+        tbody.innerHTML = '<tr><td colspan="3" class="empty-state">Nessun nominativo trovato.</td></tr>';
         return;
     }
-    items.forEach((item, index) => {
-        const div = document.createElement('div');
-        div.className = 'list-item';
-        const telefono = item.cellulare || item.telefono || '-';
-        const nomeEscaped = (item.nominativo || 'Sconosciuto').replace(/'/g, "\\'");
-        div.innerHTML = `
-            <div class="col-num">${index + 1}</div>
-            <div class="col-nom"><div class="name">${item.nominativo || 'Sconosciuto'}</div></div>
-            <div class="col-tel">${telefono}</div>
-            <div class="col-act">
-                <button class="btn-icon btn-note" onclick="event.stopPropagation(); apriDettagli(${item.id})" title="Dettagli">📋</button>
-                <button class="btn-icon btn-edit" onclick="event.stopPropagation(); apriModifica(${item.id})" title="Modifica">✏️</button>
-                <button class="btn-icon btn-delete" onclick="event.stopPropagation(); eliminaNominativo(${item.id}, '${nomeEscaped}')" title="Cancella">🗑️</button>
-            </div>
+
+    items.forEach((n, index) => {
+        const tr = document.createElement('tr');
+        const nomeEscaped = (n.nominativo || 'N/D').replace(/'/g, "\\'");
+        tr.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${n.nominativo || 'N/D'}</td>
+            <td>
+                <button class="btn-action btn-view" onclick="apriDettagli(${n.id})">📋</button>
+                <button class="btn-action btn-edit" onclick="apriModifica(${n.id})">✏️</button>
+                <button class="btn-action btn-delete" onclick="eliminaNominativo(${n.id}, '${nomeEscaped}')">🗑️</button>
+            </td>
         `;
-        container.appendChild(div);
+        tbody.appendChild(tr);
     });
-}
-
-function popolaDettagli(item) {
-    document.getElementById('d-nominativo').value = item.nominativo || '';
-    document.getElementById('d-cellulare').value = item.cellulare || item.telefono || '';
-    document.getElementById('d-whatsapp').value = item.whatsapp || '';
-    document.getElementById('d-email').value = item.email || '';
-    document.getElementById('d-user_id').value = item.user_id || '';
-    document.getElementById('d-password').value = item.password || '';
-    document.getElementById('d-tipo').value = item.tipo || '';
-    document.getElementById('d-citta').value = item.citta || '';
-    document.getElementById('d-uso_vpn').value = item.uso_vpn == 1 ? 'Si' : (item.uso_vpn == 0 ? 'No' : '');
-    document.getElementById('d-quale_vpn').value = item.quale_vpn || '';
-    document.getElementById('d-apk_utilizzata').value = item.apk_utilizzata || '';
-    document.getElementById('d-buffett').value = item.buffett || '';
-    document.getElementById('d-metodo_pagamento').value = item.metodo_pagamento || '';
-    document.getElementById('d-prezzo').value = item.prezzo || '';
-    document.getElementById('d-cadenza').value = item.cadenza || '';
-    document.getElementById('d-tipo_linea').value = item.tipo_linea || '';
-    document.getElementById('d-server').value = item.server || '';
-    document.getElementById('d-reseller').value = item.reseller || '';
-    document.getElementById('d-procuratore').value = item.procuratore || '';
-    document.getElementById('d-dispositivo').value = item.dispositivo || '';
-    document.getElementById('d-sistema_operativo').value = item.sistema_operativo || '';
-    document.getElementById('d-operatore_it').value = item.operatore_it || '';
-    document.getElementById('d-data_iscrizione').value = formatDataIT(item.data_iscrizione || item.data);
-    document.getElementById('d-data_fine').value = formatDataIT(item.data_fine || item.scadenza);
-    document.getElementById('d-informazioni').value = item.informazioni || item.note || '';
-}
-
-function popolaModifica(item) {
-    document.getElementById('m-nominativo').value = item.nominativo || '';
-    document.getElementById('m-cellulare').value = item.cellulare || item.telefono || '';
-    document.getElementById('m-whatsapp').value = item.whatsapp || '';
-    document.getElementById('m-email').value = item.email || '';
-    document.getElementById('m-user_id').value = item.user_id || '';
-    document.getElementById('m-password').value = item.password || '';
-    document.getElementById('m-tipo').value = item.tipo || '';
-    document.getElementById('m-citta').value = item.citta || '';
-    document.getElementById('m-uso_vpn').value = String(item.uso_vpn ?? 0);
-    document.getElementById('m-quale_vpn').value = item.quale_vpn || '';
-    const apps = (item.apk_utilizzata || '').split(',').map(s => s.trim());
-    document.querySelectorAll('#m-applicazioni input[type="checkbox"]').forEach(cb => {
-        cb.checked = apps.includes(cb.value);
-    });
-    document.getElementById('m-buffett').value = item.buffett || '';
-    document.getElementById('m-metodo_pagamento').value = item.metodo_pagamento || '';
-    document.getElementById('m-prezzo').value = item.prezzo || '';
-    document.getElementById('m-cadenza').value = item.cadenza || '';
-    document.getElementById('m-tipo_linea').value = item.tipo_linea || '';
-    document.getElementById('m-server').value = item.server || '';
-    document.getElementById('m-reseller').value = item.reseller || '';
-    document.getElementById('m-procuratore').value = item.procuratore || '';
-    document.getElementById('m-dispositivo').value = item.dispositivo || '';
-    document.getElementById('m-sistema_operativo').value = item.sistema_operativo || '';
-    document.getElementById('m-operatore_it').value = item.operatore_it || '';
-    document.getElementById('m-data_iscrizione').value = item.data_iscrizione || item.data || '';
-    document.getElementById('m-data_fine').value = item.data_fine || item.scadenza || '';
-    document.getElementById('m-informazioni').value = item.informazioni || item.note || '';
-}
-
-function raccogliDati(prefix) {
-    const apps = [];
-    document.querySelectorAll(`#${prefix}-applicazioni input[type="checkbox"]:checked`).forEach(cb => apps.push(cb.value));
-    return {
-        nominativo: document.getElementById(`${prefix}-nominativo`).value.trim(),
-        cellulare: document.getElementById(`${prefix}-cellulare`).value.trim(),
-        telefono: document.getElementById(`${prefix}-cellulare`).value.trim(),
-        whatsapp: document.getElementById(`${prefix}-whatsapp`).value.trim(),
-        email: document.getElementById(`${prefix}-email`).value.trim(),
-        user_id: document.getElementById(`${prefix}-user_id`).value.trim(),
-        password: document.getElementById(`${prefix}-password`).value.trim(),
-        tipo: document.getElementById(`${prefix}-tipo`).value,
-        citta: document.getElementById(`${prefix}-citta`).value.trim(),
-        uso_vpn: parseInt(document.getElementById(`${prefix}-uso_vpn`).value) || 0,
-        quale_vpn: document.getElementById(`${prefix}-quale_vpn`).value.trim(),
-        apk_utilizzata: apps.join(', '),
-        buffett: document.getElementById(`${prefix}-buffett`).value.trim(),
-        metodo_pagamento: document.getElementById(`${prefix}-metodo_pagamento`).value.trim(),
-        prezzo: parseFloat(document.getElementById(`${prefix}-prezzo`).value) || 0,
-        cadenza: document.getElementById(`${prefix}-cadenza`).value,
-        tipo_linea: document.getElementById(`${prefix}-tipo_linea`).value,
-        server: document.getElementById(`${prefix}-server`).value.trim(),
-        reseller: document.getElementById(`${prefix}-reseller`).value.trim(),
-        procuratore: document.getElementById(`${prefix}-procuratore`).value.trim(),
-        dispositivo: document.getElementById(`${prefix}-dispositivo`).value.trim(),
-        sistema_operativo: document.getElementById(`${prefix}-sistema_operativo`).value.trim(),
-        operatore_it: document.getElementById(`${prefix}-operatore_it`).value.trim(),
-        data_iscrizione: document.getElementById(`${prefix}-data_iscrizione`).value,
-        data_fine: document.getElementById(`${prefix}-data_fine`).value,
-        informazioni: document.getElementById(`${prefix}-informazioni`).value.trim()
-    };
 }
 
 function apriDettagli(id) {
-    const item = contatti.find(c => c.id === id);
-    if (!item) return;
-    document.getElementById('dettagliTitle').textContent = `📋 ${item.nominativo || 'N/D'}`;
-    popolaDettagli(item);
-    document.getElementById('modalDettagli').classList.add('active');
+    const n = nominativi.find(x => x.id === id);
+    if (!n) return;
+
+    document.getElementById('d-nominativo').value = n.nominativo || '';
+    document.getElementById('d-cellulare').value = n.cellulare || n.telefono || '';
+    document.getElementById('d-whatsapp').value = n.whatsapp || '';
+    document.getElementById('d-email').value = n.email || '';
+    document.getElementById('d-user_id').value = n.user_id || '';
+    document.getElementById('d-password').value = n.password || '';
+    document.getElementById('d-tipo').value = n.tipo || '';
+    document.getElementById('d-citta').value = n.citta || '';
+    document.getElementById('d-uso_vpn').value = n.uso_vpn === 1 ? 'Si' : 'No';
+    document.getElementById('d-quale_vpn').value = n.quale_vpn || '';
+    document.getElementById('d-applicazioni').value = n.apk_utilizzata || '';
+    document.getElementById('d-buffett').value = n.buffett || '';
+    document.getElementById('d-metodo_pagamento').value = n.metodo_pagamento || '';
+    document.getElementById('d-prezzo').value = (n.prezzo || 0) + ' €';
+    document.getElementById('d-cadenza').value = n.cadenza || '';
+    document.getElementById('d-tipo_linea').value = n.tipo_linea || '';
+    document.getElementById('d-server').value = n.server || '';
+    document.getElementById('d-reseller').value = n.reseller || '';
+    document.getElementById('d-procuratore').value = n.procuratore || '';
+    document.getElementById('d-dispositivo').value = n.dispositivo || '';
+    document.getElementById('d-sistema_operativo').value = n.sistema_operativo || '';
+    document.getElementById('d-operatore_it').value = n.operatore_it || '';
+    document.getElementById('d-creato_il').value = n.creato_il ? new Date(n.creato_il).toLocaleString('it-IT') : '';
+    document.getElementById('d-data_fine').value = n.data_fine || '';
+    document.getElementById('d-note').value = n.note || n.informazioni || '';
+
+    document.getElementById('modal-dettagli').classList.add('active');
 }
 
-async function apriModifica(id) {
-    currentId = id;
-    const item = contatti.find(c => c.id === id);
-    if (!item) return;
-    document.getElementById('modificaTitle').textContent = `✏️ ${item.nominativo || 'N/D'}`;
-    popolaModifica(item);
-    await caricaDatalist();
-    document.getElementById('modalModifica').classList.add('active');
+function apriModifica(id) {
+    editingId = id;
+    const n = nominativi.find(x => x.id === id);
+    if (!n) return;
+
+    document.getElementById('m-nominativo').value = n.nominativo || '';
+    document.getElementById('m-cellulare').value = n.cellulare || n.telefono || '';
+    document.getElementById('m-whatsapp').value = n.whatsapp || '';
+    document.getElementById('m-email').value = n.email || '';
+    document.getElementById('m-user_id').value = n.user_id || '';
+    document.getElementById('m-password').value = n.password || '';
+    document.getElementById('m-tipo').value = n.tipo || '';
+    document.getElementById('m-citta').value = n.citta || '';
+    document.getElementById('m-uso_vpn').value = n.uso_vpn || '0';
+    document.getElementById('m-quale_vpn').value = n.quale_vpn || '';
+    document.getElementById('m-applicazioni').value = n.apk_utilizzata || '';
+    document.getElementById('m-buffett').value = n.buffett || '';
+    document.getElementById('m-metodo_pagamento').value = n.metodo_pagamento || '';
+    document.getElementById('m-prezzo').value = n.prezzo || 0;
+    document.getElementById('m-cadenza').value = n.cadenza || '';
+    document.getElementById('m-tipo_linea').value = n.tipo_linea || '';
+    document.getElementById('m-server').value = n.server || '';
+    document.getElementById('m-reseller').value = n.reseller || '';
+    document.getElementById('m-procuratore').value = n.procuratore || '';
+    document.getElementById('m-dispositivo').value = n.dispositivo || '';
+    document.getElementById('m-sistema_operativo').value = n.sistema_operativo || '';
+    document.getElementById('m-operatore_it').value = n.operatore_it || '';
+    document.getElementById('m-creato_il').value = n.creato_il ? n.creato_il.split('T')[0] : '';
+    document.getElementById('m-data_fine').value = n.data_fine || '';
+    document.getElementById('m-note').value = n.note || n.informazioni || '';
+
+    toggleVpnModifica();
+    document.getElementById('modal-modifica').classList.add('active');
 }
 
 function apriModalNuovo() {
-    ['n-nominativo','n-cellulare','n-whatsapp','n-email','n-user_id','n-password','n-citta','n-quale_vpn','n-buffett','n-metodo_pagamento','n-prezzo','n-server','n-reseller','n-procuratore','n-dispositivo','n-sistema_operativo','n-operatore_it','n-data_iscrizione','n-data_fine','n-informazioni'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
+    document.querySelectorAll('#modal-nuovo input, #modal-nuovo textarea').forEach(el => {
+        if (el.type === 'number') el.value = '0';
+        else if (el.type === 'date') el.value = '';
+        else el.value = '';
     });
-    document.getElementById('n-tipo').selectedIndex = 0;
-    document.getElementById('n-uso_vpn').value = '0';
-    document.getElementById('n-cadenza').selectedIndex = 0;
-    document.getElementById('n-tipo_linea').selectedIndex = 0;
-    document.querySelectorAll('#n-applicazioni input[type="checkbox"]').forEach(cb => cb.checked = false);
-    document.getElementById('modalNuovo').classList.add('active');
-    caricaDatalist();
-}
-
-async function caricaDatalist() {
-    try {
-        const [srv, res, proc, disp, so, op, met, buf] = await Promise.all([
-            fetch('/api/server').then(r => r.ok ? r.json() : []),
-            fetch('/api/reseller').then(r => r.ok ? r.json() : []),
-            fetch('/api/procuratori').then(r => r.ok ? r.json() : []),
-            fetch('/api/dispositivi').then(r => r.ok ? r.json() : []),
-            fetch('/api/sistemi_operativi').then(r => r.ok ? r.json() : []),
-            fetch('/api/operatori_it').then(r => r.ok ? r.json() : []),
-            fetch('/api/metodi_pagamento').then(r => r.ok ? r.json() : []),
-            fetch('/api/buffett').then(r => r.ok ? r.json() : [])
-        ]);
-        const fill = (id, arr) => {
-            const el = document.getElementById(id);
-            if (el) el.innerHTML = arr.map(x => `<option value="${x.nominativo || x.nome || ''}">`).join('');
-        };
-        fill('server-list', srv); fill('server-list-n', srv);
-        fill('reseller-list', res); fill('reseller-list-n', res);
-        fill('procuratore-list', proc); fill('procuratore-list-n', proc);
-        fill('dispositivo-list', disp); fill('dispositivo-list-n', disp);
-        fill('so-list', so); fill('so-list-n', so);
-        fill('operatore-list', op); fill('operatore-list-n', op);
-        fill('metodo-list', met); fill('metodo-list-n', met);
-        fill('buffett-list', buf); fill('buffett-list-n', buf);
-    } catch (e) {}
-}
-
-async function salvaModifica() {
-    const dati = raccogliDati('m');
-    if (!dati.nominativo) { tg.showPopup({ title: '⚠️', message: 'Nominativo obbligatorio.' }); return; }
-    try {
-        const res = await fetch(`/api/nominativi/${currentId}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dati)
-        });
-        if (!res.ok) throw new Error('Errore salvataggio');
-        chiudiModal('modalModifica');
-        await caricaContatti();
-        tg.showPopup({ title: '✅', message: 'Modifiche salvate.' });
-    } catch (e) { tg.showPopup({ title: '❌', message: e.message }); }
-}
-
-async function salvaNuovo() {
-    const dati = raccogliDati('n');
-    if (!dati.nominativo) { tg.showPopup({ title: '⚠️', message: 'Nominativo obbligatorio.' }); return; }
-    try {
-        const res = await fetch('/api/nominativi', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dati)
-        });
-        if (!res.ok) throw new Error('Errore');
-        chiudiModal('modalNuovo');
-        await caricaContatti();
-        tg.showPopup({ title: '✅', message: 'Nominativo creato.' });
-    } catch (e) { tg.showPopup({ title: '❌', message: e.message }); }
-}
-
-function eliminaNominativo(id, nome) {
-    tg.showConfirm(`Eliminare definitivamente:\n${nome}?`, async (ok) => {
-        if (!ok) return;
-        try {
-            const res = await fetch(`/api/nominativi/${id}`, { method: 'DELETE' });
-            if (!res.ok) throw new Error('Errore');
-            await caricaContatti();
-            tg.showPopup({ title: '✅', message: `${nome} rimosso.` });
-        } catch (e) { tg.showPopup({ title: '❌', message: e.message }); }
-    });
+    document.querySelectorAll('#modal-nuovo select').forEach(el => el.selectedIndex = 0);
+    document.getElementById('n-quale-vpn-row').style.display = 'none';
+    document.getElementById('modal-nuovo').classList.add('active');
 }
 
 function chiudiModal(id) {
     document.getElementById(id).classList.remove('active');
-    currentId = null;
+    editingId = null;
+}
+
+function toggleVpnModifica() {
+    const vpn = document.getElementById('m-uso_vpn').value;
+    document.getElementById('m-quale-vpn-row').style.display = vpn === '1' ? 'block' : 'none';
+}
+
+function toggleVpnNuovo() {
+    const vpn = document.getElementById('n-uso_vpn').value;
+    document.getElementById('n-quale-vpn-row').style.display = vpn === '1' ? 'block' : 'none';
+}
+
+async function salvaModifica() {
+    const nominativo = document.getElementById('m-nominativo').value.trim();
+    if (!nominativo) {
+        tg.showPopup({ title: '⚠️', message: 'Nominativo obbligatorio.' });
+        return;
+    }
+
+    const dati = {
+        nominativo: nominativo,
+        cellulare: document.getElementById('m-cellulare').value.trim(),
+        telefono: document.getElementById('m-cellulare').value.trim(),
+        whatsapp: document.getElementById('m-whatsapp').value.trim(),
+        email: document.getElementById('m-email').value.trim(),
+        user_id: document.getElementById('m-user_id').value.trim(),
+        password: document.getElementById('m-password').value.trim(),
+        tipo: document.getElementById('m-tipo').value,
+        citta: document.getElementById('m-citta').value.trim(),
+        uso_vpn: parseInt(document.getElementById('m-uso_vpn').value) || 0,
+        quale_vpn: document.getElementById('m-quale_vpn').value.trim(),
+        apk_utilizzata: document.getElementById('m-applicazioni').value.trim(),
+        buffett: document.getElementById('m-buffett').value.trim(),
+        metodo_pagamento: document.getElementById('m-metodo_pagamento').value.trim(),
+        prezzo: parseFloat(document.getElementById('m-prezzo').value) || 0,
+        cadenza: document.getElementById('m-cadenza').value,
+        tipo_linea: document.getElementById('m-tipo_linea').value,
+        server: document.getElementById('m-server').value.trim(),
+        reseller: document.getElementById('m-reseller').value.trim(),
+        procuratore: document.getElementById('m-procuratore').value.trim(),
+        dispositivo: document.getElementById('m-dispositivo').value.trim(),
+        sistema_operativo: document.getElementById('m-sistema_operativo').value.trim(),
+        operatore_it: document.getElementById('m-operatore_it').value.trim(),
+        creato_il: document.getElementById('m-creato_il').value,
+        data_fine: document.getElementById('m-data_fine').value,
+        note: document.getElementById('m-note').value.trim(),
+        informazioni: document.getElementById('m-note').value.trim()
+    };
+
+    try {
+        const res = await fetch(`/api/nominativi/${editingId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ dati })
+        });
+
+        if (!res.ok) throw new Error('Errore salvataggio');
+
+        chiudiModal('modal-modifica');
+        await caricaDati();
+        tg.showPopup({ title: '✅', message: 'Nominativo aggiornato.' });
+    } catch (e) {
+        tg.showPopup({ title: '❌', message: e.message });
+    }
+}
+
+async function salvaNuovo() {
+    const nominativo = document.getElementById('n-nominativo').value.trim();
+    if (!nominativo) {
+        tg.showPopup({ title: '⚠️', message: 'Nominativo obbligatorio.' });
+        return;
+    }
+
+    const dati = {
+        nominativo: nominativo,
+        cellulare: document.getElementById('n-cellulare').value.trim(),
+        telefono: document.getElementById('n-cellulare').value.trim(),
+        whatsapp: document.getElementById('n-whatsapp').value.trim(),
+        email: document.getElementById('n-email').value.trim(),
+        user_id: document.getElementById('n-user_id').value.trim(),
+        password: document.getElementById('n-password').value.trim(),
+        tipo: document.getElementById('n-tipo').value,
+        citta: document.getElementById('n-citta').value.trim(),
+        uso_vpn: parseInt(document.getElementById('n-uso_vpn').value) || 0,
+        quale_vpn: document.getElementById('n-quale_vpn').value.trim(),
+        apk_utilizzata: document.getElementById('n-applicazioni').value.trim(),
+        buffett: document.getElementById('n-buffett').value.trim(),
+        metodo_pagamento: document.getElementById('n-metodo_pagamento').value.trim(),
+        prezzo: parseFloat(document.getElementById('n-prezzo').value) || 0,
+        cadenza: document.getElementById('n-cadenza').value,
+        tipo_linea: document.getElementById('n-tipo_linea').value,
+        server: document.getElementById('n-server').value.trim(),
+        reseller: document.getElementById('n-reseller').value.trim(),
+        procuratore: document.getElementById('n-procuratore').value.trim(),
+        dispositivo: document.getElementById('n-dispositivo').value.trim(),
+        sistema_operativo: document.getElementById('n-sistema_operativo').value.trim(),
+        operatore_it: document.getElementById('n-operatore_it').value.trim(),
+        creato_il: document.getElementById('n-creato_il').value,
+        data_fine: document.getElementById('n-data_fine').value,
+        note: document.getElementById('n-note').value.trim(),
+        informazioni: document.getElementById('n-note').value.trim()
+    };
+
+    try {
+        const res = await fetch('/api/nominativi', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ dati })
+        });
+
+        if (!res.ok) throw new Error('Errore salvataggio');
+
+        chiudiModal('modal-nuovo');
+        await caricaDati();
+        tg.showPopup({ title: '✅', message: 'Nominativo creato.' });
+    } catch (e) {
+        tg.showPopup({ title: '❌', message: e.message });
+    }
+}
+
+async function eliminaNominativo(id, nome) {
+    tg.showConfirm(`Eliminare il nominativo:\n${nome}?`, async (ok) => {
+        if (!ok) return;
+        try {
+            const res = await fetch(`/api/nominativi/${id}`, { method: 'DELETE' });
+            if (!res.ok) throw new Error('Errore eliminazione');
+            await caricaDati();
+            tg.showPopup({ title: '✅', message: `Nominativo "${nome}" eliminato.` });
+        } catch (e) {
+            tg.showPopup({ title: '❌', message: e.message });
+        }
+    });
 }
 
 document.getElementById('searchInput').addEventListener('input', (e) => {
     const term = e.target.value.toLowerCase();
-    renderLista(contatti.filter(c => 
-        (c.nominativo && c.nominativo.toLowerCase().includes(term)) ||
-        (c.cellulare && c.cellulare.toLowerCase().includes(term))
-    ));
+    const filtered = nominativi.filter(n => (n.nominativo || '').toLowerCase().includes(term));
+    renderTabella(filtered);
 });
 
-document.querySelectorAll('.modal-overlay').forEach(o => {
-    o.addEventListener('click', (e) => { if (e.target === o) o.classList.remove('active'); });
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+            overlay.classList.remove('active');
+        }
+    });
 });
 
-caricaContatti();
+caricaDati();
 </script>
 </body>
 </html>
