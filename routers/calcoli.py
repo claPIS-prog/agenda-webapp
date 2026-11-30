@@ -37,8 +37,8 @@ def _normalizza_riga_calcolo(row: dict) -> dict:
         item["data"] = item.get("data_operazione")
     if "importo_acconto" not in item and "importo" in item:
         item["importo_acconto"] = _to_float(item.get("importo"), 0.0)
-    if "importo_saldo" not in item:
-        item["importo_saldo"] = 0.0
+    if "importo_saldo" not in item or item.get("importo_saldo") is None:
+        item["importo_saldo"] = _to_float(item.get("importo_resta"), 0.0)
     if "tipo" not in item or not item.get("tipo"):
         item["tipo"] = "nuovo"
     return item
