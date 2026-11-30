@@ -114,7 +114,7 @@ textarea { min-height: 68px; resize: vertical; }
         <div class="card-title">Nuovo Acquisto Credito</div>
         <div class="form-group">
             <label for="acquisto-numeratore">Numeratore Transazione:</label>
-            <input type="text" id="acquisto-numeratore" value="(generato al salvataggio)" readonly>
+            <input type="text" id="acquisto-numeratore" value="#1" readonly>
         </div>
         <div class="form-group">
             <label for="acquisto-fornitore">Fornitore:</label>
@@ -261,6 +261,17 @@ function impostaDateDefault() {
     }
     if (!document.getElementById('acquisto-data').value) {
         document.getElementById('acquisto-data').value = oggi;
+    }
+}
+
+function aggiornaNumeratoreTransazione(items) {
+    const maxId = (Array.isArray(items) ? items : []).reduce((max, item) => {
+        const num = Number(item && item.id);
+        return Number.isFinite(num) && num > max ? num : max;
+    }, 0);
+    const inputNum = document.getElementById('acquisto-numeratore');
+    if (inputNum) {
+        inputNum.value = `#${maxId + 1}`;
     }
 }
 
@@ -417,6 +428,7 @@ async function caricaMovimentiCrediti() {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const rows = await res.json();
         movimentiCrediti = Array.isArray(rows) ? rows : [];
+        aggiornaNumeratoreTransazione(movimentiCrediti);
         document.getElementById('total-badge').textContent = 'Totale: ' + movimentiCrediti.length;
         renderMovimentiCrediti(movimentiCrediti);
     } catch (e) {
@@ -689,3 +701,4 @@ function nascondiMessaggi() {
 </script>
 </body>
 </html>
+```[cite: 2]
