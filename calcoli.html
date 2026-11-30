@@ -142,6 +142,25 @@ function popolaNominativi(righe) {
     });
 }
 
+function contaPerTipo(righe) {
+    let countNuovi = 0;
+    let countRinnovi = 0;
+    let countOmaggi = 0;
+
+    (Array.isArray(righe) ? righe : []).forEach(r => {
+        const t = String(r.tipo || r.categoria || '').trim().toLowerCase();
+        if (t === 'nuovo' || t === 'nuovi') {
+            countNuovi += 1;
+        } else if (t === 'omaggio' || t === 'omaggi') {
+            countOmaggi += 1;
+        } else {
+            countRinnovi += 1;
+        }
+    });
+
+    return { countNuovi, countRinnovi, countOmaggi };
+}
+
 function renderCalcoli(payload) {
     const righe = Array.isArray(payload)
         ? payload
@@ -149,9 +168,16 @@ function renderCalcoli(payload) {
 
     popolaNominativi(righe);
 
-    const nuovi = (payload && payload.nuovi !== undefined) ? payload.nuovi : righe.length;
-    const rinnovi = (payload && payload.rinnovi !== undefined) ? payload.rinnovi : 0;
-    const omaggi = (payload && payload.omaggi !== undefined) ? payload.omaggi : 0;
+    const calcolati = contaPerTipo(righe);
+    const haConteggiEspliciti = Boolean(
+        payload && !Array.isArray(payload) && (
+            payload.nuovi !== undefined || payload.rinnovi !== undefined || payload.omaggi !== undefined
+        )
+    );
+
+    const nuovi = haConteggiEspliciti ? (payload.nuovi ?? 0) : calcolati.countNuovi;
+    const rinnovi = haConteggiEspliciti ? (payload.rinnovi ?? 0) : calcolati.countRinnovi;
+    const omaggi = haConteggiEspliciti ? (payload.omaggi ?? 0) : calcolati.countOmaggi;
 
     document.getElementById('kpi-nuovi').textContent = nuovi;
     document.getElementById('kpi-rinnovi').textContent = rinnovi;
