@@ -830,8 +830,8 @@ async def api_rinnovi_crea(request: Request):
         or data.get("data_cred_dato")
         or ""
     ).strip()
-    importo = _num(["importo", "Importo"], 0.0)
     importo_acconto = _num(["ImportoAcconto", "importo_acconto", "importoacconto"], 0.0)
+    importo = _num(["importo", "Importo"], importo_acconto)
     importo_resta = _num(
         ["ImportoResta", "importo_resta", "importo_saldo", "importoresta"],
         importo - importo_acconto,
@@ -916,6 +916,7 @@ async def api_rinnovi_crea(request: Request):
             "CreditoResta": credito_resta,
             "data_credito_rinnovo_rich": data_credito_rinnovo_rich,
             "data_credito_rinnovo_dato": data_credito_rinnovo_dato,
+            "importo": importo,
             "ImportoAcconto": importo_acconto,
             "ImportoResta": importo_resta,
             "metodo_pagamento": metodo,

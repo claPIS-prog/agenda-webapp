@@ -42,11 +42,13 @@ small { color: #666; font-size: 11px; display: block; margin-top: 2px; }
     <div><label>Scadenza:</label><input type="date" id="r_scad"></div>
 </div>
 <div class="row">
-    <div><label>Acconto (€):</label><input type="number" step="0.01" id="r_acc" value="0"></div>
-    <div><label>Saldo (€):</label><input type="number" step="0.01" id="r_sal" value="0"></div>
+    <div><label>Importo (€):</label><input type="number" step="0.01" id="r_imp" value="0" oninput="syncImportoDaTotale()"></div>
+    <div><label>Acconto (€):</label><input type="number" step="0.01" id="r_acc" value="0" oninput="syncRestaDaImpAcc()"></div>
 </div>
-<label for="r_pag">Modalità Pagamento:</label>
-<select id="r_pag"><option value="">-- Seleziona Modalità --</option></select>
+<div class="row">
+    <div><label>Saldo / Resta (€):</label><input type="number" step="0.01" id="r_sal" value="0" oninput="syncImpDaAccSal()"></div>
+    <div><label>Modalità Pagamento:</label><select id="r_pag"><option value="">-- Seleziona Modalità --</option></select></div>
+</div>
 
 <div class="sec-title">🎫 Crediti</div>
 <label for="r_cred">Numeraz. Trans. Crediti:</label>
@@ -93,6 +95,24 @@ function estraiLista(raw){
         }
     }
     return [];
+}
+
+function syncImportoDaTotale(){
+    const imp = parseFloat(document.getElementById('r_imp').value) || 0;
+    const acc = parseFloat(document.getElementById('r_acc').value) || 0;
+    document.getElementById('r_sal').value = Number((imp - acc).toFixed(2));
+}
+
+function syncRestaDaImpAcc(){
+    const imp = parseFloat(document.getElementById('r_imp').value) || 0;
+    const acc = parseFloat(document.getElementById('r_acc').value) || 0;
+    document.getElementById('r_sal').value = Number((imp - acc).toFixed(2));
+}
+
+function syncImpDaAccSal(){
+    const acc = parseFloat(document.getElementById('r_acc').value) || 0;
+    const sal = parseFloat(document.getElementById('r_sal').value) || 0;
+    document.getElementById('r_imp').value = Number((acc + sal).toFixed(2));
 }
 
 async function caricaMetodiPagamento(){
@@ -188,8 +208,14 @@ async function salva(){
     const credId = selCred.value ? parseInt(selCred.value) : null;
     const numerazTransCrediti = credId ? `#${credId}` : "";
 
+    const rawImp = document.getElementById('r_imp').value;
     const acc = parseFloat(document.getElementById('r_acc').value) || 0;
     const sal = parseFloat(document.getElementById('r_sal').value) || 0;
+    const imp = (rawImp !== '' && rawImp !== null && !Number.isNaN(parseFloat(rawImp)))
+        ? parseFloat(rawImp)
+        : (acc + sal);
+    const resta = Number((imp - acc).toFixed(2));
+
     const credRich = parseInt(document.getElementById('r_cred_rich').value) || 0;
     const credDato = parseInt(document.getElementById('r_cred_dato').value) || 0;
     const credSaldo = credRich - credDato;
@@ -203,10 +229,10 @@ async function salva(){
         data_operazione: document.getElementById('r_data').value,
         mesi: parseInt(document.getElementById('r_mesi').value) || 12,
         scadenza: document.getElementById('r_scad').value,
-        importo: acc + sal,
+        importo: imp,
         importo_acconto: acc,
-        importo_saldo: sal,
-        importo_resta: sal,
+        importo_saldo: resta,
+        importo_resta: resta,
         metodo_pagamento: metodoPagamento,
         pagamento: metodoPagamento,
         modalita_pagamento: metodoPagamento,
