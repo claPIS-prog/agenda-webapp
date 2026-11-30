@@ -5,12 +5,6 @@ from db import db_conn, estrai_dati, get_current_user
 router = APIRouter()
 
 
-class _ListaCalcoliRisposta(list):
-    def __init__(self, rows, meta=None):
-        super().__init__(rows)
-        self.meta = meta or {}
-
-
 def _to_int(val, default: int = 0) -> int:
     if val is None or val == "":
         return default
@@ -44,16 +38,40 @@ def _normalizza_riga_calcolo(row: dict) -> dict:
     return item
 
 
-def _estrai_righe_e_conteggi(cur, query: str, params: list):
-    cur.execute(query, params)
-    rows = cur.fetchall() or []
-    righe = [_normalizza_riga_calcolo(dict(r)) for r in rows]
-    totale = len(righe)
+def _calcola_conteggi_per_tipo(righe: list) -> dict:
+    """Calcola conteggi e importi per tipo (Nuovo/Rinnovo/Omaggio)"""
+    nuovi = 0
+    rinnovi = 0
+    omaggi = 0
+    importo_nuovi = 0.0
+    importo_rinnovi = 0.0
+    importo_omaggi = 0.0
+    
+    for r in righe:
+        tipo = str(r.get("tipo") or "").strip().lower()
+        importo = _to_float(r.get("importo") or r.get("importo_acconto") or r.get("importo_saldo"), 0.0)
+        
+        if tipo == "nuovo":
+            nuovi += 1
+            importo_nuovi += importo
+        elif tipo == "rinnovo":
+            rinnovi += 1
+            importo_rinnovi += importo
+        elif tipo == "omaggio":
+            omaggi += 1
+            importo_omaggi += importo
+        else:
+            # Default: considera come nuovo
+            nuovi += 1
+            importo_nuovi += importo
+    
     return {
-        "righe": righe,
-        "items": righe,
-        "totale": totale,
-        "count": totale,
+        "nuovi": nuovi,
+        "rinnovi": rinnovi,
+        "omaggi": omaggi,
+        "importo_nuovi": importo_nuovi,
+        "importo_rinnovi": importo_rinnovi,
+        "importo_omaggi": importo_omaggi,
     }
 
 
@@ -72,13 +90,14 @@ def _esegui_query_calcoli(
         tab_exists = bool(
             tab_row and (tab_row["tab"] if isinstance(tab_row, dict) else tab_row[0])
         )
-
         if not tab_exists:
-            return {"righe": [], "items": [], "totale": 0, "count": 0}
-
+            return {
+                "righe": [], "items": [], "totale": 0, "count": 0,
+                "nuovi": 0, "rinnovi": 0, "omaggi": 0,
+                "importo_nuovi": 0.0, "importo_rinnovi": 0.0, "importo_omaggi": 0.0,
+            }
         query = "SELECT * FROM calcoli WHERE 1=1"
         params = []
-
         if nominativo:
             query += " AND LOWER(COALESCE(nominativo::text, '')) = LOWER(%s)"
             params.append(nominativo.strip())
@@ -97,17 +116,33 @@ def _esegui_query_calcoli(
         if data_a:
             query += " AND COALESCE(data::text, '') <= %s"
             params.append(data_a.strip())
-
         query += " ORDER BY id DESC"
-
         try:
-            return _estrai_righe_e_conteggi(cur, query, params)
+            cur.execute(query, params)
+            rows = cur.fetchall() or []
+            righe = [_normalizza_riga_calcolo(dict(r)) for r in rows]
+            conteggi = _calcola_conteggi_per_tipo(righe)
+            return {
+                "righe": righe,
+                "items": righe,
+                "totale": len(righe),
+                "count": len(righe),
+                **conteggi,
+            }
         except Exception:
             conn.rollback()
             with conn.cursor() as cur2:
-                return _estrai_righe_e_conteggi(
-                    cur2, "SELECT * FROM calcoli ORDER BY id DESC", []
-                )
+                cur2.execute("SELECT * FROM calcoli ORDER BY id DESC")
+                rows = cur2.fetchall() or []
+                righe = [_normalizza_riga_calcolo(dict(r)) for r in rows]
+                conteggi = _calcola_conteggi_per_tipo(righe)
+                return {
+                    "righe": righe,
+                    "items": righe,
+                    "totale": len(righe),
+                    "count": len(righe),
+                    **conteggi,
+                }
 
 
 @router.get("/api/calcoli/lista")
@@ -136,11 +171,11 @@ def api_calcoli_lista(
         if nominativo or tipo or data_da or data_a or nominativo_da or nominativo_a:
             filtrate = []
             for item in righe:
-                if nominativo and str(item.get("nominativo") or "").strip().lower() != nominativo.strip().lower():
+                if nominativo and str(item.get("nominativo") or " ").strip().lower() != nominativo.strip().lower():
                     continue
-                if tipo and str(item.get("tipo") or "").strip().lower() != tipo.strip().lower():
+                if tipo and str(item.get("tipo") or " ").strip().lower() != tipo.strip().lower():
                     continue
-                data_riga = str(item.get("data_operazione") or item.get("data") or "")[:10]
+                data_riga = str(item.get("data_operazione") or item.get("data") or " ")[:10]
                 if data_da and data_riga and data_riga < data_da[:10]:
                     continue
                 if data_a and data_riga and data_riga > data_a[:10]:
@@ -194,13 +229,11 @@ async def api_calcoli_crea(request: Request):
         raw_body = await request.json()
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
-
     d = estrai_dati(raw_body)
     nominativo = str(d.get("nominativo") or "").strip()
     data_val = str(d.get("data") or d.get("data_operazione") or datetime.now().strftime("%Y-%m-%d")).strip()
     importo = _to_float(d.get("importo"), 0.0)
     note = str(d.get("note") or "").strip()
-
     conn = db_conn()
     try:
         with conn.cursor() as cur:
