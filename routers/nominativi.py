@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Request
-from auth import get_current_user
-from database import db_conn
+from db import db_conn, get_current_user
 from models import AzionePayload
 
 router = APIRouter()
