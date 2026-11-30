@@ -143,6 +143,32 @@ function formattaNrCrediti(val) {
     return Number.isInteger(n) ? String(n) : String(n).replace(/\.?0+$/, '');
 }
 
+function leggiImportoRiga(i) {
+    const hasImp = i.importo !== undefined && i.importo !== null && String(i.importo).trim() !== '';
+    const impVal = hasImp ? toNum(i.importo, 0) : null;
+    const acc = toNum(i.importo_acconto ?? i.acconto, 0);
+    const sal = toNum(i.importo_saldo ?? i.saldo, 0);
+
+    if (impVal !== null) {
+        return impVal;
+    }
+    return acc + sal;
+}
+
+function leggiCreditiRiga(i) {
+    const rawRich = toNum(i.credito_richiesto ?? i.num_credito_rich ?? i.CreditoRichiesto, 0);
+    const rawDato = toNum(i.credito_dato ?? i.num_credito_dato ?? i.CreditoDato, 0);
+    const rawDare = toNum(i.credito_resta ?? i.num_credito_dare ?? i.CreditoResta, 0);
+
+    const rich = rawRich > 0 ? rawRich : (rawDato > 0 ? rawDato : (rawDare > 0 ? rawDare : 1));
+    const dato = rawDato > 0 ? rawDato : (rawRich > 0 ? rawRich : 1);
+    const dare = (i.credito_resta !== undefined || i.num_credito_dare !== undefined)
+        ? rawDare
+        : Math.max(0, rich - dato);
+
+    return { rich, dato, dare };
+}
+
 function calcolaRiepilogo(righe) {
     let rinnoviNuovi = 0;
     let rinnoviRinnovati = 0;
@@ -151,25 +177,19 @@ function calcolaRiepilogo(righe) {
     let creditiOmaggio = 0;
 
     (Array.isArray(righe) ? righe : []).forEach(i => {
-        const rawImp = (i.importo !== undefined && i.importo !== null && String(i.importo).trim() !== '')
-            ? toNum(i.importo, 0)
-            : (toNum(i.importo_acconto ?? i.acconto, 0) + toNum(i.importo_saldo ?? i.saldo, 0));
-
-        const credDato = toNum(i.credito_dato ?? i.num_credito_dato, 0);
-        const credRich = toNum(i.credito_richiesto ?? i.num_credito_rich, 0);
-        const credVal = credDato || credRich || toNum(i.num_credito_dare, 0);
-
+        const val = leggiImportoRiga(i);
+        const { dato } = leggiCreditiRiga(i);
         const tipo = String(i.tipo || i.categoria || '').trim().toLowerCase();
 
         if (tipo === 'nuovo' || tipo === 'rinnovi nuovi') {
-            rinnoviNuovi += rawImp;
-            creditiDati += credVal;
+            rinnoviNuovi += val;
+            creditiDati += dato;
         } else if (tipo === 'omaggio' || tipo === 'rinnovi omaggi') {
-            rinnoviOmaggi += rawImp;
-            creditiOmaggio += credVal;
+            rinnoviOmaggi += val;
+            creditiOmaggio += dato;
         } else {
-            rinnoviRinnovati += rawImp;
-            creditiDati += credVal;
+            rinnoviRinnovati += val;
+            creditiDati += dato;
         }
     });
 
@@ -241,26 +261,23 @@ async function caricaLista() {
             const scadenza = formattaDataIt(i.scadenza || i.data_scadenza || i.data_fine, 'N/D');
             const acconto = toNum(i.importo_acconto ?? i.acconto ?? i.importo, 0).toFixed(2);
             const saldo = toNum(i.importo_saldo ?? i.saldo, 0).toFixed(2);
-            const rich = toNum(i.credito_richiesto ?? i.num_credito_rich, 0);
-            const dati = toNum(i.credito_dato ?? i.num_credito_dato, 0);
-            const dare = toNum(i.credito_resta ?? i.num_credito_dare, rich - dati);
+            const { rich, dato: dati, dare } = leggiCreditiRiga(i);
             const valSingolo = toNum(i.val_singolo_nc_rich, 0).toFixed(2);
             const totNc = toNum(i.val_nc_rich, 0).toFixed(2);
+
             let html = '<div class="item ' + tipoClass + '">' +
                 '<strong><span class="badge ' + tipoClass + '">' + tipoLabel + '</span>' + (i.nominativo || '') + '</strong>' +
                 '<small>📅 Data: ' + data + ' | ⏰ Scadenza: ' + scadenza + (i.orario_scadenza ? ' ore ' + i.orario_scadenza : '') + '</small>' +
                 '<small>💰 Acconto: € ' + acconto + ' | Saldo: € ' + saldo + '</small>';
-            if (rich > 0 || dati > 0) {
-                const boxClass = tipoLower === 'omaggio' ? 'credit-box omaggio' : 'credit-box';
-                const badgeLabel = tipoLower === 'omaggio' ? '🎁 CREDITI OMAGGIO' : '🎫 CREDITI';
-                html += '<div class="' + boxClass + '">' +
-                    '<small><span class="badge credito">' + badgeLabel + '</span></small>' +
-                    '<small>Richiesti: ' + rich + ' | Dati: ' + dati + ' | <strong>Dare: ' + dare + '</strong></small>' +
-                    '<small>Valore Singolo NC: € ' + valSingolo + ' | Totale NC: € ' + totNc + '</small>' +
-                    '</div>';
-            } else {
-                html += '<small>🎫 Crediti: nessuno</small>';
-            }
+
+            const boxClass = tipoLower === 'omaggio' ? 'credit-box omaggio' : 'credit-box';
+            const badgeLabel = tipoLower === 'omaggio' ? '🎁 CREDITI OMAGGIO' : '🎫 CREDITI';
+            html += '<div class="' + boxClass + '">' +
+                '<small><span class="badge credito">' + badgeLabel + '</span></small>' +
+                '<small>Richiesti: ' + rich + ' | Dati: ' + dati + ' | <strong>Dare: ' + dare + '</strong></small>' +
+                '<small>Valore Singolo NC: € ' + valSingolo + ' | Totale NC: € ' + totNc + '</small>' +
+                '</div>';
+
             if (i.note) html += '<small>📝 ' + i.note + '</small>';
             html += '</div>';
             return html;
@@ -304,9 +321,7 @@ function generaPDFWhatsApp() {
         const acconto = toNum(i.importo_acconto ?? i.acconto ?? i.importo, 0).toFixed(2);
         const saldo = toNum(i.importo_saldo ?? i.saldo, 0).toFixed(2);
         doc.text(`Acconto: EUR ${acconto} | Saldo: EUR ${saldo}`, 20, y); y += 5;
-        const rich = toNum(i.credito_richiesto ?? i.num_credito_rich, 0);
-        const dati = toNum(i.credito_dato ?? i.num_credito_dato, 0);
-        const dare = toNum(i.credito_resta ?? i.num_credito_dare, rich - dati);
+        const { rich, dato: dati, dare } = leggiCreditiRiga(i);
         const valSingolo = toNum(i.val_singolo_nc_rich, 0).toFixed(2);
         const totNc = toNum(i.val_nc_rich, 0).toFixed(2);
         doc.text(`Crediti: Rich ${rich} | Dati ${dati} | Dare ${dare} | Val Singolo EUR ${valSingolo} | Totale NC EUR ${totNc}`, 20, y); y += 8;
