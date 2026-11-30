@@ -89,7 +89,8 @@ async function init(){
         const n = await r.json();
         const s = document.getElementById('r_nom');
         n.forEach(x => {
-            s.innerHTML += `<option value="${x.id}">${x.nominativo}</option>`;
+            const nome = x.nominativo || x.nome || '';
+            s.innerHTML += `<option value="${x.id}" data-nome="${encodeURIComponent(nome)}">${nome}</option>`;
         });
     } catch(e) { console.error("Errore caricamento nominativi:", e); }
     
@@ -118,17 +119,24 @@ function calcCredSaldo() {
 }
 
 async function salva(){
-    if(!document.getElementById('r_nom').value) {
+    const selNom = document.getElementById('r_nom');
+    if(!selNom.value) {
         alert("⚠️ Seleziona un nominativo");
         return;
     }
+
+    const optNom = selNom.options[selNom.selectedIndex];
+    const nomeNominativo = optNom && optNom.dataset.nome
+        ? decodeURIComponent(optNom.dataset.nome)
+        : (optNom ? optNom.textContent.trim() : "");
     
     const selCred = document.getElementById('r_cred');
     const credId = selCred.value ? parseInt(selCred.value) : null;
     const numerazTransCrediti = credId ? `#${credId}` : "";
 
     const d = {
-        nominativo_id: parseInt(document.getElementById('r_nom').value),
+        nominativo_id: parseInt(selNom.value),
+        nominativo: nomeNominativo,
         tipo: document.getElementById('r_tipo').value,
         data_operazione: document.getElementById('r_data').value,
         mesi: parseInt(document.getElementById('r_mesi').value) || 12,
