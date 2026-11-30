@@ -130,6 +130,7 @@
     border-radius: 6px;
     font-size: 13px;
     display: none;
+    word-break: break-word;
   }
   .status-banner.ok {
     display: block;
@@ -157,19 +158,28 @@
     margin-bottom: 10px;
     text-transform: uppercase;
   }
-  .out-row {
+  .out-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+  }
+  @media (max-width: 640px) {
+    .out-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .out-card {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    padding: 7px 10px;
-    margin-bottom: 6px;
+    gap: 10px;
+    padding: 8px 11px;
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
   }
-  .out-row:last-child {
-    margin-bottom: 0;
+  .out-card.full-width {
+    grid-column: 1 / -1;
   }
   .out-label {
     font-size: 12px;
@@ -320,57 +330,59 @@
   <!-- Campi di Output -->
   <div class="output-box">
     <div class="output-title">Campi di Output</div>
-    <div class="out-row">
-      <div class="out-label">nominativi</div>
-      <div class="out-val" id="out_nominativi">-</div>
-    </div>
-    <div class="out-row">
-      <div class="out-label">range date crediti</div>
-      <div class="out-val" id="out_range_date_crediti">-</div>
-    </div>
-    <div class="out-row">
-      <div class="out-label">range date pagamenti</div>
-      <div class="out-val" id="out_range_date_pagamenti">-</div>
-    </div>
-    <div class="out-row">
-      <div class="out-label">crediti stock (iniziale)</div>
-      <div class="out-val" id="out_crediti_stock_iniziale">0,00</div>
-    </div>
-    <div class="out-row">
-      <div class="out-label">crediti Acquistati</div>
-      <div class="out-val" id="out_crediti_acquistati">0,00</div>
-    </div>
-    <div class="out-row">
-      <div class="out-label">crediti Dati</div>
-      <div class="out-val" id="out_crediti_dati">0,00</div>
-    </div>
-    <div class="out-row">
-      <div class="out-label">crediti Saldati</div>
-      <div class="out-val" id="out_crediti_saldati">0,00</div>
-    </div>
-    <div class="out-row">
-      <div class="out-label">crediti Da saldare</div>
-      <div class="out-val" id="out_crediti_da_saldare">0,00</div>
-    </div>
-    <div class="out-row">
-      <div class="out-label">pagamenti per Acquisti</div>
-      <div class="out-val" id="out_pagamenti_per_acquisti">0,00</div>
-    </div>
-    <div class="out-row">
-      <div class="out-label">pagamenti concordati su rinnovi</div>
-      <div class="out-val" id="out_pagamenti_concordati_su_rinnovi">0,00</div>
-    </div>
-    <div class="out-row">
-      <div class="out-label">pagamenti in acconto su rinnovi</div>
-      <div class="out-val" id="out_pagamenti_in_acconto_su_rinnovi">0,00</div>
-    </div>
-    <div class="out-row">
-      <div class="out-label">pagamenti saldati su rinnovi</div>
-      <div class="out-val" id="out_pagamenti_saldati_su_rinnovi">0,00</div>
-    </div>
-    <div class="out-row">
-      <div class="out-label">pagamenti da avere su rinnovi</div>
-      <div class="out-val" id="out_pagamenti_da_avere_su_rinnovi">0,00</div>
+    <div class="out-grid">
+      <div class="out-card">
+        <div class="out-label">nominativi</div>
+        <div class="out-val" id="out_nominativi">-</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">range date crediti</div>
+        <div class="out-val" id="out_range_date_crediti">-</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">range date pagamenti</div>
+        <div class="out-val" id="out_range_date_pagamenti">-</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">crediti stock (iniziale)</div>
+        <div class="out-val" id="out_crediti_stock_iniziale">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">crediti Acquistati</div>
+        <div class="out-val" id="out_crediti_acquistati">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">crediti Dati</div>
+        <div class="out-val" id="out_crediti_dati">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">crediti Saldati</div>
+        <div class="out-val" id="out_crediti_saldati">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">crediti Da saldare</div>
+        <div class="out-val" id="out_crediti_da_saldare">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">pagamenti per Acquisti</div>
+        <div class="out-val" id="out_pagamenti_per_acquisti">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">pagamenti concordati su rinnovi</div>
+        <div class="out-val" id="out_pagamenti_concordati_su_rinnovi">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">pagamenti in acconto su rinnovi</div>
+        <div class="out-val" id="out_pagamenti_in_acconto_su_rinnovi">0,00</div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">pagamenti saldati su rinnovi</div>
+        <div class="out-val" id="out_pagamenti_saldati_su_rinnovi">0,00</div>
+      </div>
+      <div class="out-card full-width">
+        <div class="out-label">pagamenti da avere su rinnovi</div>
+        <div class="out-val" id="out_pagamenti_da_avere_su_rinnovi">0,00</div>
+      </div>
     </div>
   </div>
 </div>
@@ -427,17 +439,25 @@
     }
   }
 
-  function fmtNum(val) {
-    if (val === undefined || val === null || String(val).trim() === "") return "0,00";
-    if (typeof val === "number") {
-      return Number.isFinite(val)
-        ? val.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-        : "0,00";
+  function parseNumeroFlessibile(val) {
+    if (val === undefined || val === null || String(val).trim() === "") return 0;
+    if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+    let s = String(val).replace(/€/g, "").replace(/nr\.?/gi, "").trim();
+    if (!s) return 0;
+    if (s.includes(",") && s.includes(".")) {
+      s = s.replace(/\./g, "").replace(",", ".");
+    } else if (s.includes(",")) {
+      s = s.replace(",", ".");
     }
-    const pulito = String(val).replace("€", "").trim();
-    const n = Number(pulito.replace(",", "."));
-    if (!Number.isFinite(n)) return pulito;
-    return n.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const n = Number(s.replace(/[^\d.-]/g, ""));
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function fmtNum(val) {
+    return parseNumeroFlessibile(val).toLocaleString("it-IT", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
   }
 
   function estraiArray(data) {
@@ -453,7 +473,7 @@
   function appiattisciOggetto(raw) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
     const flat = { ...raw };
-    for (const key of ["dati", "resoconto", "output", "totali", "riepilogo", "data", "result"]) {
+    for (const key of ["dati", "resoconto", "output", "totali", "riepilogo", "data", "result", "crediti", "pagamenti"]) {
       if (raw[key] && typeof raw[key] === "object" && !Array.isArray(raw[key])) {
         Object.assign(flat, appiattisciOggetto(raw[key]));
       }
@@ -566,36 +586,37 @@
     document.getElementById("out_range_date_crediti").textContent = typeof rangeCredVal === "object" ? JSON.stringify(rangeCredVal) : String(rangeCredVal);
     document.getElementById("out_range_date_pagamenti").textContent = typeof rangePagVal === "object" ? JSON.stringify(rangePagVal) : String(rangePagVal);
 
-    document.getElementById("out_crediti_stock_iniziale").textContent = fmtNum(
-      leggiChiaveFlessibile(d, ["crediti_stock_iniziale", "crediti_stock", "stock_iniziale", "crediti_iniziali"], 0)
-    );
-    document.getElementById("out_crediti_acquistati").textContent = fmtNum(
-      leggiChiaveFlessibile(d, ["crediti_acquistati", "crediti_acquistato", "acquistati"], 0)
-    );
-    document.getElementById("out_crediti_dati").textContent = fmtNum(
-      leggiChiaveFlessibile(d, ["crediti_dati", "crediti_dato", "dati_crediti"], 0)
-    );
-    document.getElementById("out_crediti_saldati").textContent = fmtNum(
-      leggiChiaveFlessibile(d, ["crediti_saldati", "crediti_saldato", "saldati_crediti"], 0)
-    );
-    document.getElementById("out_crediti_da_saldare").textContent = fmtNum(
-      leggiChiaveFlessibile(d, ["crediti_da_saldare", "crediti_residui", "da_saldare_crediti"], 0)
-    );
-    document.getElementById("out_pagamenti_per_acquisti").textContent = fmtNum(
-      leggiChiaveFlessibile(d, ["pagamenti_per_acquisti", "pagamenti_acquisti", "totale_acquisti", "acquisti"], 0)
-    );
-    document.getElementById("out_pagamenti_concordati_su_rinnovi").textContent = fmtNum(
-      leggiChiaveFlessibile(d, ["pagamenti_concordati_su_rinnovi", "pagamenti_concordati", "concordati"], 0)
-    );
-    document.getElementById("out_pagamenti_in_acconto_su_rinnovi").textContent = fmtNum(
-      leggiChiaveFlessibile(d, ["pagamenti_in_acconto_su_rinnovi", "pagamenti_acconto_su_rinnovi", "pagamenti_acconti", "acconti"], 0)
-    );
-    document.getElementById("out_pagamenti_saldati_su_rinnovi").textContent = fmtNum(
-      leggiChiaveFlessibile(d, ["pagamenti_saldati_su_rinnovi", "pagamenti_saldati", "saldati"], 0)
-    );
-    document.getElementById("out_pagamenti_da_avere_su_rinnovi").textContent = fmtNum(
-      leggiChiaveFlessibile(d, ["pagamenti_da_avere_su_rinnovi", "pagamenti_da_avere", "da_avere"], 0)
-    );
+    const stockIni = leggiChiaveFlessibile(d, ["crediti_stock_iniziale", "crediti_stock", "stock_iniziale", "crediti_iniziali"], 0);
+    const credAcq = leggiChiaveFlessibile(d, ["crediti_acquistati", "crediti_acquistato", "acquistati"], 0);
+    const credDati = leggiChiaveFlessibile(d, ["crediti_dati", "crediti_dato", "dati_crediti"], 0);
+    const credSald = leggiChiaveFlessibile(d, ["crediti_saldati", "crediti_saldato", "saldati_crediti"], 0);
+    const credDaSald = leggiChiaveFlessibile(d, ["crediti_da_saldare", "crediti_residui", "da_saldare_crediti"], 0);
+    const pagAcq = leggiChiaveFlessibile(d, ["pagamenti_per_acquisti", "pagamenti_acquisti", "totale_acquisti", "acquisti"], 0);
+    const pagConc = leggiChiaveFlessibile(d, ["pagamenti_concordati_su_rinnovi", "pagamenti_concordati", "concordati"], 0);
+    const pagAcc = leggiChiaveFlessibile(d, ["pagamenti_in_acconto_su_rinnovi", "pagamenti_acconto_su_rinnovi", "pagamenti_acconti", "acconti"], 0);
+    const pagSald = leggiChiaveFlessibile(d, ["pagamenti_saldati_su_rinnovi", "pagamenti_saldati", "saldati"], 0);
+    const pagDaAv = leggiChiaveFlessibile(d, ["pagamenti_da_avere_su_rinnovi", "pagamenti_da_avere", "da_avere"], 0);
+
+    document.getElementById("out_crediti_stock_iniziale").textContent = fmtNum(stockIni);
+    document.getElementById("out_crediti_acquistati").textContent = fmtNum(credAcq);
+    document.getElementById("out_crediti_dati").textContent = fmtNum(credDati);
+    document.getElementById("out_crediti_saldati").textContent = fmtNum(credSald);
+    document.getElementById("out_crediti_da_saldare").textContent = fmtNum(credDaSald);
+    document.getElementById("out_pagamenti_per_acquisti").textContent = fmtNum(pagAcq);
+    document.getElementById("out_pagamenti_concordati_su_rinnovi").textContent = fmtNum(pagConc);
+    document.getElementById("out_pagamenti_in_acconto_su_rinnovi").textContent = fmtNum(pagAcc);
+    document.getElementById("out_pagamenti_saldati_su_rinnovi").textContent = fmtNum(pagSald);
+    document.getElementById("out_pagamenti_da_avere_su_rinnovi").textContent = fmtNum(pagDaAv);
+
+    const sommaNumeri = [stockIni, credAcq, credDati, credSald, credDaSald, pagAcq, pagConc, pagAcc, pagSald, pagDaAv]
+      .reduce((acc, v) => acc + Math.abs(parseNumeroFlessibile(v)), 0);
+
+    if (sommaNumeri === 0) {
+      const chiaviRicevute = Object.keys(d).join(", ") || "nessuna chiave";
+      mostraBanner("Resoconto aggiornato (tutti i valori numerici ricevuti sono 0). Chiavi JSON: " + chiaviRicevute, true);
+    } else {
+      mostraBanner("Resoconto aggiornato.", true);
+    }
   }
 
   async function elaboraResoconto(ev) {
@@ -622,7 +643,6 @@
       }
       const dati = await res.json();
       aggiornaOutput(dati);
-      mostraBanner("Resoconto aggiornato.", true);
     } catch (e) {
       mostraBanner("Errore di rete durante la generazione del resoconto.", false);
     }
