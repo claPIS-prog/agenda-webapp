@@ -38,67 +38,66 @@ body {
     background: #5a7fa8;
     color: white;
     font-size: 13px; font-weight: 600; cursor: pointer;
-    text-decoration: none;
-    display: inline-flex; align-items: center; gap: 4px;
 }
 .nav-btn:active { opacity: 0.8; }
 .nav-btn-back { background: #e74c3c; }
-.menu-container {
-    max-width: 600px; margin: 20px auto; padding: 15px;
+
+.container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 15px;
 }
-.menu-card {
-    background: var(--tg-theme-bg-color);
-    border-radius: 16px; padding: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-}
-.menu-title {
-    font-size: 18px; font-weight: 700;
-    margin-bottom: 15px; text-align: center;
-    color: var(--tg-theme-text-color);
-}
-.menu-grid {
+.grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
+    margin-bottom: 15px;
 }
-.menu-item {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    padding: 20px 15px;
+.card {
+    background: var(--tg-theme-bg-color);
+    border: 1px solid #e0e0e0;
     border-radius: 12px;
+    padding: 20px 10px;
     text-align: center;
     text-decoration: none;
+    color: var(--tg-theme-text-color);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 100px;
+}
+.card:active {
+    transform: scale(0.97);
+    background: #f0f4f8;
+    border-color: #5a7fa8;
+}
+.card .icon {
+    font-size: 32px;
+    line-height: 1;
+}
+.card .label {
     font-size: 14px;
     font-weight: 600;
-    cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s;
-    display: flex; flex-direction: column;
-    align-items: center; gap: 8px;
-    border: none;
+    color: var(--tg-theme-text-color);
 }
-.menu-item:active {
-    transform: scale(0.95);
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-}
-.menu-item .icon { font-size: 32px; }
-.menu-item.calcoli { background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); }
-.menu-item.crediti { background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%); }
-.menu-item.contabilita { background: linear-gradient(135deg, #27ae60 0%, #229954 100%); }
-.menu-item.resoconto { background: linear-gradient(135deg, #e67e22 0%, #d35400 100%); }
 .close-btn {
     display: block;
     width: 100%;
-    margin-top: 15px;
-    padding: 12px;
-    background: #e74c3c;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    font-size: 15px;
+    padding: 14px;
+    background: var(--tg-theme-bg-color);
+    color: #555;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
+    text-align: center;
 }
-.close-btn:active { background: #c0392b; }
+.close-btn:active { background: #f0f0f0; }
 </style>
 </head>
 <body>
@@ -111,29 +110,27 @@ body {
     </div>
 </div>
 
-<div class="menu-container">
-    <div class="menu-card">
-        <div class="menu-title">Seleziona un'operazione:</div>
-        <div class="menu-grid">
-            <button class="menu-item calcoli" onclick="window.location.href='calcoli.html'">
-                <span class="icon">🧮</span>
-                <span>Calcoli</span>
-            </button>
-            <button class="menu-item crediti" onclick="window.location.href='crediti.html'">
-                <span class="icon">💎</span>
-                <span>Crediti</span>
-            </button>
-            <button class="menu-item resoconto" onclick="window.location.href='resoconto.html'">
-                <span class="icon">📑</span>
-                <span>Resoconto</span>
-            </button>
-            <button class="menu-item contabilita" onclick="window.location.href='contabilita_dettagli.html'">
-                <span class="icon">📊</span>
-                <span>Contabilità</span>
-            </button>
-        </div>
-        <button class="close-btn" onclick="window.close()">✕ Chiudi</button>
+<div class="container">
+    <div class="grid">
+        <a class="card" href="calcoli.html">
+            <span class="icon">🧮</span>
+            <span class="label">Calcoli</span>
+        </a>
+        <a class="card" href="crediti.html">
+            <span class="icon">💎</span>
+            <span class="label">Crediti</span>
+        </a>
+        <a class="card" href="resoconto.html">
+            <span class="icon">📑</span>
+            <span class="label">Resoconto</span>
+        </a>
+        <a class="card" href="contabilita_dettagli.html">
+            <span class="icon">📊</span>
+            <span class="label">Contabilità</span>
+        </a>
     </div>
+
+    <button class="close-btn" onclick="window.close()">↩️ Chiudi Contabilità</button>
 </div>
 
 <script>
