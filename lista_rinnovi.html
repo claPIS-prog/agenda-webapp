@@ -516,16 +516,16 @@
     return `${n.toFixed(2)} €`;
   }
 
+  function leggiAccontoNum(it) {
+    return toNum(primoValorizzato(it, ["importo_acconto", "acconto"], 0), 0);
+  }
+
   function leggiImportoNum(it) {
     const rawImp = primoValorizzato(it, ["importo", "Importo"], "");
     if (rawImp !== "") return toNum(rawImp, 0);
-    const acc = toNum(primoValorizzato(it, ["importo_acconto", "acconto"], 0), 0);
+    const acc = leggiAccontoNum(it);
     const sal = toNum(primoValorizzato(it, ["importo_saldo", "saldo", "importo_resta", "resta"], 0), 0);
     return acc + sal;
-  }
-
-  function leggiAccontoNum(it) {
-    return toNum(primoValorizzato(it, ["importo_acconto", "acconto"], 0), 0);
   }
 
   function leggiRestaNum(it) {
@@ -533,8 +533,7 @@
     const acc = leggiAccontoNum(it);
     const rawResta = primoValorizzato(it, ["importo_resta", "resta", "importo_saldo", "saldo"], "");
     if (rawResta !== "") {
-      const r = toNum(rawResta, imp - acc);
-      return r;
+      return toNum(rawResta, imp - acc);
     }
     return imp - acc;
   }
@@ -828,6 +827,7 @@
     });
 
     aggiornato.data_operazione = aggiornato.data;
+    aggiornato.importo_saldo = aggiornato.importo_resta;
     aggiornato.num_credito_rich = aggiornato.credito_richiesto;
     aggiornato.num_credito_dato = aggiornato.credito_dato;
     aggiornato.num_credito_dare = aggiornato.credito_resta;
