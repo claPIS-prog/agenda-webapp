@@ -2,8 +2,7 @@ import json
 import urllib.request
 from datetime import datetime
 from fastapi import APIRouter, HTTPException, Request
-from auth import get_current_user
-from database import db_conn
+from db import db_conn, get_current_user
 from models import CredenzialiPayload
 
 router = APIRouter()
