@@ -294,7 +294,7 @@
   </div>
 </div>
 
-<!-- Modale Modifica Tutti i Campi -->
+<!-- Modale Modifica Record Tabella Rinnovi -->
 <div id="modalModifica" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalModifica')">
   <div class="modal-box">
     <div class="modal-header">
@@ -396,7 +396,6 @@
     const raw = String(val ?? "").trim();
     if (!raw || raw === "-") return fallback;
 
-    // AAAA-MM-GG oppure AAAA/MM/GG (anche con orario T...)
     const isoMatch = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
     if (isoMatch) {
       const gg = isoMatch[3].padStart(2, "0");
@@ -405,7 +404,6 @@
       return `${gg}/${mm}/${aaaa}`;
     }
 
-    // GG/MM/AAAA oppure GG-MM-AAAA
     const itMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
     if (itMatch) {
       const gg = itMatch[1].padStart(2, "0");
@@ -470,38 +468,21 @@
   }
 
   function leggiDataOp(it, fallback = "-") {
-    const raw = primoValorizzato(it, ["data_operazione", "data", "data_rinnovo", "creato_il"], "");
+    const raw = primoValorizzato(it, ["data_operazione", "data", "data_rinnovo"], "");
     return formattaDataItaliana(raw, fallback);
   }
 
   function leggiScadenza(it, fallback = "-") {
-    const contatto = trovaContattoCollegato(it);
-    const raw = primoValorizzato(it, ["scadenza", "data_scadenza", "data_fine"], "")
-      || primoValorizzato(contatto, ["data_fine", "scadenza"], "");
+    const raw = primoValorizzato(it, ["scadenza", "data_scadenza", "data_fine"], "");
     return formattaDataItaliana(raw, fallback);
   }
 
   function leggiPagamento(it) {
     const contatto = trovaContattoCollegato(it);
     return String(
-      primoValorizzato(it, ["metodo_pagamento", "pagamento"], "")
+      primoValorizzato(it, ["metodo_pagamento", "pagamento", "modalita_pagamento"], "")
       || primoValorizzato(contatto, ["metodo_pagamento", "pagamento"], "-")
     );
-  }
-
-  function leggiTipo(it) {
-    const contatto = trovaContattoCollegato(it);
-    return String(
-      primoValorizzato(it, ["tipo", "tipo_rinnovo"], "")
-      || primoValorizzato(contatto, ["tipo"], "-")
-    );
-  }
-
-  function leggiMesi(it) {
-    const contatto = trovaContattoCollegato(it);
-    const m = primoValorizzato(it, ["mesi", "durata_mesi"], "")
-      || primoValorizzato(contatto, ["cadenza"], "");
-    return m === "" ? "-" : String(m);
   }
 
   function formattaEuro(val) {
@@ -510,27 +491,15 @@
     return Number.isFinite(n) ? `${n.toFixed(2)} €` : `${val} €`;
   }
 
-  function leggiAcconto(it) {
-    return formattaEuro(primoValorizzato(it, ["importo_acconto", "acconto"], 0));
-  }
-
-  function leggiSaldo(it) {
-    return formattaEuro(primoValorizzato(it, ["importo_saldo", "saldo"], 0));
-  }
-
   function leggiImportoCard(it) {
-    const impDiretto = primoValorizzato(it, ["importo", "Importo"], "");
-    if (impDiretto !== "") {
-      const n = Number(String(impDiretto).replace(",", "."));
-      return Number.isFinite(n) ? `${n.toFixed(0)} €` : `${impDiretto} €`;
-    }
     const acc = Number(String(primoValorizzato(it, ["importo_acconto", "acconto"], 0)).replace(",", ".")) || 0;
     const sal = Number(String(primoValorizzato(it, ["importo_saldo", "saldo"], 0)).replace(",", ".")) || 0;
-    return `${(acc + sal).toFixed(0)} €`;
-  }
-
-  function leggiNote(it) {
-    return String(primoValorizzato(it, ["note", "informazioni", "info", "informazioni_note", "messaggio"], ""));
+    if (acc !== 0 || sal !== 0) {
+      return `${(acc + sal).toFixed(0)} €`;
+    }
+    const impDiretto = primoValorizzato(it, ["importo", "Importo"], 0);
+    const n = Number(String(impDiretto).replace(",", "."));
+    return Number.isFinite(n) ? `${n.toFixed(0)} €` : `${impDiretto} €`;
   }
 
   function formattaNumeroBreve(v) {
@@ -540,13 +509,28 @@
     return Number.isInteger(n) ? String(n) : String(n).replace(/\.?0+$/, "");
   }
 
+  function leggiCredRich(it) {
+    return formattaNumeroBreve(primoValorizzato(it, ["num_credito_rich", "credito_richiesto", "CreditoRichiesto", "creditorichiesto"], 0));
+  }
+
+  function leggiCredDato(it) {
+    return formattaNumeroBreve(primoValorizzato(it, ["num_credito_dato", "credito_dato", "CreditoDato", "creditodato"], 0));
+  }
+
+  function leggiCredDare(it) {
+    const val = primoValorizzato(it, ["num_credito_dare", "credito_saldo", "credito_dare"], "");
+    if (val !== "") return formattaNumeroBreve(val);
+    const r = Number(leggiCredRich(it)) || 0;
+    const d = Number(leggiCredDato(it)) || 0;
+    return formattaNumeroBreve(r - d);
+  }
+
   function formattaCrediti(it) {
-    const dato = primoValorizzato(it, ["num_credito_dato", "credito_dato", "CreditoDato", "creditodato"], "");
-    const rich = primoValorizzato(it, ["num_credito_rich", "credito_richiesto", "CreditoRichiesto", "creditorichiesto"], "");
-    if (dato !== "" || rich !== "") {
-      return `${formattaNumeroBreve(dato || 0)}/${formattaNumeroBreve(rich || 0)}`;
-    }
-    return "0/0";
+    return `${leggiCredDato(it)}/${leggiCredRich(it)}`;
+  }
+
+  function leggiNote(it) {
+    return String(primoValorizzato(it, ["note", "informazioni", "info", "informazioni_note"], ""));
   }
 
   function componiMessaggioWhatsapp(it) {
@@ -668,67 +652,40 @@
     }
   }
 
-  function formattaValorePerDettaglio(chiave, valore) {
-    if (valore === null || valore === undefined || String(valore).trim() === "") return "-";
-    if (/data|scadenza|creato/i.test(chiave)) {
-      return formattaDataItaliana(valore, "-");
-    }
-    return String(valore);
-  }
-
   function apriNoteDettagli(idx) {
     const item = tuttiRinnovi[idx];
     if (!item) return;
     idxCorrente = idx;
 
     const nomeCliente = leggiNome(item);
-    const contatto = trovaContattoCollegato(item);
     document.getElementById("dettaglioTitolo").textContent = `📄 Note / Dettagli: ${nomeCliente}`;
 
-    const campiScheda = [
+    const righeTabellaRinnovi = [
+      ["ID Rinnovo", String(primoValorizzato(item, ["id"], "-"))],
       ["Nominativo", nomeCliente],
-      ["Tipo", leggiTipo(item)],
+      ["Tipo", String(primoValorizzato(item, ["tipo"], "-"))],
       ["Data Operazione", leggiDataOp(item)],
+      ["Mesi", String(primoValorizzato(item, ["mesi"], "-"))],
       ["Scadenza", leggiScadenza(item)],
-      ["Mesi", leggiMesi(item)],
-      ["Pagamento", leggiPagamento(item)],
-      ["Acconto", leggiAcconto(item)],
-      ["Saldo", leggiSaldo(item)],
-      ["Crediti (Dato/Richiesto)", formattaCrediti(item)],
-      ["Credito Saldo", formattaNumeroBreve(primoValorizzato(item, ["num_credito_dare", "credito_saldo"], 0))],
+      ["Orario Scadenza", String(primoValorizzato(item, ["orario_scadenza"], "-"))],
+      ["Metodo Pagamento", leggiPagamento(item)],
+      ["Importo Acconto", formattaEuro(primoValorizzato(item, ["importo_acconto", "acconto"], 0))],
+      ["Data Acconto", formattaDataItaliana(primoValorizzato(item, ["data_acconto"], ""), "-")],
+      ["Importo Saldo", formattaEuro(primoValorizzato(item, ["importo_saldo", "saldo"], 0))],
+      ["Data Saldo", formattaDataItaliana(primoValorizzato(item, ["data_saldo"], ""), "-")],
       ["Numeraz. Trans. Crediti", String(primoValorizzato(item, ["numeraz_trans_crediti", "NumerazTransCrediti", "credito_id"], "-"))],
-      ["Data Cred. Richiesto", formattaDataItaliana(primoValorizzato(item, ["data_credito_rinnovo_rich", "data_cred_richiesto"], ""), "-")],
-      ["Data Cred. Dato", formattaDataItaliana(primoValorizzato(item, ["data_credito_rinnovo_dato", "data_cred_dato"], ""), "-")],
-      ["Cellulare", String(primoValorizzato(item, ["cellulare", "telefono"], "") || primoValorizzato(contatto, ["cellulare", "telefono"], "-"))],
-      ["Server", String(primoValorizzato(item, ["server"], "") || primoValorizzato(contatto, ["server"], "-"))],
-      ["Reseller", String(primoValorizzato(item, ["reseller"], "") || primoValorizzato(contatto, ["reseller"], "-"))]
+      ["Credito Richiesto", leggiCredRich(item)],
+      ["Credito Dato", leggiCredDato(item)],
+      ["Credito da Dare (Saldo)", leggiCredDare(item)],
+      ["Data Credito Richiesto", formattaDataItaliana(primoValorizzato(item, ["data_credito_rinnovo_rich", "data_cred_richiesto"], ""), "-")],
+      ["Data Credito Dato", formattaDataItaliana(primoValorizzato(item, ["data_credito_rinnovo_dato", "data_cred_dato"], ""), "-")],
+      ["Valore Singolo NC Rich.", formattaEuro(primoValorizzato(item, ["val_singolo_nc_rich"], 0))],
+      ["Valore Totale NC Rich.", formattaEuro(primoValorizzato(item, ["val_nc_rich"], 0))],
+      ["Creato il", formattaDataItaliana(primoValorizzato(item, ["creato_il"], ""), "-")]
     ];
 
-    const chiaviGiaMostrate = new Set([
-      "id", "nominativo_id", "cliente_id", "nominativo", "nome", "cliente",
-      "tipo", "tipo_rinnovo", "data", "data_operazione", "data_rinnovo",
-      "scadenza", "data_scadenza", "data_fine", "mesi", "durata_mesi",
-      "metodo_pagamento", "pagamento", "importo", "Importo",
-      "importo_acconto", "acconto", "importo_saldo", "saldo",
-      "num_credito_dato", "credito_dato", "CreditoDato", "creditodato",
-      "num_credito_rich", "credito_richiesto", "CreditoRichiesto", "creditorichiesto",
-      "num_credito_dare", "credito_saldo",
-      "numeraz_trans_crediti", "NumerazTransCrediti", "credito_id",
-      "data_credito_rinnovo_rich", "data_cred_richiesto",
-      "data_credito_rinnovo_dato", "data_cred_dato",
-      "cellulare", "telefono", "server", "reseller",
-      "note", "informazioni", "info", "informazioni_note", "messaggio",
-      "dati", "rinnovo", "record", "dettaglio"
-    ]);
-
-    for (const [k, v] of Object.entries(item)) {
-      if (chiaviGiaMostrate.has(k)) continue;
-      if (v !== null && typeof v === "object") continue;
-      campiScheda.push([k.replace(/_/g, " "), formattaValorePerDettaglio(k, v)]);
-    }
-
     const corpo = document.getElementById("dettaglioCorpo");
-    const gridHtml = campiScheda.map(([etichetta, val]) => {
+    const gridHtml = righeTabellaRinnovi.map(([etichetta, val]) => {
       return `<div class="detail-item"><strong>${escapeHtml(etichetta)}</strong>${escapeHtml(val || "-")}</div>`;
     }).join("");
 
@@ -752,50 +709,30 @@
 
     document.getElementById("edit_note").value = leggiNote(item);
 
-    const campiForm = [
+    const campiTabellaRinnovi = [
       { key: "nominativo", label: "Nominativo", val: leggiNome(item) },
-      { key: "tipo", label: "Tipo", val: leggiTipo(item) === "-" ? "rinnovo" : leggiTipo(item) },
+      { key: "tipo", label: "Tipo", val: primoValorizzato(item, ["tipo"], "rinnovo") },
       { key: "data_operazione", label: "Data Operazione (GG/MM/AAAA)", val: leggiDataOp(item, "") },
+      { key: "mesi", label: "Mesi", val: primoValorizzato(item, ["mesi"], "12") },
       { key: "scadenza", label: "Scadenza (GG/MM/AAAA)", val: leggiScadenza(item, "") },
-      { key: "mesi", label: "Mesi", val: leggiMesi(item) === "-" ? "12" : leggiMesi(item) },
+      { key: "orario_scadenza", label: "Orario Scadenza", val: primoValorizzato(item, ["orario_scadenza"], "") },
       { key: "metodo_pagamento", label: "Metodo Pagamento", val: leggiPagamento(item) === "-" ? "" : leggiPagamento(item) },
-      { key: "importo_acconto", label: "Acconto (€)", val: primoValorizzato(item, ["importo_acconto", "acconto"], "0") },
-      { key: "importo_saldo", label: "Saldo (€)", val: primoValorizzato(item, ["importo_saldo", "saldo"], "0") },
+      { key: "importo_acconto", label: "Importo Acconto (€)", val: primoValorizzato(item, ["importo_acconto", "acconto"], "0") },
+      { key: "data_acconto", label: "Data Acconto (GG/MM/AAAA)", val: formattaDataItaliana(primoValorizzato(item, ["data_acconto"], ""), "") },
+      { key: "importo_saldo", label: "Importo Saldo (€)", val: primoValorizzato(item, ["importo_saldo", "saldo"], "0") },
+      { key: "data_saldo", label: "Data Saldo (GG/MM/AAAA)", val: formattaDataItaliana(primoValorizzato(item, ["data_saldo"], ""), "") },
       { key: "numeraz_trans_crediti", label: "Numeraz. Trans. Crediti", val: primoValorizzato(item, ["numeraz_trans_crediti", "NumerazTransCrediti", "credito_id"], "") },
-      { key: "num_credito_rich", label: "Credito Richiesto", val: primoValorizzato(item, ["num_credito_rich", "credito_richiesto"], "0") },
-      { key: "num_credito_dato", label: "Credito Dato", val: primoValorizzato(item, ["num_credito_dato", "credito_dato"], "0") },
-      { key: "num_credito_dare", label: "Credito Saldo", val: primoValorizzato(item, ["num_credito_dare", "credito_saldo"], "0") },
-      { key: "data_credito_rinnovo_rich", label: "Data Cred. Richiesto (GG/MM/AAAA)", val: formattaDataItaliana(primoValorizzato(item, ["data_credito_rinnovo_rich", "data_cred_richiesto"], ""), "") },
-      { key: "data_credito_rinnovo_dato", label: "Data Cred. Dato (GG/MM/AAAA)", val: formattaDataItaliana(primoValorizzato(item, ["data_credito_rinnovo_dato", "data_cred_dato"], ""), "") }
+      { key: "num_credito_rich", label: "Credito Richiesto", val: leggiCredRich(item) },
+      { key: "num_credito_dato", label: "Credito Dato", val: leggiCredDato(item) },
+      { key: "num_credito_dare", label: "Credito da Dare (Saldo)", val: leggiCredDare(item) },
+      { key: "data_credito_rinnovo_rich", label: "Data Credito Richiesto (GG/MM/AAAA)", val: formattaDataItaliana(primoValorizzato(item, ["data_credito_rinnovo_rich", "data_cred_richiesto"], ""), "") },
+      { key: "data_credito_rinnovo_dato", label: "Data Credito Dato (GG/MM/AAAA)", val: formattaDataItaliana(primoValorizzato(item, ["data_credito_rinnovo_dato", "data_cred_dato"], ""), "") },
+      { key: "val_singolo_nc_rich", label: "Valore Singolo NC Rich. (€)", val: primoValorizzato(item, ["val_singolo_nc_rich"], "0") },
+      { key: "val_nc_rich", label: "Valore Totale NC Rich. (€)", val: primoValorizzato(item, ["val_nc_rich"], "0") }
     ];
 
-    const chiaviNote = new Set(["note", "informazioni", "info", "informazioni_note", "messaggio"]);
-    const chiaviEscluse = new Set([
-      "id", "nominativo_id", "cliente_id", "nome", "cliente", "nominativo_nome",
-      "tipo_rinnovo", "data", "data_rinnovo", "data_scadenza", "data_fine",
-      "durata_mesi", "pagamento", "importo", "Importo", "acconto", "saldo",
-      "credito_richiesto", "CreditoRichiesto", "creditorichiesto",
-      "credito_dato", "CreditoDato", "creditodato", "credito_saldo",
-      "NumerazTransCrediti", "credito_id",
-      "data_cred_richiesto", "data_cred_dato",
-      "dati", "rinnovo", "record", "dettaglio",
-      ...campiForm.map((c) => c.key),
-      ...chiaviNote
-    ]);
-
-    for (const [k, v] of Object.entries(item)) {
-      if (chiaviEscluse.has(k)) continue;
-      if (v !== null && typeof v === "object") continue;
-      const valNorm = /data|scadenza|creato/i.test(k) ? formattaDataItaliana(v, "") : (v ?? "");
-      campiForm.push({
-        key: k,
-        label: k.replace(/_/g, " "),
-        val: valNorm
-      });
-    }
-
     const contenitore = document.getElementById("editCampiDinamici");
-    contenitore.innerHTML = campiForm.map((c) => {
+    contenitore.innerHTML = campiTabellaRinnovi.map((c) => {
       const valStr = c.val === null || c.val === undefined ? "" : String(c.val);
       return `
         <div class="field">
@@ -820,14 +757,13 @@
       aggiornato[campo] = /data|scadenza/i.test(campo) ? dataItalianaToIso(val) : val;
     });
 
-    if (aggiornato.data_operazione !== undefined) aggiornato.data = aggiornato.data_operazione;
-    if (aggiornato.num_credito_rich !== undefined) aggiornato.credito_richiesto = aggiornato.num_credito_rich;
-    if (aggiornato.num_credito_dato !== undefined) aggiornato.credito_dato = aggiornato.num_credito_dato;
-    if (aggiornato.num_credito_dare !== undefined) aggiornato.credito_saldo = aggiornato.num_credito_dare;
+    aggiornato.data = aggiornato.data_operazione;
+    aggiornato.credito_richiesto = aggiornato.num_credito_rich;
+    aggiornato.credito_dato = aggiornato.num_credito_dato;
+    aggiornato.credito_saldo = aggiornato.num_credito_dare;
 
     const noteNuove = document.getElementById("edit_note").value;
     aggiornato.note = noteNuove;
-    if ("informazioni" in aggiornato) aggiornato.informazioni = noteNuove;
 
     const accNum = Number(String(aggiornato.importo_acconto ?? 0).replace(",", ".")) || 0;
     const salNum = Number(String(aggiornato.importo_saldo ?? 0).replace(",", ".")) || 0;
