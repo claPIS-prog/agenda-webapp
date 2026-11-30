@@ -116,6 +116,28 @@ function toNum(val, fallback = 0) {
     return Number.isFinite(n) ? n : fallback;
 }
 
+function formattaDataIt(val, fallback = 'N/D') {
+    const raw = String(val ?? '').trim();
+    if (!raw || raw === '-' || raw === 'None' || raw === 'null' || raw === 'N/D') return fallback;
+
+    const isoMatch = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (isoMatch) {
+        return `${isoMatch[3].padStart(2, '0')}/${isoMatch[2].padStart(2, '0')}/${isoMatch[1]}`;
+    }
+
+    const itMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (itMatch) {
+        return `${itMatch[1].padStart(2, '0')}/${itMatch[2].padStart(2, '0')}/${itMatch[3]}`;
+    }
+
+    const parsed = new Date(raw);
+    if (!Number.isNaN(parsed.getTime())) {
+        return parsed.toLocaleDateString('it-IT');
+    }
+
+    return raw;
+}
+
 function formattaNrCrediti(val) {
     const n = toNum(val, 0);
     return Number.isInteger(n) ? String(n) : String(n).replace(/\.?0+$/, '');
@@ -215,7 +237,8 @@ async function caricaLista() {
             const tipoClass = tipoLower === 'nuovo' ? 'nuovo' : (tipoLower === 'omaggio' ? 'omaggio' : 'rinnovo');
             const tipoLabel = tipoLower === 'nuovo' ? '🆕 NUOVO' : (tipoLower === 'omaggio' ? '🎁 OMAGGIO' : '🔄 RINNOVO');
             const rawDataOp = i.data_operazione || i.data;
-            const data = rawDataOp ? new Date(rawDataOp).toLocaleDateString('it-IT') : 'N/D';
+            const data = formattaDataIt(rawDataOp, 'N/D');
+            const scadenza = formattaDataIt(i.scadenza || i.data_scadenza || i.data_fine, 'N/D');
             const acconto = toNum(i.importo_acconto ?? i.acconto ?? i.importo, 0).toFixed(2);
             const saldo = toNum(i.importo_saldo ?? i.saldo, 0).toFixed(2);
             const rich = toNum(i.credito_richiesto ?? i.num_credito_rich, 0);
@@ -225,7 +248,7 @@ async function caricaLista() {
             const totNc = toNum(i.val_nc_rich, 0).toFixed(2);
             let html = '<div class="item ' + tipoClass + '">' +
                 '<strong><span class="badge ' + tipoClass + '">' + tipoLabel + '</span>' + (i.nominativo || '') + '</strong>' +
-                '<small>📅 Data: ' + data + ' | ⏰ Scadenza: ' + (i.scadenza || 'N/D') + (i.orario_scadenza ? ' ore ' + i.orario_scadenza : '') + '</small>' +
+                '<small>📅 Data: ' + data + ' | ⏰ Scadenza: ' + scadenza + (i.orario_scadenza ? ' ore ' + i.orario_scadenza : '') + '</small>' +
                 '<small>💰 Acconto: € ' + acconto + ' | Saldo: € ' + saldo + '</small>';
             if (rich > 0 || dati > 0) {
                 const boxClass = tipoLower === 'omaggio' ? 'credit-box omaggio' : 'credit-box';
@@ -257,8 +280,8 @@ function generaPDFWhatsApp() {
     const doc = new jsPDF();
     const nominativo = document.getElementById('nominativo').value || 'Tutti';
     const tipo = document.getElementById('tipo').value || 'Tutti';
-    const dataDa = document.getElementById('data_da').value || 'N/D';
-    const dataA = document.getElementById('data_a').value || 'N/D';
+    const dataDa = formattaDataIt(document.getElementById('data_da').value, 'N/D');
+    const dataA = formattaDataIt(document.getElementById('data_a').value, 'N/D');
     doc.setFontSize(16); doc.text('Lista Calcoli', 105, 20, { align: 'center' });
     doc.setFontSize(10);
     doc.text(`Nominativo: ${nominativo} | Tipo: ${tipo}`, 20, 32);
@@ -272,11 +295,12 @@ function generaPDFWhatsApp() {
         const tipoLower = String(i.tipo || '').trim().toLowerCase();
         const tipoLabel = tipoLower === 'nuovo' ? 'NUOVO' : (tipoLower === 'omaggio' ? 'OMAGGIO' : 'RINNOVO');
         const rawDataOp = i.data_operazione || i.data;
-        const data = rawDataOp ? new Date(rawDataOp).toLocaleDateString('it-IT') : 'N/D';
+        const data = formattaDataIt(rawDataOp, 'N/D');
+        const scadenza = formattaDataIt(i.scadenza || i.data_scadenza || i.data_fine, 'N/D');
         doc.setFont(undefined, 'bold');
         doc.text(`${tipoLabel} - ${i.nominativo || ''}`, 20, y); y += 5;
         doc.setFont(undefined, 'normal');
-        doc.text(`Data: ${data} | Scadenza: ${i.scadenza || 'N/D'}${i.orario_scadenza ? ' ore ' + i.orario_scadenza : ''}`, 20, y); y += 5;
+        doc.text(`Data: ${data} | Scadenza: ${scadenza}${i.orario_scadenza ? ' ore ' + i.orario_scadenza : ''}`, 20, y); y += 5;
         const acconto = toNum(i.importo_acconto ?? i.acconto ?? i.importo, 0).toFixed(2);
         const saldo = toNum(i.importo_saldo ?? i.saldo, 0).toFixed(2);
         doc.text(`Acconto: EUR ${acconto} | Saldo: EUR ${saldo}`, 20, y); y += 5;
