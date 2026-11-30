@@ -56,8 +56,8 @@
   .section-box {
     border: 1px solid #e2e8f0;
     border-radius: 8px;
-    padding: 14px;
-    margin-bottom: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
     background: #f8fafc;
   }
   .section-title {
@@ -66,43 +66,53 @@
     color: #0f172a;
     text-transform: uppercase;
     letter-spacing: 0.4px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
-  .grid-2 {
+  .compact-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    grid-template-columns: 155px minmax(115px, 1fr) minmax(115px, 1fr);
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
   }
-  @media (max-width: 640px) {
-    .grid-2 { grid-template-columns: 1fr; }
-  }
-  .sub-row {
-    margin-bottom: 10px;
-  }
-  .sub-row:last-child {
+  .compact-row:last-child {
     margin-bottom: 0;
   }
-  .sub-label {
+  .compact-label {
     font-size: 12px;
     font-weight: bold;
     color: #334155;
-    margin-bottom: 4px;
+    white-space: nowrap;
   }
-  .field label {
-    display: block;
+  .compact-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .compact-tag {
     font-size: 11px;
     font-weight: bold;
     color: #475569;
-    margin-bottom: 3px;
+    white-space: nowrap;
   }
-  .field input {
+  .compact-row input {
     width: 100%;
-    padding: 8px 10px;
+    padding: 6px 8px;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
-    font-size: 13px;
+    font-size: 12px;
     color: #1e293b;
     background: #ffffff;
+  }
+  @media (max-width: 560px) {
+    .compact-row {
+      grid-template-columns: 118px 1fr 1fr;
+      gap: 6px;
+    }
+    .compact-tag {
+      display: none;
+    }
   }
 
   .actions {
@@ -189,45 +199,39 @@
     <div class="section-box">
       <div class="section-title">1) Sezione Crediti</div>
 
-      <div class="sub-row">
-        <div class="sub-label">Crediti Richiesti</div>
-        <div class="grid-2">
-          <div class="field">
-            <label for="cred_rich_da">Data da...</label>
-            <input type="date" id="cred_rich_da">
-          </div>
-          <div class="field">
-            <label for="cred_rich_a">Data a...</label>
-            <input type="date" id="cred_rich_a">
-          </div>
+      <div class="compact-row">
+        <label class="compact-label" for="cred_rich_da">Crediti Richiesti</label>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">Da</span>
+          <input type="date" id="cred_rich_da" aria-label="Crediti Richiesti Data da">
+        </div>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">A</span>
+          <input type="date" id="cred_rich_a" aria-label="Crediti Richiesti Data a">
         </div>
       </div>
 
-      <div class="sub-row">
-        <div class="sub-label">Crediti Dati</div>
-        <div class="grid-2">
-          <div class="field">
-            <label for="cred_dati_da">Data da...</label>
-            <input type="date" id="cred_dati_da">
-          </div>
-          <div class="field">
-            <label for="cred_dati_a">Data a...</label>
-            <input type="date" id="cred_dati_a">
-          </div>
+      <div class="compact-row">
+        <label class="compact-label" for="cred_dati_da">Crediti Dati</label>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">Da</span>
+          <input type="date" id="cred_dati_da" aria-label="Crediti Dati Data da">
+        </div>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">A</span>
+          <input type="date" id="cred_dati_a" aria-label="Crediti Dati Data a">
         </div>
       </div>
 
-      <div class="sub-row">
-        <div class="sub-label">Crediti Saldati</div>
-        <div class="grid-2">
-          <div class="field">
-            <label for="cred_sald_da">Data da...</label>
-            <input type="date" id="cred_sald_da">
-          </div>
-          <div class="field">
-            <label for="cred_sald_a">Data a...</label>
-            <input type="date" id="cred_sald_a">
-          </div>
+      <div class="compact-row">
+        <label class="compact-label" for="cred_sald_da">Crediti Saldati</label>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">Da</span>
+          <input type="date" id="cred_sald_da" aria-label="Crediti Saldati Data da">
+        </div>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">A</span>
+          <input type="date" id="cred_sald_a" aria-label="Crediti Saldati Data a">
         </div>
       </div>
     </div>
@@ -236,45 +240,39 @@
     <div class="section-box">
       <div class="section-title">2) Sezione Pagamenti</div>
 
-      <div class="sub-row">
-        <div class="sub-label">Concordati</div>
-        <div class="grid-2">
-          <div class="field">
-            <label for="pag_conc_da">Data da...</label>
-            <input type="date" id="pag_conc_da">
-          </div>
-          <div class="field">
-            <label for="pag_conc_a">Data a...</label>
-            <input type="date" id="pag_conc_a">
-          </div>
+      <div class="compact-row">
+        <label class="compact-label" for="pag_conc_da">Concordati</label>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">Da</span>
+          <input type="date" id="pag_conc_da" aria-label="Concordati Data da">
+        </div>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">A</span>
+          <input type="date" id="pag_conc_a" aria-label="Concordati Data a">
         </div>
       </div>
 
-      <div class="sub-row">
-        <div class="sub-label">Acconti</div>
-        <div class="grid-2">
-          <div class="field">
-            <label for="pag_acc_da">Data da...</label>
-            <input type="date" id="pag_acc_da">
-          </div>
-          <div class="field">
-            <label for="pag_acc_a">Data a...</label>
-            <input type="date" id="pag_acc_a">
-          </div>
+      <div class="compact-row">
+        <label class="compact-label" for="pag_acc_da">Acconti</label>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">Da</span>
+          <input type="date" id="pag_acc_da" aria-label="Acconti Data da">
+        </div>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">A</span>
+          <input type="date" id="pag_acc_a" aria-label="Acconti Data a">
         </div>
       </div>
 
-      <div class="sub-row">
-        <div class="sub-label">Saldati</div>
-        <div class="grid-2">
-          <div class="field">
-            <label for="pag_sald_da">Data da...</label>
-            <input type="date" id="pag_sald_da">
-          </div>
-          <div class="field">
-            <label for="pag_sald_a">Data a...</label>
-            <input type="date" id="pag_sald_a">
-          </div>
+      <div class="compact-row">
+        <label class="compact-label" for="pag_sald_da">Saldati</label>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">Da</span>
+          <input type="date" id="pag_sald_da" aria-label="Saldati Data da">
+        </div>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">A</span>
+          <input type="date" id="pag_sald_a" aria-label="Saldati Data a">
         </div>
       </div>
     </div>
@@ -282,13 +280,14 @@
     <!-- 3) Sezione Nominativi -->
     <div class="section-box">
       <div class="section-title">3) Sezione Nominativi</div>
-      <div class="grid-2">
-        <div class="field">
-          <label for="nom_da">Nominativi Da...</label>
+      <div class="compact-row">
+        <label class="compact-label" for="nom_da">Nominativi</label>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">Da</span>
           <input type="text" id="nom_da" list="dlNominativi" placeholder="Da nominativo...">
         </div>
-        <div class="field">
-          <label for="nom_a">Nominativi a...</label>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">A</span>
           <input type="text" id="nom_a" list="dlNominativi" placeholder="A nominativo...">
         </div>
       </div>
@@ -298,13 +297,14 @@
     <!-- 4) Sezione Reseller -->
     <div class="section-box">
       <div class="section-title">4) Sezione Reseller</div>
-      <div class="grid-2">
-        <div class="field">
-          <label for="res_da">Reseller Da...</label>
+      <div class="compact-row">
+        <label class="compact-label" for="res_da">Reseller</label>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">Da</span>
           <input type="text" id="res_da" list="dlReseller" placeholder="Da reseller...">
         </div>
-        <div class="field">
-          <label for="res_a">Reseller a...</label>
+        <div class="compact-input-wrap">
+          <span class="compact-tag">A</span>
           <input type="text" id="res_a" list="dlReseller" placeholder="A reseller...">
         </div>
       </div>
