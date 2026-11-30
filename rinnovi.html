@@ -71,14 +71,16 @@ small { color: #666; font-size: 11px; display: block; margin-top: 2px; }
 <div class="toast" id="toast"></div>
 
 <script>
-const tg = window.Telegram.WebApp; 
-tg.expand();
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+if (tg && typeof tg.expand === 'function') {
+    tg.expand();
+}
 let creds = [];
 
 function getH(t){
     const h = {};
     if(t) h['Content-Type'] = t;
-    if(tg.initData) h['X-Telegram-Init-Data'] = tg.initData;
+    if(tg && tg.initData) h['X-Telegram-Init-Data'] = tg.initData;
     return h;
 }
 
@@ -88,9 +90,14 @@ async function init(){
         const r = await fetch('/api/nominativi', {headers: getH()});
         const n = await r.json();
         const s = document.getElementById('r_nom');
-        n.forEach(x => {
-            const nome = x.nominativo || x.nome || '';
-            s.innerHTML += `<option value="${x.id}" data-nome="${encodeURIComponent(nome)}">${nome}</option>`;
+        (Array.isArray(n) ? n : []).forEach(x => {
+            const nome = (x.nominativo || x.nome || x.cliente || '').trim();
+            if(!nome && x.id === undefined) return;
+            const opt = document.createElement('option');
+            opt.value = x.id !== undefined ? x.id : nome;
+            opt.textContent = nome || `#${x.id}`;
+            opt.dataset.nome = nome;
+            s.appendChild(opt);
         });
     } catch(e) { console.error("Errore caricamento nominativi:", e); }
     
@@ -104,10 +111,13 @@ async function init(){
         const r = await fetch('/api/crediti_disponibili', {headers: getH()});
         creds = await r.json();
         const s = document.getElementById('r_cred');
-        creds.forEach(c => {
+        (Array.isArray(creds) ? creds : []).forEach(c => {
             const label = c.fornitore || c.tipo || 'Movimento';
             const val = Number(c.valore || 0).toFixed(2);
-            s.innerHTML += `<option value="${c.id}">#${c.id} ${label} (Qta:${c.quantita} €${val})</option>`;
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = `#${c.id} ${label} (Qta:${c.quantita} €${val})`;
+            s.appendChild(opt);
         });
     } catch(e) { console.error("Errore caricamento crediti:", e); }
 }
@@ -126,25 +136,33 @@ async function salva(){
     }
 
     const optNom = selNom.options[selNom.selectedIndex];
-    const nomeNominativo = optNom && optNom.dataset.nome
-        ? decodeURIComponent(optNom.dataset.nome)
-        : (optNom ? optNom.textContent.trim() : "");
-    
+    const nomeNominativo = (optNom && (optNom.dataset.nome || optNom.textContent || '')).trim();
+    if(!nomeNominativo) {
+        alert("⚠️ Nominativo non valido");
+        return;
+    }
+
     const selCred = document.getElementById('r_cred');
     const credId = selCred.value ? parseInt(selCred.value) : null;
     const numerazTransCrediti = credId ? `#${credId}` : "";
 
+    const acc = parseFloat(document.getElementById('r_acc').value) || 0;
+    const sal = parseFloat(document.getElementById('r_sal').value) || 0;
+
     const d = {
-        nominativo_id: parseInt(selNom.value),
+        nominativo_id: /^\d+$/.test(selNom.value) ? parseInt(selNom.value) : null,
         nominativo: nomeNominativo,
         tipo: document.getElementById('r_tipo').value,
+        data: document.getElementById('r_data').value,
         data_operazione: document.getElementById('r_data').value,
         mesi: parseInt(document.getElementById('r_mesi').value) || 12,
         scadenza: document.getElementById('r_scad').value,
-        importo_acconto: parseFloat(document.getElementById('r_acc').value) || 0,
-        importo_saldo: parseFloat(document.getElementById('r_sal').value) || 0,
+        importo: acc + sal,
+        importo_acconto: acc,
+        importo_saldo: sal,
         credito_id: credId,
         numeraz_trans_crediti: numerazTransCrediti,
+        NumerazTransCrediti: numerazTransCrediti,
         num_credito_rich: parseInt(document.getElementById('r_cred_rich').value) || 0,
         num_credito_dato: parseInt(document.getElementById('r_cred_dato').value) || 0,
         num_credito_dare: parseInt(document.getElementById('r_cred_saldo').value) || 0,
@@ -157,13 +175,22 @@ async function salva(){
         const r = await fetch('/api/rinnovo', {
             method:'POST',
             headers: getH('application/json'),
-            body: JSON.stringify({dati: d})
+            body: JSON.stringify({ ...d, dati: d })
         });
-        if(!r.ok) throw new Error("Errore server: " + r.status);
+        if(!r.ok) {
+            let errDet = "Errore server: " + r.status;
+            try {
+                const errJson = await r.json();
+                if (errJson && errJson.detail) errDet = errJson.detail;
+            } catch(_) {}
+            throw new Error(errDet);
+        }
         
         document.getElementById('toast').textContent = "✅ Rinnovo salvato!";
         document.getElementById('toast').classList.add('show');
-        setTimeout(() => tg.close(), 1000);
+        setTimeout(() => {
+            if (tg && typeof tg.close === 'function') tg.close();
+        }, 1000);
     } catch(e) {
         alert("❌ Errore: " + e.message);
     }
