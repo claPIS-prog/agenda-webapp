@@ -73,6 +73,7 @@
   }
   .btn:active { opacity: 0.85; }
   .btn-green { background: #2e7d32; }
+  .btn-wa { background: #25d366; color: #ffffff; }
   .btn-info { background: #0277bd; }
   .btn-warn { background: #ef6c00; }
   .btn-danger { background: #c62828; }
@@ -279,6 +280,7 @@
 <script>
   let tuttiRinnovi = [];
   let mappaNominativi = {};
+  let mappaTelefoni = {};
   let idxCorrente = -1;
 
   try {
@@ -334,42 +336,71 @@
     return "Senza nominativo";
   }
 
-  function leggiDataOp(it) {
-    return it.data || it.data_operazione || "-";
+  function normalizzaCifreTelefono(val) {
+    let cifre = String(val || "").replace(/\D+/g, "");
+    if (!cifre) return "";
+    if (cifre.startsWith("00")) cifre = cifre.slice(2);
+    if (cifre.length === 10 && cifre.startsWith("3")) cifre = "39" + cifre;
+    return cifre;
   }
 
-  function leggiScadenza(it) {
-    return it.scadenza || it.data_scadenza || it.data_fine || "-";
-  }
+  function trovaNumeroWhatsapp(it) {
+    if (!it || typeof it !== "object") return "";
+    const diretto = normalizzaCifreTelefono(it.cellulare || it.telefono || it.whatsapp || "");
+    if (diretto) return diretto;
 
-  function leggiTipo(it) {
-    return it.tipo || "-";
-  }
-
-  function leggiMesi(it) {
-    const m = it.mesi;
-    return (m === undefined || m === null || m === "") ? "-" : String(m);
-  }
-
-  function leggiAcconto(it) {
-    const v = it.importo_acconto ?? it.acconto ?? 0;
-    const n = Number(String(v).replace(",", "."));
-    return Number.isFinite(n) ? `${n.toFixed(2)} €` : `${v} €`;
-  }
-
-  function leggiSaldo(it) {
-    const v = it.importo_saldo ?? it.saldo ?? 0;
-    const n = Number(String(v).replace(",", "."));
-    return Number.isFinite(n) ? `${n.toFixed(2)} €` : `${v} €`;
-  }
-
-  function leggiNote(it) {
-    for (const k of ["note", "informazioni", "info", "informazioni_note"]) {
-      if (it[k] !== undefined && it[k] !== null && String(it[k]).trim() !== "") {
-        return String(it[k]);
-      }
+    const idNom = it.nominativo_id ?? it.cliente_id;
+    if (idNom !== undefined && idNom !== null && mappaTelefoni["id_" + String(idNom)]) {
+      return mappaTelefoni["id_" + String(idNom)];
     }
+
+    const nomeChiave = leggiNome(it).trim().toLowerCase();
+    if (nomeChiave && mappaTelefoni["nom_" + nomeChiave]) {
+      return mappaTelefoni["nom_" + nomeChiave];
+    }
+
     return "";
+  }
+
+  function formattaDataGGMMAAAA(val) {
+    const raw = String(val || "").trim();
+    if (!raw) return "GG/MM/AAAA";
+    const isoMatch = raw.match(/^(\d{4})[-/](\d{2})[-/](\d{2})/);
+    if (isoMatch) {
+      return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+    }
+    const itMatch = raw.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+    if (itMatch) {
+      return `${itMatch[1]}/${itMatch[2]}/${itMatch[3]}`;
+    }
+    return raw;
+  }
+
+  function componiMessaggioWhatsapp(it) {
+    const nominativo = leggiNome(it);
+    const dataEffettuata = formattaDataGGMMAAAA(it.data || it.data_operazione || "");
+    const dataScadenza = formattaDataGGMMAAAA(it.scadenza || it.data_scadenza || it.data_fine || "");
+    return `Ciao ${nominativo}, la tua ricarica richiesta è stata effettuata il giorno ${dataEffettuata} con scadenza ${dataScadenza}. Grazie.`;
+  }
+
+  function inviaWhatsapp(idx) {
+    const item = tuttiRinnovi[idx];
+    if (!item) return;
+
+    const numero = trovaNumeroWhatsapp(item);
+    const messaggio = componiMessaggioWhatsapp(item);
+    const testoEncoded = encodeURIComponent(messaggio);
+    const url = numero
+      ? `https://wa.me/${numero}?text=${testoEncoded}`
+      : `https://wa.me/?text=${testoEncoded}`;
+
+    try {
+      if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.openLink === "function") {
+        window.Telegram.WebApp.openLink(url);
+        return;
+      }
+    } catch (e) {}
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 
   function formattaNumeroBreve(v) {
@@ -380,9 +411,9 @@
   }
 
   function formattaCrediti(it) {
-    const dato = it.num_credito_dato ?? it.credito_dato ?? it.CreditoDato ?? it.creditodato;
-    const rich = it.num_credito_rich ?? it.credito_richiesto ?? it.CreditoRichiesto ?? it.creditorichiesto;
-    if ((dato !== undefined && dato !== null && dato !== "") || (rich !== undefined && rich !== null && rich !== "")) {
+    const dato = it.credito_dato ?? it.CreditoDato ?? it.creditodato;
+    const rich = it.credito_richiesto ?? it.CreditoRichiesto ?? it.creditorichiesto;
+    if (dato !== undefined && dato !== null && dato !== "" || rich !== undefined && rich !== null && rich !== "") {
       return `${formattaNumeroBreve(dato ?? 0)}/${formattaNumeroBreve(rich ?? 0)}`;
     }
     return "0/0";
@@ -419,31 +450,32 @@
     box.innerHTML = items.map((it) => {
       const idx = tuttiRinnovi.indexOf(it);
       const nom = leggiNome(it);
-      const dataOp = leggiDataOp(it);
-      const scad = leggiScadenza(it);
+      const dataOp = it.data || it.data_operazione || "-";
+      const scad = it.scadenza || it.data_scadenza || it.data_fine || "-";
       const pag = it.metodo_pagamento || it.pagamento || "-";
       const cred = formattaCrediti(it);
-      const impRaw = it.importo ?? it.Importo ?? ((Number(it.importo_acconto || 0) + Number(it.importo_saldo || 0)) || 0);
+      const impRaw = it.importo ?? it.Importo ?? 0;
       const impNum = Number(String(impRaw).replace(",", "."));
       const impTesto = Number.isFinite(impNum) ? `${impNum.toFixed(0)} €` : `${impRaw} €`;
-      const noteText = leggiNote(it);
-      const noteHtml = noteText ? `<br><strong>Note:</strong> ${noteText}` : "";
+      const noteText = it.note || it.informazioni || "";
+      const noteHtml = noteText ? `<br><strong>Note:</strong> ${String(noteText)}` : "";
 
       return `
         <div class="card-item">
           <div class="card-top">
-            <span>${nom}</span>
+            <span>${String(nom)}</span>
             <span class="importo-badge">${impTesto}</span>
           </div>
           <div class="card-meta">
-            <strong>Data:</strong> ${dataOp} &nbsp;|&nbsp;
-            <strong>Scadenza:</strong> ${scad} &nbsp;|&nbsp;
-            <strong>Pagamento:</strong> ${pag} &nbsp;|&nbsp;
+            <strong>Data:</strong> ${String(dataOp)} &nbsp;|&nbsp;
+            <strong>Scadenza:</strong> ${String(scad)} &nbsp;|&nbsp;
+            <strong>Pagamento:</strong> ${String(pag)} &nbsp;|&nbsp;
             <strong>Crediti:</strong> ${cred}
             ${noteHtml}
           </div>
           <div class="card-actions">
             <button type="button" class="btn btn-info btn-sm" onclick="apriNoteDettagli(${idx})">📝 Note / Dettagli</button>
+            <button type="button" class="btn btn-wa btn-sm" onclick="inviaWhatsapp(${idx})">💬 WhatsApp</button>
             <button type="button" class="btn btn-warn btn-sm" onclick="apriModifica(${idx})">✏️ Modifica</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="cancellaRinnovo(${idx})">🗑️ Cancella</button>
           </div>
@@ -478,27 +510,11 @@
     if (!item) return;
     idxCorrente = idx;
 
-    const nomeCliente = leggiNome(item);
-    document.getElementById("dettaglioTitolo").textContent = `📄 Dettagli Rinnovo: ${nomeCliente}`;
-
-    const righe = [
-      ["Nominativo", nomeCliente],
-      ["Tipo", leggiTipo(item)],
-      ["Data Operazione", leggiDataOp(item)],
-      ["Mesi", leggiMesi(item)],
-      ["Scadenza", leggiScadenza(item)],
-      ["Acconto", leggiAcconto(item)],
-      ["Saldo", leggiSaldo(item)],
-      ["Crediti (Dato/Richiesto)", formattaCrediti(item)],
-      ["Credito Saldo", formattaNumeroBreve(item.num_credito_dare ?? item.credito_saldo ?? 0)],
-      ["Data Cred. Richiesto", item.data_credito_rinnovo_rich || item.data_cred_richiesto || "-"],
-      ["Data Cred. Dato", item.data_credito_rinnovo_dato || item.data_cred_dato || "-"],
-      ["Note", leggiNote(item) || "-"]
-    ];
-
+    document.getElementById("dettaglioTitolo").textContent = `📄 Dettagli Rinnovo: ${leggiNome(item)}`;
     const corpo = document.getElementById("dettaglioCorpo");
-    corpo.innerHTML = righe.map(([etichetta, val]) => {
-      return `<div class="detail-row"><strong>${etichetta}:</strong> ${val}</div>`;
+    corpo.innerHTML = Object.entries(item).map(([k, v]) => {
+      const val = v === null || v === undefined || v === "" ? "-" : String(v);
+      return `<div class="detail-row"><strong>${k}:</strong> ${val}</div>`;
     }).join("");
 
     document.getElementById("btnDettaglioModifica").onclick = function () {
@@ -515,7 +531,14 @@
     idxCorrente = idx;
 
     const campiNoteKeys = ["note", "informazioni", "info"];
-    document.getElementById("edit_note").value = leggiNote(item);
+    let noteVal = "";
+    for (const k of campiNoteKeys) {
+      if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== "") {
+        noteVal = String(item[k]);
+        break;
+      }
+    }
+    document.getElementById("edit_note").value = noteVal;
 
     const contenitore = document.getElementById("editCampiDinamici");
     const escluse = new Set(["id", ...campiNoteKeys]);
@@ -610,6 +633,7 @@
 
   async function caricaNominativi() {
     mappaNominativi = {};
+    mappaTelefoni = {};
     for (const url of ["/api/nominativi", "/api/contatti"]) {
       try {
         const res = await fetch(url, { headers: getAuthHeaders() });
@@ -618,9 +642,19 @@
         const arr = estraiArray(json);
         if (arr.length > 0) {
           arr.forEach((x) => {
-            const nome = (x && typeof x === "object") ? (x.nominativo || x.nome || x.cliente || "") : String(x || "");
-            if (x && typeof x === "object" && x.id !== undefined && x.id !== null && nome.trim()) {
-              mappaNominativi[String(x.id)] = nome.trim();
+            if (!x || typeof x !== "object") return;
+            const nome = String(x.nominativo || x.nome || x.cliente || "").trim();
+            if (x.id !== undefined && x.id !== null && nome) {
+              mappaNominativi[String(x.id)] = nome;
+            }
+            const cifre = normalizzaCifreTelefono(x.cellulare || x.telefono || x.whatsapp || "");
+            if (cifre) {
+              if (x.id !== undefined && x.id !== null) {
+                mappaTelefoni["id_" + String(x.id)] = cifre;
+              }
+              if (nome) {
+                mappaTelefoni["nom_" + nome.toLowerCase()] = cifre;
+              }
             }
           });
           popolaDatalistNominativi(arr.map((x) => (x && typeof x === "object") ? (x.nominativo || x.nome || x.cliente || "") : String(x || "")));
@@ -638,7 +672,7 @@
 
     await caricaNominativi();
 
-    for (const url of ["/api/rinnovi"]) {
+    for (const url of ["/api/rinnovi", "/api/calcoli?tipo=Rinnovo"]) {
       try {
         const res = await fetch(url, { headers: getAuthHeaders() });
         if (!res.ok) continue;
