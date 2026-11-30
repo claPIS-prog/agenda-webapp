@@ -64,7 +64,6 @@ def _leggi_tabella_semplice(table_name: str, order_col: str = "id"):
         from db import db_conn
     except Exception:
         return []
-
     conn = db_conn()
     try:
         with conn.cursor() as cur:
@@ -90,23 +89,20 @@ def _leggi_tabella_semplice(table_name: str, order_col: str = "id"):
         conn.close()
 
 
-async def _crea_voce_tabella(table_name: str, request: Request, campi_chiave: tuple[str, ...]):
+async def _crea_voce_tabella(table_name: str, request: Request, campi_chiave: tuple):
     tab = _nome_tabella_sicuro(table_name)
     _verifica_utente_se_disponibile(request)
     try:
         payload = await request.json()
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
-
     raw_data = payload or {}
     data = raw_data.get("dati") if isinstance(raw_data.get("dati"), dict) else raw_data
     merged = {**raw_data, **(data if isinstance(data, dict) else {})}
-
     try:
         from db import db_conn
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
-
     conn = db_conn()
     try:
         with conn.cursor() as cur:
@@ -115,7 +111,6 @@ async def _crea_voce_tabella(table_name: str, request: Request, campi_chiave: tu
             tab_exists = bool(
                 tab_row and (tab_row["tab"] if isinstance(tab_row, dict) else tab_row[0])
             )
-
             if tab == "note":
                 if not tab_exists:
                     cur.execute(
@@ -129,7 +124,6 @@ async def _crea_voce_tabella(table_name: str, request: Request, campi_chiave: tu
                         )
                         """
                     )
-
                 cur.execute(
                     """
                     SELECT column_name
@@ -141,13 +135,11 @@ async def _crea_voce_tabella(table_name: str, request: Request, campi_chiave: tu
                 colonne_reali = {
                     (r["column_name"] if isinstance(r, dict) else r[0]) for r in cols_rows
                 }
-
                 nom_id = merged.get("nominativo_id")
                 try:
                     nom_id = int(nom_id) if nom_id not in (None, "") else None
                 except Exception:
                     nom_id = None
-
                 nom_testo = str(merged.get("nominativo") or merged.get("nome") or "").strip()
                 if not nom_testo and nom_id is not None:
                     for t_nom in ("nominativi", "contatti", "clienti", "anagrafica"):
@@ -163,13 +155,11 @@ async def _crea_voce_tabella(table_name: str, request: Request, campi_chiave: tu
                                     break
                         except Exception:
                             conn.rollback()
-
                 msg_testo = str(
                     merged.get("messaggio") or merged.get("testo") or merged.get("nota") or ""
                 ).strip()
                 if not msg_testo and not nom_testo:
                     raise HTTPException(status_code=400, detail="Messaggio obbligatorio")
-
                 mappa_note = {
                     "nominativo_id": nom_id,
                     "nominativo": nom_testo,
@@ -179,17 +169,14 @@ async def _crea_voce_tabella(table_name: str, request: Request, campi_chiave: tu
                     "nota": msg_testo,
                     "creato_il": datetime.now(timezone.utc).isoformat(),
                 }
-
                 cols_insert = []
                 vals_insert = []
                 for col_name, val in mappa_note.items():
                     if col_name in colonne_reali and val is not None and col_name != "id":
                         cols_insert.append(col_name)
                         vals_insert.append(val)
-
                 if not cols_insert:
                     raise HTTPException(status_code=500, detail="Nessuna colonna compatibile trovata nella tabella note")
-
                 placeholders = ", ".join(["%s"] * len(cols_insert))
                 cols_sql = ", ".join(cols_insert)
                 cur.execute(
@@ -208,7 +195,6 @@ async def _crea_voce_tabella(table_name: str, request: Request, campi_chiave: tu
                         res_row["creato_il"] = mappa_note["creato_il"]
                     return {"ok": True, **res_row}
                 return {"ok": True, "nominativo": nom_testo, "messaggio": msg_testo}
-
             valore = ""
             for chiave in campi_chiave:
                 if merged.get(chiave) is not None and str(merged.get(chiave)).strip():
@@ -221,7 +207,6 @@ async def _crea_voce_tabella(table_name: str, request: Request, campi_chiave: tu
                         break
             if not valore:
                 raise HTTPException(status_code=400, detail="Valore obbligatorio")
-
             if not tab_exists:
                 cur.execute(
                     f"""
@@ -257,7 +242,6 @@ def _elimina_voce_tabella(table_name: str, item_id: int, request: Request):
         from db import db_conn
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
-
     conn = db_conn()
     try:
         with conn.cursor() as cur:
@@ -277,13 +261,12 @@ def _elimina_voce_tabella(table_name: str, item_id: int, request: Request):
         conn.close()
 
 
-def _aggiorna_record_dinamico(item_id: int, data: dict, request: Request = None, tabelle_target: tuple[str, ...] = ("nominativi", "contatti", "clienti", "anagrafica", "scadenze", "calcoli", "rinnovi")):
+def _aggiorna_record_dinamico(item_id: int, data: dict, request: Request = None, tabelle_target: tuple = ("nominativi", "contatti", "clienti", "anagrafica", "scadenze", "calcoli", "rinnovi")):
     _verifica_utente_se_disponibile(request)
     try:
         from db import db_conn
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
-
     conn = db_conn()
     try:
         with conn.cursor() as cur:
@@ -295,10 +278,8 @@ def _aggiorna_record_dinamico(item_id: int, data: dict, request: Request = None,
                 )
                 if not tab_exists:
                     continue
-
                 if tab in ("calcoli", "rinnovi", "rinnovo"):
                     _assicura_colonne_rinnovi(cur, tab)
-
                 cur.execute(
                     """
                     SELECT column_name
@@ -311,7 +292,6 @@ def _aggiorna_record_dinamico(item_id: int, data: dict, request: Request = None,
                 colonne_tabella = {
                     (r["column_name"] if isinstance(r, dict) else r[0]) for r in cols_rows
                 }
-
                 aggiornabili = []
                 valori = []
                 for k, v in (data or {}).items():
@@ -319,15 +299,12 @@ def _aggiorna_record_dinamico(item_id: int, data: dict, request: Request = None,
                     if col_pulita and col_pulita != "id" and col_pulita in colonne_tabella:
                         aggiornabili.append(f"{col_pulita} = %s")
                         valori.append(v)
-
                 if not aggiornabili:
                     continue
-
                 cur.execute(f"SELECT id FROM {tab} WHERE id = %s", (int(item_id),))
                 esiste = cur.fetchone()
                 if not esiste:
                     continue
-
                 valori.append(int(item_id))
                 sql = f"UPDATE {tab} SET {', '.join(aggiornabili)} WHERE id = %s RETURNING *"
                 cur.execute(sql, valori)
@@ -344,13 +321,12 @@ def _aggiorna_record_dinamico(item_id: int, data: dict, request: Request = None,
         conn.close()
 
 
-def _elimina_record_nominativo(item_id: int, request: Request = None, tabelle_target: tuple[str, ...] = ("nominativi", "contatti", "clienti", "anagrafica", "scadenze", "calcoli", "rinnovi")):
+def _elimina_record_nominativo(item_id: int, request: Request = None, tabelle_target: tuple = ("nominativi", "contatti", "clienti", "anagrafica", "scadenze", "calcoli", "rinnovi")):
     _verifica_utente_se_disponibile(request)
     try:
         from db import db_conn
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
-
     conn = db_conn()
     try:
         with conn.cursor() as cur:
@@ -392,7 +368,6 @@ def _leggi_calcoli_fallback(
         raise
     except Exception:
         return {"righe": [], "items": [], "totale": 0, "count": 0, "nuovi": 0, "rinnovi": 0, "omaggi": 0}
-
     conn = db_conn()
     try:
         with conn.cursor() as cur:
@@ -403,7 +378,6 @@ def _leggi_calcoli_fallback(
             )
             if not tab_exists:
                 return {"righe": [], "items": [], "totale": 0, "count": 0, "nuovi": 0, "rinnovi": 0, "omaggi": 0}
-
             cur.execute(
                 """
                 SELECT column_name
@@ -418,7 +392,6 @@ def _leggi_calcoli_fallback(
             col_nom = next((c for c in ("nominativo", "nome", "cliente") if c in colonne), None)
             col_data = next((c for c in ("data", "data_operazione", "data_op") if c in colonne), None)
             col_tipo = next((c for c in ("tipo", "categoria") if c in colonne), None)
-
             query = "SELECT * FROM calcoli WHERE 1=1"
             params = []
             if nominativo and col_nom:
@@ -441,7 +414,6 @@ def _leggi_calcoli_fallback(
                 params.append(f"%{tipo.strip()}%")
             if "id" in colonne:
                 query += " ORDER BY id DESC"
-
             cur.execute(query, params)
             rows = cur.fetchall() or []
             righe = []
@@ -450,7 +422,6 @@ def _leggi_calcoli_fallback(
                 if "nominativo" not in d and col_nom and d.get(col_nom) is not None:
                     d["nominativo"] = d[col_nom]
                 righe.append(d)
-
             totale = len(righe)
             return {
                 "righe": righe,
@@ -472,7 +443,6 @@ def _leggi_scadenze_aggregate(request: Request = None):
     rows_tab = _leggi_tabella_semplice("scadenze", "id")
     if rows_tab:
         return rows_tab
-
     risultati = []
     for tab in ("nominativi", "contatti", "clienti", "anagrafica", "calcoli"):
         rows = _leggi_tabella_semplice(tab, "id")
@@ -538,7 +508,6 @@ def _inserisci_rinnovo_adattivo(cur, valori_mappati: dict):
     colonne_reali = {
         (r["column_name"] if isinstance(r, dict) else r[0]) for r in cols_rows
     }
-
     aliases = {
         "nominativo": ["nominativo", "nome", "cliente"],
         "tipo": ["tipo"],
@@ -557,7 +526,6 @@ def _inserisci_rinnovo_adattivo(cur, valori_mappati: dict):
         "metodo_pagamento": ["metodo_pagamento", "pagamento", "modalita_pagamento"],
         "note": ["note", "informazioni", "info"],
     }
-
     colonne_insert = []
     valori_insert = []
     for log_col, val in valori_mappati.items():
@@ -568,10 +536,8 @@ def _inserisci_rinnovo_adattivo(cur, valori_mappati: dict):
         if col_target and col_target not in colonne_insert:
             colonne_insert.append(col_target)
             valori_insert.append(val)
-
     if not colonne_insert:
         raise HTTPException(status_code=500, detail="Nessuna colonna compatibile trovata nella tabella calcoli")
-
     placeholders = ", ".join(["%s"] * len(colonne_insert))
     cols_sql = ", ".join(colonne_insert)
     cur.execute(
@@ -620,6 +586,7 @@ if not _router_calcoli_caricato:
             nominativo, nominativo_da, nominativo_a, tipo, data_da, data_a, request
         )
         return dati.get("righe", [])
+
 
 _router_crediti_caricato = False
 try:
@@ -673,21 +640,17 @@ async def api_rinnovi_saldo_credito(request: Request):
         payload = await request.json()
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
-
     data = payload or {}
     nominativo = str(data.get("nominativo") or "").strip()
     rinnovo_id = data.get("rinnovo_id")
     data_credito_saldo = str(data.get("DataCreditoSaldo") or data.get("data_credito_saldo") or "").strip()
     numero_credito_saldo = str(data.get("NumeroCreditoSaldo") or data.get("numero_credito_saldo") or "").strip()
-
     if not data_credito_saldo or not numero_credito_saldo:
         raise HTTPException(status_code=400, detail="DataCreditoSaldo e NumeroCreditoSaldo sono obbligatori")
-
     try:
         from db import db_conn
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
-
     conn = db_conn()
     try:
         with conn.cursor() as cur:
@@ -700,9 +663,7 @@ async def api_rinnovi_saldo_credito(request: Request):
                 )
                 if not tab_exists:
                     continue
-
                 _assicura_colonne_rinnovi(cur, tab)
-
                 if rinnovo_id not in (None, ""):
                     cur.execute(
                         f"""
@@ -719,7 +680,6 @@ async def api_rinnovi_saldo_credito(request: Request):
                     if cur.fetchone():
                         aggiornato = True
                         break
-
                 if not aggiornato and nominativo:
                     cur.execute(
                         f"""
@@ -741,7 +701,6 @@ async def api_rinnovi_saldo_credito(request: Request):
                     if cur.fetchone():
                         aggiornato = True
                         break
-
         conn.commit()
         return {
             "ok": True,
@@ -760,7 +719,8 @@ async def api_rinnovi_saldo_credito(request: Request):
 @app.get("/api/rinnovo")
 def api_rinnovi_lista(request: Request = None):
     _verifica_utente_se_disponibile(request)
-    dati = _leggi_calcoli_fallback(tipo="Rinnovo", request=request)
+    # CORRETTO: legge TUTTI i tipi (Rinnovo, Nuovo, Omaggio) senza filtro
+    dati = _leggi_calcoli_fallback(tipo="", request=request)
     righe = dati.get("righe", [])
     if righe:
         return righe
@@ -779,7 +739,6 @@ async def api_rinnovi_crea(request: Request):
         payload = await request.json()
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
-
     data = payload or {}
     nominativo = str(
         data.get("nominativo")
@@ -789,6 +748,23 @@ async def api_rinnovi_crea(request: Request):
     ).strip()
     if not nominativo:
         raise HTTPException(status_code=400, detail="Nominativo obbligatorio")
+
+    # CORRETTO: legge il tipo dal payload, default "Rinnovo", normalizzato
+    tipo_raw = str(
+        data.get("tipo")
+        or data.get("Tipo")
+        or data.get("categoria")
+        or ""
+    ).strip()
+    if not tipo_raw:
+        tipo_raw = "Rinnovo"
+    tipo = tipo_raw.capitalize()
+    if tipo.lower() == "rinnovo":
+        tipo = "Rinnovo"
+    elif tipo.lower() == "nuovo":
+        tipo = "Nuovo"
+    elif tipo.lower() == "omaggio":
+        tipo = "Omaggio"
 
     def _num(chiavi, default=0.0):
         for k in chiavi:
@@ -848,7 +824,6 @@ async def api_rinnovi_crea(request: Request):
         from db import db_conn
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
-
     conn = db_conn()
     try:
         with conn.cursor() as cur:
@@ -885,11 +860,10 @@ async def api_rinnovi_crea(request: Request):
                 )
             else:
                 _assicura_colonne_rinnovi(cur, "calcoli")
-
             valori_mappati = {
                 "nominativo": nominativo,
-                "tipo": "Rinnovo",
-                "categoria": "Rinnovo",
+                "tipo": tipo,
+                "categoria": tipo,
                 "data": data_op,
                 "scadenza": scadenza,
                 "numeraz_trans_crediti": numeraz_trans_crediti,
@@ -909,7 +883,7 @@ async def api_rinnovi_crea(request: Request):
         return {
             "ok": True,
             "nominativo": nominativo,
-            "tipo": "Rinnovo",
+            "tipo": tipo,
             "NumerazTransCrediti": numeraz_trans_crediti,
             "CreditoRichiesto": credito_richiesto,
             "CreditoDato": credito_dato,
@@ -941,7 +915,23 @@ async def api_rinnovi_aggiorna(item_id: int, request: Request):
         payload = await request.json()
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
-    return _aggiorna_record_dinamico(item_id, payload or {}, request, ("calcoli", "rinnovi", "rinnovo"))
+    data = payload or {}
+    # Supporta sia payload diretto che payload annidato in "dati"
+    if isinstance(data.get("dati"), dict):
+        data = data.get("dati")
+    # CORRETTO: normalizza il tipo se presente
+    if data.get("tipo"):
+        tipo_raw = str(data.get("tipo")).strip()
+        tl = tipo_raw.lower()
+        if tl == "rinnovo":
+            data["tipo"] = "Rinnovo"
+        elif tl == "nuovo":
+            data["tipo"] = "Nuovo"
+        elif tl == "omaggio":
+            data["tipo"] = "Omaggio"
+        if not data.get("categoria"):
+            data["categoria"] = data["tipo"]
+    return _aggiorna_record_dinamico(item_id, data, request, ("calcoli", "rinnovi", "rinnovo"))
 
 
 @app.delete("/api/rinnovi/{item_id}")
@@ -992,17 +982,14 @@ async def api_nominativi_crea(request: Request):
         payload = await request.json()
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
-
     data = payload or {}
     nominativo = str(data.get("nominativo") or data.get("nome") or "").strip()
     if not nominativo:
         raise HTTPException(status_code=400, detail="Nominativo obbligatorio")
-
     try:
         from db import db_conn
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
-
     conn = db_conn()
     try:
         with conn.cursor() as cur:
@@ -1025,13 +1012,11 @@ async def api_nominativi_crea(request: Request):
                     )
                     """
                 )
-
             telefono = str(data.get("telefono") or "").strip()
             email = str(data.get("email") or "").strip()
             data_op = str(data.get("data") or "").strip()
             stato = str(data.get("stato") or "").strip()
             note = str(data.get("note") or "").strip()
-
             try:
                 cur.execute(
                     """
@@ -1068,7 +1053,10 @@ async def api_nominativi_aggiorna(item_id: int, request: Request):
         payload = await request.json()
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
-    return _aggiorna_record_dinamico(item_id, payload or {}, request)
+    data = payload or {}
+    if isinstance(data.get("dati"), dict):
+        data = data.get("dati")
+    return _aggiorna_record_dinamico(item_id, data, request)
 
 
 @app.delete("/api/contatti/{item_id}")
