@@ -14,7 +14,7 @@ ALL_MODULES = [
     "nominativo", "lista", "scadenze", "rinnovi", "storico_rinnovi",
     "saldo_rinnovi", "reseller", "procuratori", "server", "nota",
     "credenziali", "permessi", "dispositivi", "sistemi_op", "buffett",
-    "pagamenti", "operatori_it", "tabelle", "crediti"
+    "pagamenti", "operatori_it", "tabelle", "crediti", "calcoli", "ingressi"
 ]
 
 TABELLE_COLONNE = {
