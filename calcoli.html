@@ -102,6 +102,23 @@ function nascondiErroreBanner() {
     el.style.display = 'none';
 }
 
+function formattaDataIt(val, fallback = '-') {
+    const raw = String(val ?? '').trim();
+    if (!raw || raw === '-' || raw === 'None' || raw === 'null') return fallback;
+
+    const isoMatch = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (isoMatch) {
+        return `${isoMatch[3].padStart(2, '0')}/${isoMatch[2].padStart(2, '0')}/${isoMatch[1]}`;
+    }
+
+    const itMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (itMatch) {
+        return `${itMatch[1].padStart(2, '0')}/${itMatch[2].padStart(2, '0')}/${itMatch[3]}`;
+    }
+
+    return raw;
+}
+
 function popolaNominativi(righe) {
     const nomi = [...new Set(
         (Array.isArray(righe) ? righe : [])
@@ -152,7 +169,8 @@ function renderCalcoli(payload) {
         const div = document.createElement('div');
         div.className = 'list-item';
         const titolo = r.nominativo || r.fornitore || ('Record #' + (r.id || (idx + 1)));
-        const dataVal = r.data || r.data_acquisto || '-';
+        const dataRaw = r.data || r.data_operazione || r.data_acquisto || '';
+        const dataVal = formattaDataIt(dataRaw, '-');
         const importoVal = (r.importo !== undefined && r.importo !== null) ? r.importo : (r.valore || 0);
         const noteVal = r.note ? ' | Note: ' + r.note : '';
 

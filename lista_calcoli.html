@@ -37,8 +37,11 @@ input, select { width: 100%; padding: 9px; border: 1px solid #ddd; border-radius
 .credit-box.omaggio { background: #e8f5e9; }
 .credit-box.omaggio small { color: #2e7d32; }
 .summary-box { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px; border-radius: 6px; margin: 15px 0; }
-.summary-item { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
+.summary-group-title { font-size: 12px; font-weight: bold; color: #1b5e20; text-transform: uppercase; margin: 8px 0 3px; }
+.summary-group-title:first-child { margin-top: 0; }
+.summary-item { display: flex; justify-content: space-between; padding: 3px 0; font-size: 13px; }
 .summary-item strong { color: #2e7d32; }
+.summary-divider { border-top: 1px solid #c8e6c9; margin: 8px 0; }
 .empty { text-align: center; color: #888; padding: 30px; }
 .error { text-align: center; color: #c62828; padding: 20px; background: #ffebee; border-radius: 6px; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 24px; border-radius: 6px; z-index: 9999; opacity: 0; transition: opacity 0.3s; font-size: 14px; }
@@ -66,14 +69,19 @@ input, select { width: 100%; padding: 9px; border: 1px solid #ddd; border-radius
 </div>
 
 <div class="summary-box" id="summary_box" style="display:none;">
-    <div class="summary-item"><span>🆕 Nuovi:</span><strong id="sum_nuovi">€ 0.00</strong></div>
-    <div class="summary-item"><span>🔄 Rinnovi:</span><strong id="sum_rinnovi">€ 0.00</strong></div>
-    <div class="summary-item"><span>🎁 Omaggi:</span><strong id="sum_omaggi">€ 0.00</strong></div>
-    <div class="summary-item"><span>🎫 Crediti Dare:</span><strong id="sum_dare">0</strong></div>
-    <div class="summary-item"><span>🎁 Crediti Dare Omaggio:</span><strong id="sum_dare_omaggio">0</strong></div>
-    <div class="summary-item"><span>💰 Totale NC:</span><strong id="sum_nc">€ 0.00</strong></div>
-    <div class="summary-item"><span>💰 Totale NC Omaggio:</span><strong id="sum_nc_omaggio">€ 0.00</strong></div>
-    <div class="summary-item" style="border-top:1px solid #c8e6c9;padding-top:6px;margin-top:4px;"><span>TOTALE GENERALE:</span><strong id="sum_totale" style="font-size:15px;">€ 0.00</strong></div>
+    <div class="summary-group-title">Pagamenti</div>
+    <div class="summary-item"><span>Rinnovi Nuovi:</span><strong id="sum_rinnovi_nuovi">€ 0.00</strong></div>
+    <div class="summary-item"><span>Rinnovi Rinnovati:</span><strong id="sum_rinnovi_rinnovati">€ 0.00</strong></div>
+    <div class="summary-item"><span>Rinnovi Omaggi:</span><strong id="sum_rinnovi_omaggi">€ 0.00</strong></div>
+
+    <div class="summary-group-title">Crediti</div>
+    <div class="summary-item"><span>Crediti Dati:</span><strong id="sum_crediti_dati">0</strong></div>
+    <div class="summary-item"><span>Crediti Omaggio:</span><strong id="sum_crediti_omaggio">0</strong></div>
+
+    <div class="summary-divider"></div>
+    <div class="summary-group-title">TOTALE GENERALE</div>
+    <div class="summary-item"><span>a) Pagamenti:</span><strong id="sum_totale_pagamenti" style="font-size:15px;">€ 0.00</strong></div>
+    <div class="summary-item"><span>b) Crediti  :</span><strong id="sum_totale_crediti" style="font-size:15px;">Nr. 0</strong></div>
 </div>
 
 <div id="lista"><div class="empty">Caricamento...</div></div>
@@ -100,6 +108,61 @@ function estraiArrayRisposta(payload) {
     if (payload && Array.isArray(payload.righe)) return payload.righe;
     if (payload && Array.isArray(payload.items)) return payload.items;
     return [];
+}
+
+function toNum(val, fallback = 0) {
+    if (val === undefined || val === null || String(val).trim() === '') return fallback;
+    const n = Number(String(val).replace(',', '.').replace(/[^\d.-]/g, ''));
+    return Number.isFinite(n) ? n : fallback;
+}
+
+function formattaNrCrediti(val) {
+    const n = toNum(val, 0);
+    return Number.isInteger(n) ? String(n) : String(n).replace(/\.?0+$/, '');
+}
+
+function calcolaRiepilogo(righe) {
+    let rinnoviNuovi = 0;
+    let rinnoviRinnovati = 0;
+    let rinnoviOmaggi = 0;
+    let creditiDati = 0;
+    let creditiOmaggio = 0;
+
+    (Array.isArray(righe) ? righe : []).forEach(i => {
+        const rawImp = (i.importo !== undefined && i.importo !== null && String(i.importo).trim() !== '')
+            ? toNum(i.importo, 0)
+            : (toNum(i.importo_acconto ?? i.acconto, 0) + toNum(i.importo_saldo ?? i.saldo, 0));
+
+        const credDato = toNum(i.credito_dato ?? i.num_credito_dato, 0);
+        const credRich = toNum(i.credito_richiesto ?? i.num_credito_rich, 0);
+        const credVal = credDato || credRich || toNum(i.num_credito_dare, 0);
+
+        const tipo = String(i.tipo || i.categoria || '').trim().toLowerCase();
+
+        if (tipo === 'nuovo' || tipo === 'rinnovi nuovi') {
+            rinnoviNuovi += rawImp;
+            creditiDati += credVal;
+        } else if (tipo === 'omaggio' || tipo === 'rinnovi omaggi') {
+            rinnoviOmaggi += rawImp;
+            creditiOmaggio += credVal;
+        } else {
+            rinnoviRinnovati += rawImp;
+            creditiDati += credVal;
+        }
+    });
+
+    const totalePagamenti = rinnoviNuovi + rinnoviRinnovati + rinnoviOmaggi;
+    const totaleCrediti = creditiDati + creditiOmaggio;
+
+    return {
+        rinnoviNuovi,
+        rinnoviRinnovati,
+        rinnoviOmaggi,
+        creditiDati,
+        creditiOmaggio,
+        totalePagamenti,
+        totaleCrediti
+    };
 }
 
 async function caricaNominativi() {
@@ -131,59 +194,42 @@ async function caricaLista() {
         const rawData = await res.json();
         listaDati = estraiArrayRisposta(rawData);
         document.getElementById('counter').textContent = 'Totale: ' + listaDati.length;
-        if (listaDati.length === 0) { box.innerHTML = '<div class="empty">Nessun risultato trovato.</div>'; document.getElementById('summary_box').style.display = 'none'; return; }
+        if (listaDati.length === 0) {
+            box.innerHTML = '<div class="empty">Nessun risultato trovato.</div>';
+            document.getElementById('summary_box').style.display = 'none';
+            return;
+        }
 
-        let totNuovi = 0, totRinnovi = 0, totOmaggi = 0, totDare = 0, totDareOmaggio = 0, totNC = 0, totNCOmaggio = 0;
-        listaDati.forEach(i => {
-            const acconto = parseFloat(i.importo_acconto || i.acconto || i.importo || 0);
-            const saldo = parseFloat(i.importo_saldo || i.saldo || 0);
-            const val = acconto + saldo;
-            const tipo = (i.tipo || '').toLowerCase();
-
-            if (tipo === 'nuovo') {
-                totNuovi += val;
-                totDare += parseInt(i.num_credito_dare || 0);
-                totNC += parseFloat(i.val_nc_rich || 0);
-            }
-            else if (tipo === 'omaggio') {
-                totOmaggi += val;
-                totDareOmaggio += parseInt(i.num_credito_dare || 0);
-                totNCOmaggio += parseFloat(i.val_nc_rich || 0);
-            }
-            else {
-                totRinnovi += val;
-            }
-        });
-
-        document.getElementById('sum_nuovi').textContent = '€ ' + totNuovi.toFixed(2);
-        document.getElementById('sum_rinnovi').textContent = '€ ' + totRinnovi.toFixed(2);
-        document.getElementById('sum_omaggi').textContent = '€ ' + totOmaggi.toFixed(2);
-        document.getElementById('sum_dare').textContent = totDare;
-        document.getElementById('sum_dare_omaggio').textContent = totDareOmaggio;
-        document.getElementById('sum_nc').textContent = '€ ' + totNC.toFixed(2);
-        document.getElementById('sum_nc_omaggio').textContent = '€ ' + totNCOmaggio.toFixed(2);
-        document.getElementById('sum_totale').textContent = '€ ' + (totNuovi + totRinnovi + totOmaggi).toFixed(2);
+        const r = calcolaRiepilogo(listaDati);
+        document.getElementById('sum_rinnovi_nuovi').textContent = '€ ' + r.rinnoviNuovi.toFixed(2);
+        document.getElementById('sum_rinnovi_rinnovati').textContent = '€ ' + r.rinnoviRinnovati.toFixed(2);
+        document.getElementById('sum_rinnovi_omaggi').textContent = '€ ' + r.rinnoviOmaggi.toFixed(2);
+        document.getElementById('sum_crediti_dati').textContent = formattaNrCrediti(r.creditiDati);
+        document.getElementById('sum_crediti_omaggio').textContent = formattaNrCrediti(r.creditiOmaggio);
+        document.getElementById('sum_totale_pagamenti').textContent = '€ ' + r.totalePagamenti.toFixed(2);
+        document.getElementById('sum_totale_crediti').textContent = 'Nr. ' + formattaNrCrediti(r.totaleCrediti);
         document.getElementById('summary_box').style.display = 'block';
 
         box.innerHTML = listaDati.map(i => {
-            const tipoClass = i.tipo === 'nuovo' ? 'nuovo' : (i.tipo === 'omaggio' ? 'omaggio' : 'rinnovo');
-            const tipoLabel = i.tipo === 'nuovo' ? '🆕 NUOVO' : (i.tipo === 'omaggio' ? '🎁 OMAGGIO' : '🔄 RINNOVO');
+            const tipoLower = String(i.tipo || '').trim().toLowerCase();
+            const tipoClass = tipoLower === 'nuovo' ? 'nuovo' : (tipoLower === 'omaggio' ? 'omaggio' : 'rinnovo');
+            const tipoLabel = tipoLower === 'nuovo' ? '🆕 NUOVO' : (tipoLower === 'omaggio' ? '🎁 OMAGGIO' : '🔄 RINNOVO');
             const rawDataOp = i.data_operazione || i.data;
             const data = rawDataOp ? new Date(rawDataOp).toLocaleDateString('it-IT') : 'N/D';
-            const acconto = parseFloat(i.importo_acconto || i.importo || 0).toFixed(2);
-            const saldo = parseFloat(i.importo_saldo || 0).toFixed(2);
-            const rich = i.num_credito_rich || 0;
-            const dati = i.num_credito_dato || 0;
-            const dare = i.num_credito_dare || (rich - dati);
-            const valSingolo = parseFloat(i.val_singolo_nc_rich || 0).toFixed(2);
-            const totNc = parseFloat(i.val_nc_rich || 0).toFixed(2);
+            const acconto = toNum(i.importo_acconto ?? i.acconto ?? i.importo, 0).toFixed(2);
+            const saldo = toNum(i.importo_saldo ?? i.saldo, 0).toFixed(2);
+            const rich = toNum(i.credito_richiesto ?? i.num_credito_rich, 0);
+            const dati = toNum(i.credito_dato ?? i.num_credito_dato, 0);
+            const dare = toNum(i.credito_resta ?? i.num_credito_dare, rich - dati);
+            const valSingolo = toNum(i.val_singolo_nc_rich, 0).toFixed(2);
+            const totNc = toNum(i.val_nc_rich, 0).toFixed(2);
             let html = '<div class="item ' + tipoClass + '">' +
                 '<strong><span class="badge ' + tipoClass + '">' + tipoLabel + '</span>' + (i.nominativo || '') + '</strong>' +
                 '<small>📅 Data: ' + data + ' | ⏰ Scadenza: ' + (i.scadenza || 'N/D') + (i.orario_scadenza ? ' ore ' + i.orario_scadenza : '') + '</small>' +
                 '<small>💰 Acconto: € ' + acconto + ' | Saldo: € ' + saldo + '</small>';
             if (rich > 0 || dati > 0) {
-                const boxClass = i.tipo === 'omaggio' ? 'credit-box omaggio' : 'credit-box';
-                const badgeLabel = i.tipo === 'omaggio' ? '🎁 CREDITI OMAGGIO' : '🎫 CREDITI';
+                const boxClass = tipoLower === 'omaggio' ? 'credit-box omaggio' : 'credit-box';
+                const badgeLabel = tipoLower === 'omaggio' ? '🎁 CREDITI OMAGGIO' : '🎫 CREDITI';
                 html += '<div class="' + boxClass + '">' +
                     '<small><span class="badge credito">' + badgeLabel + '</span></small>' +
                     '<small>Richiesti: ' + rich + ' | Dati: ' + dati + ' | <strong>Dare: ' + dare + '</strong></small>' +
@@ -223,45 +269,38 @@ function generaPDFWhatsApp() {
     doc.setFontSize(9); doc.setFont(undefined, 'normal');
     listaDati.forEach(i => {
         if (y > 260) { doc.addPage(); y = 20; }
-        const tipoLabel = i.tipo === 'nuovo' ? 'NUOVO' : (i.tipo === 'omaggio' ? 'OMAGGIO' : 'RINNOVO');
+        const tipoLower = String(i.tipo || '').trim().toLowerCase();
+        const tipoLabel = tipoLower === 'nuovo' ? 'NUOVO' : (tipoLower === 'omaggio' ? 'OMAGGIO' : 'RINNOVO');
         const rawDataOp = i.data_operazione || i.data;
         const data = rawDataOp ? new Date(rawDataOp).toLocaleDateString('it-IT') : 'N/D';
         doc.setFont(undefined, 'bold');
         doc.text(`${tipoLabel} - ${i.nominativo || ''}`, 20, y); y += 5;
         doc.setFont(undefined, 'normal');
         doc.text(`Data: ${data} | Scadenza: ${i.scadenza || 'N/D'}${i.orario_scadenza ? ' ore ' + i.orario_scadenza : ''}`, 20, y); y += 5;
-        const acconto = parseFloat(i.importo_acconto || i.importo || 0).toFixed(2);
-        const saldo = parseFloat(i.importo_saldo || 0).toFixed(2);
+        const acconto = toNum(i.importo_acconto ?? i.acconto ?? i.importo, 0).toFixed(2);
+        const saldo = toNum(i.importo_saldo ?? i.saldo, 0).toFixed(2);
         doc.text(`Acconto: EUR ${acconto} | Saldo: EUR ${saldo}`, 20, y); y += 5;
-        const rich = i.num_credito_rich || 0;
-        const dati = i.num_credito_dato || 0;
-        const dare = i.num_credito_dare || (rich - dati);
-        const valSingolo = parseFloat(i.val_singolo_nc_rich || 0).toFixed(2);
-        const totNc = parseFloat(i.val_nc_rich || 0).toFixed(2);
+        const rich = toNum(i.credito_richiesto ?? i.num_credito_rich, 0);
+        const dati = toNum(i.credito_dato ?? i.num_credito_dato, 0);
+        const dare = toNum(i.credito_resta ?? i.num_credito_dare, rich - dati);
+        const valSingolo = toNum(i.val_singolo_nc_rich, 0).toFixed(2);
+        const totNc = toNum(i.val_nc_rich, 0).toFixed(2);
         doc.text(`Crediti: Rich ${rich} | Dati ${dati} | Dare ${dare} | Val Singolo EUR ${valSingolo} | Totale NC EUR ${totNc}`, 20, y); y += 8;
     });
     y += 5;
     if (y > 240) { doc.addPage(); y = 20; }
+    const r = calcolaRiepilogo(listaDati);
     doc.setFontSize(11); doc.setFont(undefined, 'bold'); doc.text('RIEPILOGO', 20, y); y += 7;
     doc.setFontSize(10); doc.setFont(undefined, 'normal');
-    let totNuovi = 0, totRinnovi = 0, totOmaggi = 0, totDare = 0, totDareOmaggio = 0, totNC = 0, totNCOmaggio = 0;
-    listaDati.forEach(i => {
-        const val = parseFloat(i.importo_acconto || i.importo || 0) + parseFloat(i.importo_saldo || 0);
-        if (i.tipo === 'nuovo') { totNuovi += val; totDare += parseInt(i.num_credito_dare || 0); totNC += parseFloat(i.val_nc_rich || 0); }
-        else if (i.tipo === 'omaggio') { totOmaggi += val; totDareOmaggio += parseInt(i.num_credito_dare || 0); totNCOmaggio += parseFloat(i.val_nc_rich || 0); }
-        else { totRinnovi += val; }
-    });
-    doc.text(`Totale Nuovi: EUR ${totNuovi.toFixed(2)}`, 20, y); y += 6;
-    doc.text(`Totale Rinnovi: EUR ${totRinnovi.toFixed(2)}`, 20, y); y += 6;
-    doc.text(`Totale Omaggi: EUR ${totOmaggi.toFixed(2)}`, 20, y); y += 6;
-    doc.text(`Crediti Dare: ${totDare}`, 20, y); y += 6;
-    doc.text(`Crediti Dare Omaggio: ${totDareOmaggio}`, 20, y); y += 6;
-    doc.text(`Totale NC: EUR ${totNC.toFixed(2)}`, 20, y); y += 6;
-    doc.text(`Totale NC Omaggio: EUR ${totNCOmaggio.toFixed(2)}`, 20, y); y += 8;
+    doc.text(`Rinnovi Nuovi: EUR ${r.rinnoviNuovi.toFixed(2)}`, 20, y); y += 6;
+    doc.text(`Rinnovi Rinnovati: EUR ${r.rinnoviRinnovati.toFixed(2)}`, 20, y); y += 6;
+    doc.text(`Rinnovi Omaggi: EUR ${r.rinnoviOmaggi.toFixed(2)}`, 20, y); y += 6;
+    doc.text(`Crediti Dati: ${formattaNrCrediti(r.creditiDati)}`, 20, y); y += 6;
+    doc.text(`Crediti Omaggio: ${formattaNrCrediti(r.creditiOmaggio)}`, 20, y); y += 8;
     doc.setFontSize(12); doc.setFont(undefined, 'bold');
-    doc.text(`TOTALE GENERALE: EUR ${(totNuovi + totRinnovi + totOmaggi).toFixed(2)}`, 20, y);
+    doc.text(`TOTALE GENERALE - a) Pagamenti: EUR ${r.totalePagamenti.toFixed(2)} | b) Crediti: Nr. ${formattaNrCrediti(r.totaleCrediti)}`, 20, y);
     doc.save('lista_calcoli.pdf');
-    const msg = `Lista Calcoli\nNominativo: ${nominativo}\nTipo: ${tipo}\nPeriodo: ${dataDa} - ${dataA}\nRecord: ${listaDati.length}\nNuovi: EUR ${totNuovi.toFixed(2)}\nRinnovi: EUR ${totRinnovi.toFixed(2)}\nOmaggio: EUR ${totOmaggi.toFixed(2)}\nCrediti Dare: ${totDare}\nCrediti Dare Omaggio: ${totDareOmaggio}\nTotale NC: EUR ${totNC.toFixed(2)}\nTotale NC Omaggio: EUR ${totNCOmaggio.toFixed(2)}\nTOTALE GENERALE: EUR ${(totNuovi + totRinnovi + totOmaggi).toFixed(2)}`;
+    const msg = `Lista Calcoli\nNominativo: ${nominativo}\nTipo: ${tipo}\nPeriodo: ${dataDa} - ${dataA}\nRecord: ${listaDati.length}\n\nPagamenti\nRinnovi Nuovi: EUR ${r.rinnoviNuovi.toFixed(2)}\nRinnovi Rinnovati: EUR ${r.rinnoviRinnovati.toFixed(2)}\nRinnovi Omaggi: EUR ${r.rinnoviOmaggi.toFixed(2)}\n\nCrediti\nCrediti Dati: ${formattaNrCrediti(r.creditiDati)}\nCrediti Omaggio: ${formattaNrCrediti(r.creditiOmaggio)}\n\nTOTALE GENERALE\na) Pagamenti: EUR ${r.totalePagamenti.toFixed(2)}\nb) Crediti  : Nr. ${formattaNrCrediti(r.totaleCrediti)}`;
     window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
     mostraToast('📄 PDF scaricato + WhatsApp aperto');
 }
