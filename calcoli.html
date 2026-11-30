@@ -3,240 +3,392 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Calcoli</title>
+<title>Calcoli — AgendaGest</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+:root {
+    --tg-theme-bg-color: #ffffff;
+    --tg-theme-text-color: #000000;
+    --tg-theme-hint-color: #999999;
+    --tg-theme-link-color: #2481cc;
+    --tg-theme-button-color: #2481cc;
+    --tg-theme-button-text-color: #ffffff;
+    --tg-theme-secondary-bg-color: #f4f4f5;
+}
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f4f4f5; color: #333; padding: 20px 15px; }
-.container { max-width: 720px; margin: 0 auto; }
-.header { text-align: center; margin-bottom: 16px; }
-.header .icon { font-size: 32px; margin-bottom: 4px; }
-.header h2 { font-size: 20px; font-weight: 700; color: #2c3e50; }
-.btn-top { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; background: #0088cc; color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 14px; }
-.btn-top:active { background: #006fa6; }
-.card { background: white; border: 1px solid #e0e0e0; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
-label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-bottom: 4px; }
-select, input[type="text"], input[type="number"], input[type="date"] {
-    width: 100%; padding: 9px 10px; border: 1px solid #d5d5d5; border-radius: 8px;
-    font-size: 13px; background: white; color: #222;
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--tg-theme-secondary-bg-color);
+    margin: 0; padding: 0; color: var(--tg-theme-text-color);
 }
-.kpi-box { background: #f8f9fa; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; text-align: center; font-size: 13px; font-weight: 600; }
-.btn-primary { width: 100%; padding: 11px; background: #0088cc; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-.error-banner {
-    display: none; background: #e74c3c; color: white; padding: 10px 12px;
-    border-radius: 8px; margin-bottom: 12px; font-size: 13px; font-weight: 600;
+.header {
+    background-color: var(--tg-theme-bg-color);
+    padding: 15px; text-align: center;
+    border-bottom: 1px solid #e0e0e0;
+    position: sticky; top: 0; z-index: 100;
 }
-.list-item { background: white; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; margin-bottom: 8px; }
-.list-item .title { font-size: 14px; font-weight: 700; color: #222; }
-.list-item .meta { font-size: 12px; color: #666; margin-top: 4px; }
-.empty-state { text-align: center; padding: 20px; color: #777; background: white; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 13px; }
+.header h2 { font-size: 20px; font-weight: 700; color: var(--tg-theme-text-color); }
+.filters {
+    background: #5a7fa8;
+    color: white;
+    padding: 15px;
+    margin: 10px;
+    border-radius: 12px;
+}
+.filters h3 { font-size: 16px; margin-bottom: 12px; }
+.filter-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.filter-group { display: flex; flex-direction: column; }
+.filter-group label { font-size: 12px; margin-bottom: 4px; opacity: 0.9; }
+.filter-group select, .filter-group input {
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.2);
+    color: white;
+    font-size: 14px;
+    outline: none;
+}
+.filter-group select option { color: #333; background: white; }
+.btn-refresh {
+    width: 100%;
+    padding: 10px;
+    background: #27ae60;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+}
+.btn-refresh:active { background: #219a52; }
+.summary {
+    background: #e8f5e9;
+    padding: 15px;
+    margin: 10px;
+    border-radius: 12px;
+    border-left: 4px solid #27ae60;
+}
+.summary-section { margin-bottom: 12px; }
+.summary-section:last-child { margin-bottom: 0; }
+.summary-section h4 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+}
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 14px;
+}
+.summary-row .label { color: #555; }
+.summary-row .value { font-weight: 600; color: #2c3e50; }
+.summary-row.total {
+    border-top: 2px solid #27ae60;
+    padding-top: 8px;
+    margin-top: 8px;
+    font-weight: 700;
+}
+.nominativi-section {
+    background: #fff3e0;
+    padding: 12px;
+    margin: 10px;
+    border-radius: 12px;
+    border-left: 4px solid #f39c12;
+}
+.nominativi-section h4 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+}
+.nominativi-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 14px;
+}
+.nominativi-row .label { color: #555; }
+.nominativi-row .value { font-weight: 600; color: #2c3e50; }
+.record-list { padding: 10px; }
+.record-card {
+    background: var(--tg-theme-bg-color);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.record-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+}
+.record-title { font-size: 16px; font-weight: 700; color: var(--tg-theme-text-color); flex-grow: 1; }
+.record-badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 10px;
+}
+.badge-nuovo { background: #3498db; color: white; }
+.badge-rinnovo { background: #27ae60; color: white; }
+.badge-omaggio { background: #9b59b6; color: white; }
+.record-meta { font-size: 13px; color: var(--tg-theme-hint-color); line-height: 1.5; }
+.record-amount { font-size: 16px; font-weight: 700; color: #27ae60; margin-top: 8px; }
+.empty-state { text-align: center; padding: 50px 20px; color: var(--tg-theme-hint-color); }
+#loading {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    font-weight: bold;
+    color: var(--tg-theme-button-color);
+}
 </style>
 </head>
 <body>
-<div class="container">
-    <button type="button" class="btn-top" onclick="tornaContabilita()">📊 Dashboard Contabile</button>
 
-    <div class="header">
-        <div class="icon">🧮</div>
-        <h2>Calcoli</h2>
-    </div>
+<div id="loading">⏳ Caricamento...</div>
 
-    <div class="card">
-        <div class="grid-2">
-            <div>
-                <label for="nominativo-da">Nominativo Da</label>
-                <select id="nominativo-da" onchange="caricaCalcoli()"><option value="">- Tutti -</option></select>
-            </div>
-            <div>
-                <label for="nominativo-a">Nominativo A</label>
-                <select id="nominativo-a" onchange="caricaCalcoli()"><option value="">- Tutti -</option></select>
-            </div>
-        </div>
-
-        <div class="grid-2">
-            <div>
-                <label for="data-da">Data Da</label>
-                <input type="date" id="data-da" onchange="caricaCalcoli()">
-            </div>
-            <div>
-                <label for="data-a">Data A</label>
-                <input type="date" id="data-a" onchange="caricaCalcoli()">
-            </div>
-        </div>
-
-        <div class="grid-3">
-            <div class="kpi-box">Nuovi: <span id="kpi-nuovi">0</span></div>
-            <div class="kpi-box">Rinnovi: <span id="kpi-rinnovi">0</span></div>
-            <div class="kpi-box">Omaggi: <span id="kpi-omaggi">0</span></div>
-        </div>
-
-        <div class="error-banner" id="error-banner"></div>
-
-        <button type="button" class="btn-primary" onclick="caricaCalcoli()">🔄 Aggiorna Calcoli</button>
-    </div>
-
-    <div id="listaCalcoliContainer"></div>
+<div class="header">
+    <h2>🧮 Calcoli</h2>
 </div>
 
+<div class="filters">
+    <h3>🔍 FILTRI</h3>
+    <div class="filter-row">
+        <div class="filter-group">
+            <label>Nominativo:</label>
+            <select id="filter-nominativo">
+                <option value="">-- Tutti --</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Tipo:</label>
+            <select id="filter-tipo">
+                <option value="">-- Tutti --</option>
+                <option value="nuovo">Nuovo</option>
+                <option value="rinnovo">Rinnovo</option>
+                <option value="omaggio">Omaggio</option>
+            </select>
+        </div>
+    </div>
+    <div class="filter-row">
+        <div class="filter-group">
+            <label>Data DA:</label>
+            <input type="date" id="filter-data-da">
+        </div>
+        <div class="filter-group">
+            <label>Data A:</label>
+            <input type="date" id="filter-data-a">
+        </div>
+    </div>
+    <button class="btn-refresh" onclick="caricaDati()">🔄 Aggiorna Calcoli</button>
+</div>
+
+<!-- NUOVA SEZIONE: Nominativi interessati -->
+<div class="nominativi-section" id="nominativi-section" style="display:none;">
+    <h4>📋 Nominativi interessati:</h4>
+    <div class="nominativi-row">
+        <span class="label">Nuovi:</span>
+        <span class="value" id="count-nuovi">n.0</span>
+    </div>
+    <div class="nominativi-row">
+        <span class="label">Rinnovati:</span>
+        <span class="value" id="count-rinnovi">n.0</span>
+    </div>
+    <div class="nominativi-row">
+        <span class="label">Omaggi:</span>
+        <span class="value" id="count-omaggi">n.0</span>
+    </div>
+</div>
+
+<div class="summary" id="summary-section" style="display:none;">
+    <div class="summary-section">
+        <h4>💰 PAGAMENTI</h4>
+        <div class="summary-row">
+            <span class="label">Rinnovi Nuovi:</span>
+            <span class="value" id="importo-nuovi">€ 0.00</span>
+        </div>
+        <div class="summary-row">
+            <span class="label">Rinnovi Rinnovati:</span>
+            <span class="value" id="importo-rinnovi">€ 0.00</span>
+        </div>
+        <div class="summary-row">
+            <span class="label">Rinnovi Omaggi:</span>
+            <span class="value" id="importo-omaggi">€ 0.00</span>
+        </div>
+    </div>
+    <div class="summary-section">
+        <h4>🎫 CREDITI</h4>
+        <div class="summary-row">
+            <span class="label">Crediti Dati:</span>
+            <span class="value" id="crediti-dati">0</span>
+        </div>
+        <div class="summary-row">
+            <span class="label">Crediti Omaggi:</span>
+            <span class="value" id="crediti-omaggi">0</span>
+        </div>
+    </div>
+    <div class="summary-section">
+        <h4>📊 TOTALE GENERALE</h4>
+        <div class="summary-row">
+            <span class="label">a) Pagamenti:</span>
+            <span class="value" id="totale-pagamenti">€ 0.00</span>
+        </div>
+        <div class="summary-row">
+            <span class="label">b) Crediti:</span>
+            <span class="value" id="totale-crediti">Nr. 0</span>
+        </div>
+    </div>
+</div>
+
+<div class="record-list" id="record-list"></div>
+
 <script>
-const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-if (tg && typeof tg.expand === 'function') {
-    tg.expand();
+const tg = window.Telegram.WebApp;
+tg.expand();
+
+document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
+document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#000000');
+document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
+document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.themeParams.secondary_bg_color || '#f4f4f5');
+
+let allRecords = [];
+let allNominativi = [];
+
+async function caricaNominativi() {
+    try {
+        const res = await fetch('/api/nominativi?nocache=' + Date.now());
+        if (res.ok) {
+            allNominativi = await res.json();
+            const select = document.getElementById('filter-nominativo');
+            select.innerHTML = '<option value="">-- Tutti --</option>';
+            allNominativi.forEach(n => {
+                const opt = document.createElement('option');
+                opt.value = n.nominativo || '';
+                opt.textContent = n.nominativo || 'N/D';
+                select.appendChild(opt);
+            });
+        }
+    } catch (e) {
+        console.error('Errore caricamento nominativi:', e);
+    }
 }
 
-function tornaContabilita() {
-    window.location.href = 'contabilita.html?v=' + Date.now();
+async function caricaDati() {
+    const nominativo = document.getElementById('filter-nominativo').value;
+    const tipo = document.getElementById('filter-tipo').value;
+    const dataDa = document.getElementById('filter-data-da').value;
+    const dataA = document.getElementById('filter-data-a').value;
+
+    try {
+        const params = new URLSearchParams();
+        if (nominativo) params.append('nominativo', nominativo);
+        if (tipo) params.append('tipo', tipo);
+        if (dataDa) params.append('data_da', dataDa);
+        if (dataA) params.append('data_a', dataA);
+
+        const res = await fetch('/api/calcoli?' + params.toString() + '&nocache=' + Date.now());
+        if (!res.ok) throw new Error('Errore caricamento');
+        
+        const dati = await res.json();
+        allRecords = dati.righe || dati.items || [];
+        
+        aggiornaRiepilogo(dati);
+        renderRecords(allRecords);
+        document.getElementById('loading').style.display = 'none';
+    } catch (e) {
+        document.getElementById('record-list').innerHTML = `<div class="empty-state">❌ Errore: ${e.message}</div>`;
+        document.getElementById('loading').style.display = 'none';
+    }
 }
 
-function mostraErroreBanner(msg) {
-    const el = document.getElementById('error-banner');
-    el.textContent = '✖ Errore: ' + msg;
-    el.style.display = 'block';
-}
+function aggiornaRiepilogo(dati) {
+    const nuovi = dati.nuovi || 0;
+    const rinnovi = dati.rinnovi || 0;
+    const omaggi = dati.omaggi || 0;
+    const importoNuovi = dati.importo_nuovi || 0;
+    const importoRinnovi = dati.importo_rinnovi || 0;
+    const importoOmaggi = dati.importo_omaggi || 0;
 
-function nascondiErroreBanner() {
-    const el = document.getElementById('error-banner');
-    el.textContent = '';
-    el.style.display = 'none';
-}
-
-function formattaDataIt(val, fallback = '-') {
-    const raw = String(val ?? '').trim();
-    if (!raw || raw === '-' || raw === 'None' || raw === 'null') return fallback;
-
-    const isoMatch = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-    if (isoMatch) {
-        return `${isoMatch[3].padStart(2, '0')}/${isoMatch[2].padStart(2, '0')}/${isoMatch[1]}`;
+    // Aggiorna sezione Nominativi interessati
+    if (nuovi > 0 || rinnovi > 0 || omaggi > 0) {
+        document.getElementById('nominativi-section').style.display = 'block';
+        document.getElementById('count-nuovi').textContent = `n.${nuovi}`;
+        document.getElementById('count-rinnovi').textContent = `n.${rinnovi}`;
+        document.getElementById('count-omaggi').textContent = `n.${omaggi}`;
+    } else {
+        document.getElementById('nominativi-section').style.display = 'none';
     }
 
-    const itMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-    if (itMatch) {
-        return `${itMatch[1].padStart(2, '0')}/${itMatch[2].padStart(2, '0')}/${itMatch[3]}`;
-    }
+    // Aggiorna sezione PAGAMENTI/CREDITI/TOTALE
+    const totalePagamenti = importoNuovi + importoRinnovi + importoOmaggi;
+    const totaleCrediti = nuovi + rinnovi + omaggi;
 
-    return raw;
+    document.getElementById('summary-section').style.display = 'block';
+    document.getElementById('importo-nuovi').textContent = `€ ${importoNuovi.toFixed(2)}`;
+    document.getElementById('importo-rinnovi').textContent = `€ ${importoRinnovi.toFixed(2)}`;
+    document.getElementById('importo-omaggi').textContent = `€ ${importoOmaggi.toFixed(2)}`;
+    document.getElementById('totale-pagamenti').textContent = `€ ${totalePagamenti.toFixed(2)}`;
+    document.getElementById('totale-crediti').textContent = `Nr. ${totaleCrediti}`;
 }
 
-function popolaNominativi(righe) {
-    const nomi = [...new Set(
-        (Array.isArray(righe) ? righe : [])
-            .map(r => String(r.nominativo || r.fornitore || '').trim())
-            .filter(Boolean)
-    )].sort();
-
-    ['nominativo-da', 'nominativo-a'].forEach(id => {
-        const sel = document.getElementById(id);
-        const curr = sel.value;
-        sel.innerHTML = '<option value="">- Tutti -</option>';
-        nomi.forEach(n => {
-            const opt = document.createElement('option');
-            opt.value = n;
-            opt.textContent = n;
-            sel.appendChild(opt);
-        });
-        if (curr && nomi.includes(curr)) {
-            sel.value = curr;
-        }
-    });
-}
-
-function contaPerTipo(righe) {
-    let countNuovi = 0;
-    let countRinnovi = 0;
-    let countOmaggi = 0;
-
-    (Array.isArray(righe) ? righe : []).forEach(r => {
-        const t = String(r.tipo || r.categoria || '').trim().toLowerCase();
-        if (t === 'nuovo' || t === 'nuovi') {
-            countNuovi += 1;
-        } else if (t === 'omaggio' || t === 'omaggi') {
-            countOmaggi += 1;
-        } else {
-            countRinnovi += 1;
-        }
-    });
-
-    return { countNuovi, countRinnovi, countOmaggi };
-}
-
-function renderCalcoli(payload) {
-    const righe = Array.isArray(payload)
-        ? payload
-        : (Array.isArray(payload && payload.righe) ? payload.righe : (Array.isArray(payload && payload.items) ? payload.items : []));
-
-    popolaNominativi(righe);
-
-    const calcolati = contaPerTipo(righe);
-    const haConteggiEspliciti = Boolean(
-        payload && !Array.isArray(payload) && (
-            payload.nuovi !== undefined || payload.rinnovi !== undefined || payload.omaggi !== undefined
-        )
-    );
-
-    const nuovi = haConteggiEspliciti ? (payload.nuovi ?? 0) : calcolati.countNuovi;
-    const rinnovi = haConteggiEspliciti ? (payload.rinnovi ?? 0) : calcolati.countRinnovi;
-    const omaggi = haConteggiEspliciti ? (payload.omaggi ?? 0) : calcolati.countOmaggi;
-
-    document.getElementById('kpi-nuovi').textContent = nuovi;
-    document.getElementById('kpi-rinnovi').textContent = rinnovi;
-    document.getElementById('kpi-omaggi').textContent = omaggi;
-
-    const container = document.getElementById('listaCalcoliContainer');
+function renderRecords(records) {
+    const container = document.getElementById('record-list');
     container.innerHTML = '';
 
-    if (!righe.length) {
-        container.innerHTML = '<div class="empty-state">Nessun calcolo trovato per i filtri selezionati.</div>';
+    if (records.length === 0) {
+        container.innerHTML = '<div class="empty-state">Nessun record trovato.</div>';
         return;
     }
 
-    righe.forEach((r, idx) => {
-        const div = document.createElement('div');
-        div.className = 'list-item';
-        const titolo = r.nominativo || r.fornitore || ('Record #' + (r.id || (idx + 1)));
-        const dataRaw = r.data || r.data_operazione || r.data_acquisto || '';
-        const dataVal = formattaDataIt(dataRaw, '-');
-        const importoVal = (r.importo !== undefined && r.importo !== null) ? r.importo : (r.valore || 0);
-        const noteVal = r.note ? ' | Note: ' + r.note : '';
+    records.forEach(r => {
+        const tipo = (r.tipo || 'nuovo').toLowerCase();
+        const badgeClass = tipo === 'nuovo' ? 'badge-nuovo' : tipo === 'rinnovo' ? 'badge-rinnovo' : 'badge-omaggio';
+        const badgeText = tipo === 'nuovo' ? 'NUOVO' : tipo === 'rinnovo' ? 'RINNOVO' : 'OMAGGIO';
+        const importo = parseFloat(r.importo || r.importo_acconto || r.importo_saldo || 0);
 
+        const div = document.createElement('div');
+        div.className = 'record-card';
         div.innerHTML = `
-            <div class="title">${idx + 1}. ${titolo} — € ${Number(importoVal || 0).toFixed(2)}</div>
-            <div class="meta">Data: <strong>${dataVal}</strong>${noteVal}</div>
+            <div class="record-header">
+                <div class="record-title">${r.nominativo || 'N/D'}</div>
+                <span class="record-badge ${badgeClass}">${badgeText}</span>
+            </div>
+            <div class="record-meta">
+                📅 Data: ${r.data_operazione || r.data || '-'} | 
+                ⏰ Scadenza: ${r.scadenza || '-'}<br>
+                💳 Pagamento: ${r.metodo_pagamento || '-'} | 
+                🎫 Crediti: ${r.credito_richiesto || 0}/${r.credito_dato || 0}
+            </div>
+            <div class="record-amount">€ ${importo.toFixed(2)}</div>
         `;
         container.appendChild(div);
     });
 }
 
-async function caricaCalcoli() {
-    nascondiErroreBanner();
-    const params = new URLSearchParams();
-    const nomDa = document.getElementById('nominativo-da').value;
-    const nomA = document.getElementById('nominativo-a').value;
-    const dataDa = document.getElementById('data-da').value;
-    const dataA = document.getElementById('data-a').value;
+document.getElementById('filter-nominativo').addEventListener('change', caricaDati);
+document.getElementById('filter-tipo').addEventListener('change', caricaDati);
+document.getElementById('filter-data-da').addEventListener('change', caricaDati);
+document.getElementById('filter-data-a').addEventListener('change', caricaDati);
 
-    if (nomDa) params.set('nominativo_da', nomDa);
-    if (nomA) params.set('nominativo_a', nomA);
-    if (dataDa) params.set('data_da', dataDa);
-    if (dataA) params.set('data_a', dataA);
-    params.set('nocache', String(Date.now()));
-
-    try {
-        const res = await fetch('/api/calcoli?' + params.toString());
-        if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.detail || ('Errore Server ' + res.status));
-        }
-        const data = await res.json();
-        renderCalcoli(data);
-    } catch (e) {
-        mostraErroreBanner(e.message || 'Errore Server 500');
-        document.getElementById('listaCalcoliContainer').innerHTML = '';
-    }
-}
-
-caricaCalcoli();
+caricaNominativi();
+caricaDati();
 </script>
 </body>
 </html>
