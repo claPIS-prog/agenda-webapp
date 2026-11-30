@@ -22,7 +22,6 @@ HTML_ALIASES = {
     "contabilita_dettagli": ["contabilita_dettagli.html", "contabilita_dettaglio.html"],
     "tabella": ["tabelle.html", "tabella.html"],
     "tabelle": ["tabelle.html", "tabella.html"],
-    "elencazione": ["elencazione.html", "contatti.html"],
 }
 
 
@@ -46,11 +45,6 @@ def _trova_file_html(page_name: str):
             if os.path.isfile(percorso):
                 return percorso
     return None
-
-
-def _costruisci_whatsapp(numero: str) -> str:
-    cifre = re.sub(r"\D+", "", str(numero or ""))
-    return f"https://wa.me/{cifre}" if cifre else ""
 
 
 def _verifica_utente_se_disponibile(request: Request = None):
@@ -94,21 +88,6 @@ def _leggi_tabella_semplice(table_name: str, order_col: str = "id"):
             return [dict(r) for r in rows]
     finally:
         conn.close()
-
-
-def _normalizza_voci_tabella(rows: list[dict], chiavi_extra: tuple[str, ...]) -> list[dict]:
-    normalizzate = []
-    for r in rows:
-        d = dict(r)
-        val = ""
-        for k in ("nome", *chiavi_extra, "nominativo", "valore", "descrizione"):
-            if d.get(k) is not None and str(d.get(k)).strip():
-                val = str(d.get(k)).strip()
-                break
-        if val and not d.get("nome"):
-            d["nome"] = val
-        normalizzate.append(d)
-    return normalizzate
 
 
 async def _crea_voce_tabella(table_name: str, request: Request, campi_chiave: tuple[str, ...]):
@@ -298,72 +277,12 @@ def _elimina_voce_tabella(table_name: str, item_id: int, request: Request):
         conn.close()
 
 
-def _assicura_colonne_nominativi(cur, tab_name: str):
-    tab = _nome_tabella_sicuro(tab_name)
-    colonne = [
-        ("nominativo", "TEXT"),
-        ("telefono", "TEXT"),
-        ("cellulare", "TEXT"),
-        ("whatsapp", "TEXT"),
-        ("email", "TEXT"),
-        ("user", "TEXT"),
-        ("password", "TEXT"),
-        ("vpn", "TEXT"),
-        ("quale_vpn", "TEXT"),
-        ("genere", "TEXT"),
-        ("residenza", "TEXT"),
-        ("applicazioni", "TEXT"),
-        ("buffett", "TEXT"),
-        ("modalita_pagamento", "TEXT"),
-        ("prezzo_concordato", "NUMERIC"),
-        ("cadenza", "TEXT"),
-        ("linea", "TEXT"),
-        ("tipo_linea", "TEXT"),
-        ("server", "TEXT"),
-        ("reseller", "TEXT"),
-        ("procuratore", "TEXT"),
-        ("data", "TEXT"),
-        ("data_fine", "TEXT"),
-        ("scadenza", "TEXT"),
-        ("note", "TEXT"),
-        ("informazioni", "TEXT"),
-    ]
-    for col, col_type in colonne:
-        try:
-            cur.execute(f"ALTER TABLE {tab} ADD COLUMN IF NOT EXISTS {col} {col_type}")
-        except Exception:
-            conn_err = getattr(cur, "connection", None)
-            if conn_err is not None:
-                try:
-                    conn_err.rollback()
-                except Exception:
-                    pass
-
-
-def _aggiorna_record_dinamico(
-    item_id: int,
-    data: dict,
-    request: Request = None,
-    tabelle_target: tuple[str, ...] = (
-        "nominativi",
-        "contatti",
-        "clienti",
-        "anagrafica",
-        "scadenze",
-        "calcoli",
-        "rinnovi",
-    ),
-):
+def _aggiorna_record_dinamico(item_id: int, data: dict, request: Request = None, tabelle_target: tuple[str, ...] = ("nominativi", "contatti", "clienti", "anagrafica", "scadenze", "calcoli", "rinnovi")):
     _verifica_utente_se_disponibile(request)
     try:
         from db import db_conn
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
-
-    payload_dati = dict(data or {})
-    tel_cand = payload_dati.get("telefono") or payload_dati.get("cellulare")
-    if tel_cand is not None:
-        payload_dati["whatsapp"] = _costruisci_whatsapp(tel_cand)
 
     conn = db_conn()
     try:
@@ -377,8 +296,8 @@ def _aggiorna_record_dinamico(
                 if not tab_exists:
                     continue
 
-                if tab in ("nominativi", "contatti"):
-                    _assicura_colonne_nominativi(cur, tab)
+                if tab in ("calcoli", "rinnovi", "rinnovo"):
+                    _assicura_colonne_rinnovi(cur, tab)
 
                 cur.execute(
                     """
@@ -395,7 +314,7 @@ def _aggiorna_record_dinamico(
 
                 aggiornabili = []
                 valori = []
-                for k, v in payload_dati.items():
+                for k, v in (data or {}).items():
                     col_pulita = re.sub(r"[^a-zA-Z0-9_]", "", str(k))
                     if col_pulita and col_pulita != "id" and col_pulita in colonne_tabella:
                         aggiornabili.append(f"{col_pulita} = %s")
@@ -425,19 +344,7 @@ def _aggiorna_record_dinamico(
         conn.close()
 
 
-def _elimina_record_nominativo(
-    item_id: int,
-    request: Request = None,
-    tabelle_target: tuple[str, ...] = (
-        "nominativi",
-        "contatti",
-        "clienti",
-        "anagrafica",
-        "scadenze",
-        "calcoli",
-        "rinnovi",
-    ),
-):
+def _elimina_record_nominativo(item_id: int, request: Request = None, tabelle_target: tuple[str, ...] = ("nominativi", "contatti", "clienti", "anagrafica", "scadenze", "calcoli", "rinnovi")):
     _verifica_utente_se_disponibile(request)
     try:
         from db import db_conn
@@ -467,166 +374,6 @@ def _elimina_record_nominativo(
         raise HTTPException(status_code=500, detail=f"Errore eliminazione record: {e}")
     finally:
         conn.close()
-
-
-def _to_float(val) -> float:
-    if val is None or val == "":
-        return 0.0
-    try:
-        return float(str(val).replace(",", ".").strip())
-    except Exception:
-        return 0.0
-
-
-def _in_range_str(val: str, d_da: str, d_a: str) -> bool:
-    s = str(val or "").strip()
-    if d_da and (not s or s < d_da.strip()):
-        return False
-    if d_a and (not s or s > d_a.strip()):
-        return False
-    return True
-
-
-def _format_range(coppie: list[tuple[str, str]]) -> str:
-    parti = []
-    for d1, d2 in coppie:
-        a = (d1 or "").strip()
-        b = (d2 or "").strip()
-        if a or b:
-            parti.append(f"{a or '...'} -> {b or '...'}")
-    return " | ".join(parti) if parti else "Tutte le date"
-
-
-def _calcola_resoconto(filtro: dict) -> dict:
-    f = filtro or {}
-    nom_da = str(f.get("nominativo_da") or "").strip()
-    nom_a = str(f.get("nominativo_a") or "").strip()
-    res_da = str(f.get("reseller_da") or "").strip()
-    res_a = str(f.get("reseller_a") or "").strip()
-
-    cred_rich_da = str(f.get("crediti_richiesti_da") or "").strip()
-    cred_rich_a = str(f.get("crediti_richiesti_a") or "").strip()
-    cred_dati_da = str(f.get("crediti_dati_da") or "").strip()
-    cred_dati_a = str(f.get("crediti_dati_a") or "").strip()
-    cred_sald_da = str(f.get("crediti_saldati_da") or "").strip()
-    cred_sald_a = str(f.get("crediti_saldati_a") or "").strip()
-
-    pag_conc_da = str(f.get("pagamenti_concordati_da") or "").strip()
-    pag_conc_a = str(f.get("pagamenti_concordati_a") or "").strip()
-    pag_acc_da = str(f.get("pagamenti_acconti_da") or "").strip()
-    pag_acc_a = str(f.get("pagamenti_acconti_a") or "").strip()
-    pag_sald_da = str(f.get("pagamenti_saldati_da") or "").strip()
-    pag_sald_a = str(f.get("pagamenti_saldati_a") or "").strip()
-
-    calcoli = _leggi_tabella_semplice("calcoli", "id")
-    crediti_rows = _leggi_tabella_semplice("crediti", "id")
-
-    nominativi_trovati = []
-    visti_nom = set()
-
-    crediti_stock_iniziale = 0.0
-    crediti_acquistati = 0.0
-    crediti_dati = 0.0
-    crediti_saldati = 0.0
-
-    pagamenti_per_acquisti = 0.0
-    pagamenti_concordati_rinnovi = 0.0
-    pagamenti_acconto_rinnovi = 0.0
-    pagamenti_saldati_rinnovi = 0.0
-
-    for c in crediti_rows:
-        crediti_stock_iniziale += _to_float(
-            c.get("stock_iniziale") or c.get("credito_iniziale") or c.get("stock") or 0
-        )
-        crediti_acquistati += _to_float(
-            c.get("acquistati") or c.get("credito_acquistato") or c.get("crediti") or 0
-        )
-        pagamenti_per_acquisti += _to_float(
-            c.get("importo_acquisto") or c.get("pagamento_acquisto") or c.get("importo") or 0
-        )
-
-    for r in calcoli:
-        nom = str(r.get("nominativo") or r.get("nome") or r.get("cliente") or "").strip()
-        res = str(r.get("reseller") or "").strip()
-        tipo = str(r.get("tipo") or r.get("categoria") or "").strip().lower()
-        data_op = str(r.get("data") or r.get("data_operazione") or "").strip()
-        data_saldo_cred = str(r.get("data_credito_saldo") or data_op).strip()
-
-        if nom and not _in_range_str(nom.lower(), nom_da.lower(), nom_a.lower()):
-            continue
-        if res and not _in_range_str(res.lower(), res_da.lower(), res_a.lower()):
-            continue
-        if (res_da or res_a) and not res:
-            continue
-
-        if nom and nom.lower() not in visti_nom:
-            visti_nom.add(nom.lower())
-            nominativi_trovati.append(nom)
-
-        c_rich = _to_float(r.get("credito_richiesto"))
-        c_dato = _to_float(r.get("credito_dato"))
-        c_resta = _to_float(r.get("credito_resta"))
-
-        if _in_range_str(data_op, cred_rich_da, cred_rich_a):
-            if "acquisto" in tipo:
-                crediti_acquistati += c_rich if c_rich else c_dato
-                pagamenti_per_acquisti += _to_float(r.get("importo"))
-
-        if _in_range_str(data_op, cred_dati_da, cred_dati_a):
-            crediti_dati += c_dato
-
-        if _in_range_str(data_saldo_cred, cred_sald_da, cred_sald_a):
-            saldato_cred = c_dato - c_resta if (c_dato or c_resta) else 0.0
-            if r.get("data_credito_saldo") or r.get("numero_credito_saldo") or (c_dato > 0 and c_resta == 0):
-                crediti_saldati += max(0.0, saldato_cred if saldato_cred > 0 else c_dato)
-
-        if "rinnovo" in tipo:
-            imp = _to_float(r.get("importo"))
-            acc = _to_float(r.get("importo_acconto"))
-            resta_imp = _to_float(r.get("importo_resta"))
-            if _in_range_str(data_op, pag_conc_da, pag_conc_a):
-                pagamenti_concordati_rinnovi += imp
-            if _in_range_str(data_op, pag_acc_da, pag_acc_a):
-                pagamenti_acconto_rinnovi += acc
-            if _in_range_str(data_op, pag_sald_da, pag_sald_a):
-                saldato_rin = max(0.0, imp - resta_imp) if (imp or resta_imp) else acc
-                pagamenti_saldati_rinnovi += saldato_rin
-
-    crediti_da_saldare = max(0.0, crediti_dati - crediti_saldati)
-    pagamenti_da_avere_rinnovi = max(
-        0.0, pagamenti_concordati_rinnovi - pagamenti_acconto_rinnovi - pagamenti_saldati_rinnovi
-    )
-
-    if nom_da or nom_a:
-        testo_nom = f"{nom_da or '...'} -> {nom_a or '...'}"
-    elif nominativi_trovati:
-        testo_nom = ", ".join(nominativi_trovati[:10]) + ("..." if len(nominativi_trovati) > 10 else "")
-    else:
-        testo_nom = "Tutti"
-
-    return {
-        "nominativi": testo_nom,
-        "range_date_crediti": _format_range([
-            (cred_rich_da, cred_rich_a),
-            (cred_dati_da, cred_dati_a),
-            (cred_sald_da, cred_sald_a),
-        ]),
-        "range_date_pagamenti": _format_range([
-            (pag_conc_da, pag_conc_a),
-            (pag_acc_da, pag_acc_a),
-            (pag_sald_da, pag_sald_a),
-        ]),
-        "crediti_stock_iniziale": round(crediti_stock_iniziale, 2),
-        "crediti_acquistati": round(crediti_acquistati, 2),
-        "crediti_dati": round(crediti_dati, 2),
-        "crediti_saldati": round(crediti_saldati, 2),
-        "crediti_da_saldare": round(crediti_da_saldare, 2),
-        "pagamenti_per_acquisti": round(pagamenti_per_acquisti, 2),
-        "pagamenti_concordati_su_rinnovi": round(pagamenti_concordati_rinnovi, 2),
-        "pagamenti_in_acconto_su_rinnovi": round(pagamenti_acconto_rinnovi, 2),
-        "pagamenti_saldati_su_rinnovi": round(pagamenti_saldati_rinnovi, 2),
-        "pagamenti_da_avere_su_rinnovi": round(pagamenti_da_avere_rinnovi, 2),
-    }
 
 
 def _leggi_calcoli_fallback(
@@ -757,6 +504,8 @@ def _assicura_colonne_rinnovi(cur, tab_name: str = "calcoli"):
         ("credito_richiesto", "NUMERIC DEFAULT 0"),
         ("credito_dato", "NUMERIC DEFAULT 0"),
         ("credito_resta", "NUMERIC DEFAULT 0"),
+        ("data_credito_rinnovo_rich", "TEXT"),
+        ("data_credito_rinnovo_dato", "TEXT"),
         ("importo", "NUMERIC DEFAULT 0"),
         ("importo_acconto", "NUMERIC DEFAULT 0"),
         ("importo_resta", "NUMERIC DEFAULT 0"),
@@ -797,12 +546,14 @@ def _inserisci_rinnovo_adattivo(cur, valori_mappati: dict):
         "data": ["data", "data_operazione", "data_op"],
         "scadenza": ["scadenza", "data_scadenza", "data_fine"],
         "numeraz_trans_crediti": ["numeraz_trans_crediti", "numeraztranscrediti"],
-        "credito_richiesto": ["credito_richiesto", "creditorichiesto"],
-        "credito_dato": ["credito_dato", "creditodato"],
-        "credito_resta": ["credito_resta", "creditoresta"],
+        "credito_richiesto": ["credito_richiesto", "creditorichiesto", "num_credito_rich"],
+        "credito_dato": ["credito_dato", "creditodato", "num_credito_dato"],
+        "credito_resta": ["credito_resta", "creditoresta", "num_credito_dare"],
+        "data_credito_rinnovo_rich": ["data_credito_rinnovo_rich", "data_cred_richiesto", "data_cred_rich"],
+        "data_credito_rinnovo_dato": ["data_credito_rinnovo_dato", "data_cred_dato"],
         "importo": ["importo"],
         "importo_acconto": ["importo_acconto", "importoacconto"],
-        "importo_resta": ["importo_resta", "importoresta"],
+        "importo_resta": ["importo_resta", "importoresta", "importo_saldo"],
         "metodo_pagamento": ["metodo_pagamento", "pagamento", "modalita_pagamento"],
         "note": ["note", "informazioni", "info"],
     }
@@ -892,21 +643,6 @@ def root():
 @app.head("/health")
 def health():
     return {"ok": True}
-
-
-@app.post("/api/resoconto")
-@app.get("/api/resoconto")
-async def api_resoconto(request: Request):
-    _verifica_utente_se_disponibile(request)
-    filtro = dict(request.query_params)
-    if request.method == "POST":
-        try:
-            body = await request.json()
-            if isinstance(body, dict):
-                filtro.update(body)
-        except Exception:
-            pass
-    return _calcola_resoconto(filtro)
 
 
 @app.get("/api/scadenze")
@@ -1063,7 +799,7 @@ async def api_rinnovi_crea(request: Request):
                     pass
         return float(default)
 
-    data_op = str(data.get("data") or "").strip()
+    data_op = str(data.get("data") or data.get("data_operazione") or "").strip()
     scadenza = str(data.get("scadenza") or "").strip()
     numeraz_trans_crediti = str(
         data.get("NumerazTransCrediti")
@@ -1071,13 +807,41 @@ async def api_rinnovi_crea(request: Request):
         or data.get("numeraztranscrediti")
         or ""
     ).strip()
-    credito_richiesto = _num(["CreditoRichiesto", "credito_richiesto", "creditorichiesto"], 0.0)
-    credito_dato = _num(["CreditoDato", "credito_dato", "creditodato"], 0.0)
-    credito_resta = _num(["CreditoResta", "credito_resta", "creditoresta"], credito_richiesto - credito_dato)
+    credito_richiesto = _num(
+        ["CreditoRichiesto", "credito_richiesto", "num_credito_rich", "creditorichiesto"],
+        0.0,
+    )
+    credito_dato = _num(
+        ["CreditoDato", "credito_dato", "num_credito_dato", "creditodato"],
+        0.0,
+    )
+    credito_resta = _num(
+        ["CreditoResta", "credito_resta", "num_credito_dare", "creditoresta"],
+        credito_richiesto - credito_dato,
+    )
+    data_credito_rinnovo_rich = str(
+        data.get("data_credito_rinnovo_rich")
+        or data.get("data_cred_richiesto")
+        or data.get("data_cred_rich")
+        or ""
+    ).strip()
+    data_credito_rinnovo_dato = str(
+        data.get("data_credito_rinnovo_dato")
+        or data.get("data_cred_dato")
+        or ""
+    ).strip()
     importo = _num(["importo", "Importo"], 0.0)
     importo_acconto = _num(["ImportoAcconto", "importo_acconto", "importoacconto"], 0.0)
-    importo_resta = _num(["ImportoResta", "importo_resta", "importoresta"], importo - importo_acconto)
-    metodo = str(data.get("metodo_pagamento") or "").strip()
+    importo_resta = _num(
+        ["ImportoResta", "importo_resta", "importo_saldo", "importoresta"],
+        importo - importo_acconto,
+    )
+    metodo = str(
+        data.get("metodo_pagamento")
+        or data.get("pagamento")
+        or data.get("modalita_pagamento")
+        or ""
+    ).strip()
     note = str(data.get("note") or "").strip()
 
     try:
@@ -1107,6 +871,8 @@ async def api_rinnovi_crea(request: Request):
                         credito_richiesto NUMERIC DEFAULT 0,
                         credito_dato NUMERIC DEFAULT 0,
                         credito_resta NUMERIC DEFAULT 0,
+                        data_credito_rinnovo_rich TEXT,
+                        data_credito_rinnovo_dato TEXT,
                         importo NUMERIC DEFAULT 0,
                         importo_acconto NUMERIC DEFAULT 0,
                         importo_resta NUMERIC DEFAULT 0,
@@ -1130,6 +896,8 @@ async def api_rinnovi_crea(request: Request):
                 "credito_richiesto": credito_richiesto,
                 "credito_dato": credito_dato,
                 "credito_resta": credito_resta,
+                "data_credito_rinnovo_rich": data_credito_rinnovo_rich,
+                "data_credito_rinnovo_dato": data_credito_rinnovo_dato,
                 "importo": importo,
                 "importo_acconto": importo_acconto,
                 "importo_resta": importo_resta,
@@ -1146,8 +914,11 @@ async def api_rinnovi_crea(request: Request):
             "CreditoRichiesto": credito_richiesto,
             "CreditoDato": credito_dato,
             "CreditoResta": credito_resta,
+            "data_credito_rinnovo_rich": data_credito_rinnovo_rich,
+            "data_credito_rinnovo_dato": data_credito_rinnovo_dato,
             "ImportoAcconto": importo_acconto,
             "ImportoResta": importo_resta,
+            "metodo_pagamento": metodo,
             **row,
         }
     except HTTPException:
@@ -1220,14 +991,17 @@ async def api_nominativi_crea(request: Request):
         payload = await request.json()
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
+
     data = payload or {}
     nominativo = str(data.get("nominativo") or data.get("nome") or "").strip()
     if not nominativo:
         raise HTTPException(status_code=400, detail="Nominativo obbligatorio")
+
     try:
         from db import db_conn
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
+
     conn = db_conn()
     try:
         with conn.cursor() as cur:
@@ -1242,119 +1016,36 @@ async def api_nominativi_crea(request: Request):
                     CREATE TABLE IF NOT EXISTS nominativi (
                         id SERIAL PRIMARY KEY,
                         nominativo TEXT NOT NULL,
-                        cellulare TEXT,
-                        whatsapp TEXT,
+                        telefono TEXT,
                         email TEXT,
-                        user_id TEXT,
-                        password TEXT,
-                        tipo TEXT,
-                        citta TEXT,
-                        uso_vpn INTEGER DEFAULT 0,
-                        quale_vpn TEXT,
-                        apk_utilizzata TEXT,
-                        buffett TEXT,
-                        metodo_pagamento TEXT,
-                        prezzo REAL DEFAULT 0,
-                        cadenza TEXT,
-                        tipo_linea TEXT,
-                        server TEXT,
-                        reseller TEXT,
-                        procuratore TEXT,
-                        dispositivo TEXT,
-                        sistema_operativo TEXT,
-                        operatore_it TEXT,
-                        data_iscrizione TEXT,
-                        data_fine TEXT,
+                        data TEXT,
                         stato TEXT,
-                        note TEXT,
-                        informazioni TEXT
+                        note TEXT
                     )
                     """
                 )
-            else:
-                _assicura_colonne_nominativi(cur, "nominativi")
-            # Leggi colonne reali della tabella
-            cur.execute(
-                """
-                SELECT column_name
-                FROM information_schema.columns
-                WHERE table_schema = 'public' AND table_name = 'nominativi'
-                """
-            )
-            cols_rows = cur.fetchall() or []
-            colonne_reali = {
-                (r["column_name"] if isinstance(r, dict) else r[0]) for r in cols_rows
-            }
-            cellulare = str(data.get("cellulare") or data.get("telefono") or "").strip()
-            whatsapp = str(data.get("whatsapp") or "").strip() or (f"https://wa.me/{cellulare}" if cellulare else "")
+
+            telefono = str(data.get("telefono") or "").strip()
             email = str(data.get("email") or "").strip()
-            user_id = str(data.get("user_id") or data.get("user") or "").strip()
-            password = str(data.get("password") or "").strip()
-            tipo = str(data.get("tipo") or data.get("genere") or "").strip()
-            citta = str(data.get("citta") or data.get("città") or data.get("residenza") or "").strip()
-            uso_vpn = int(data.get("uso_vpn") or 0)
-            quale_vpn = str(data.get("quale_vpn") or "").strip()
-            apk_utilizzata = str(data.get("apk_utilizzata") or data.get("applicazioni") or "").strip()
-            buffett = str(data.get("buffett") or "").strip()
-            metodo_pagamento = str(data.get("metodo_pagamento") or "").strip()
-            prezzo = float(data.get("prezzo") or 0)
-            cadenza = str(data.get("cadenza") or "").strip()
-            tipo_linea = str(data.get("tipo_linea") or data.get("linea") or "Mista").strip()
-            server = str(data.get("server") or "").strip()
-            reseller = str(data.get("reseller") or "").strip()
-            procuratore = str(data.get("procuratore") or "").strip()
-            dispositivo = str(data.get("dispositivo") or "").strip()
-            sistema_operativo = str(data.get("sistema_operativo") or "").strip()
-            operatore_it = str(data.get("operatore_it") or "").strip()
-            data_iscrizione = str(data.get("data_iscrizione") or data.get("data") or "").strip()
-            data_fine = str(data.get("data_fine") or data.get("scadenza") or "").strip()
+            data_op = str(data.get("data") or "").strip()
             stato = str(data.get("stato") or "").strip()
             note = str(data.get("note") or "").strip()
-            informazioni = str(data.get("informazioni") or note).strip()
-            # Costruisci INSERT dinamico solo con colonne esistenti
-            mappa = {
-                "nominativo": nominativo,
-                "cellulare": cellulare,
-                "whatsapp": whatsapp,
-                "email": email,
-                "user_id": user_id,
-                "password": password,
-                "tipo": tipo,
-                "citta": citta,
-                "uso_vpn": uso_vpn,
-                "quale_vpn": quale_vpn,
-                "apk_utilizzata": apk_utilizzata,
-                "buffett": buffett,
-                "metodo_pagamento": metodo_pagamento,
-                "prezzo": prezzo,
-                "cadenza": cadenza,
-                "tipo_linea": tipo_linea,
-                "server": server,
-                "reseller": reseller,
-                "procuratore": procuratore,
-                "dispositivo": dispositivo,
-                "sistema_operativo": sistema_operativo,
-                "operatore_it": operatore_it,
-                "data_iscrizione": data_iscrizione,
-                "data_fine": data_fine,
-                "stato": stato,
-                "note": note,
-                "informazioni": informazioni,
-            }
-            cols_insert = []
-            vals_insert = []
-            for col_name, val in mappa.items():
-                if col_name in colonne_reali and val is not None and col_name != "id":
-                    cols_insert.append(col_name)
-                    vals_insert.append(val)
-            if not cols_insert:
-                raise HTTPException(status_code=500, detail="Nessuna colonna compatibile")
-            placeholders = ", ".join(["%s"] * len(cols_insert))
-            cols_sql = ", ".join(cols_insert)
-            cur.execute(
-                f"INSERT INTO nominativi ({cols_sql}) VALUES ({placeholders}) RETURNING *",
-                vals_insert,
-            )
+
+            try:
+                cur.execute(
+                    """
+                    INSERT INTO nominativi (nominativo, telefono, email, data, stato, note)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    RETURNING id, nominativo, telefono, email, data, stato, note
+                    """,
+                    (nominativo, telefono, email, data_op, stato, note),
+                )
+            except Exception:
+                conn.rollback()
+                cur.execute(
+                    "INSERT INTO nominativi (nominativo) VALUES (%s) RETURNING id, nominativo",
+                    (nominativo,),
+                )
             row = cur.fetchone()
         conn.commit()
         if isinstance(row, dict):
@@ -1365,6 +1056,7 @@ async def api_nominativi_crea(request: Request):
         raise HTTPException(status_code=500, detail=f"Errore salvataggio nominativo: {e}")
     finally:
         conn.close()
+
 
 @app.put("/api/contatti/{item_id}")
 @app.patch("/api/contatti/{item_id}")
@@ -1390,7 +1082,7 @@ def api_metodi_pagamento(request: Request = None):
         _verifica_utente_se_disponibile(request)
         rows = _leggi_tabella_semplice("metodi_pagamento", "id")
         if rows:
-            return _normalizza_voci_tabella(rows, ("modalita_pagamento",))
+            return rows
     except HTTPException:
         raise
     except Exception:
@@ -1405,14 +1097,14 @@ def api_reseller_lista(request: Request = None):
     for tab in ("reseller", "resellers"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return _normalizza_voci_tabella(rows, ("reseller",))
+            return rows
     return []
 
 
 @app.post("/api/reseller")
 @app.post("/api/resellers")
 async def api_reseller_crea(request: Request):
-    return await _crea_voce_tabella("reseller", request, ("nome", "reseller", "nominativo", "valore", "descrizione"))
+    return await _crea_voce_tabella("reseller", request, ("nome", "reseller", "valore", "descrizione"))
 
 
 @app.delete("/api/reseller/{item_id}")
@@ -1428,14 +1120,14 @@ def api_procuratori_lista(request: Request = None):
     for tab in ("procuratori", "procuratore"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return _normalizza_voci_tabella(rows, ("procuratore",))
+            return rows
     return []
 
 
 @app.post("/api/procuratori")
 @app.post("/api/procuratore")
 async def api_procuratori_crea(request: Request):
-    return await _crea_voce_tabella("procuratori", request, ("nome", "procuratore", "nominativo", "valore", "descrizione"))
+    return await _crea_voce_tabella("procuratori", request, ("nome", "procuratore", "valore", "descrizione"))
 
 
 @app.delete("/api/procuratori/{item_id}")
@@ -1453,7 +1145,7 @@ def api_operatori_lista(request: Request = None):
     for tab in ("operatori_it", "operatori", "operatore_it", "operatore"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return _normalizza_voci_tabella(rows, ("operatore", "operatori_it"))
+            return rows
     return []
 
 
@@ -1462,9 +1154,7 @@ def api_operatori_lista(request: Request = None):
 @app.post("/api/operatori_it")
 @app.post("/api/operatore_it")
 async def api_operatori_crea(request: Request):
-    return await _crea_voce_tabella(
-        "operatori_it", request, ("nome", "operatore", "operatori_it", "nominativo", "valore", "descrizione")
-    )
+    return await _crea_voce_tabella("operatori_it", request, ("nome", "operatore", "operatori_it", "valore", "descrizione"))
 
 
 @app.delete("/api/operatori/{item_id}")
@@ -1482,14 +1172,14 @@ def api_server_lista(request: Request = None):
     for tab in ("server", "servers"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return _normalizza_voci_tabella(rows, ("server",))
+            return rows
     return []
 
 
 @app.post("/api/server")
 @app.post("/api/servers")
 async def api_server_crea(request: Request):
-    return await _crea_voce_tabella("server", request, ("nome", "server", "nominativo", "valore", "descrizione"))
+    return await _crea_voce_tabella("server", request, ("nome", "server", "valore", "descrizione"))
 
 
 @app.delete("/api/server/{item_id}")
@@ -1506,7 +1196,7 @@ def api_sistemi_operativi_lista(request: Request = None):
     for tab in ("sistemi_operativi", "sistema_operativo", "so"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return _normalizza_voci_tabella(rows, ("sistema_operativo", "so"))
+            return rows
     return []
 
 
@@ -1514,9 +1204,7 @@ def api_sistemi_operativi_lista(request: Request = None):
 @app.post("/api/sistema_operativo")
 @app.post("/api/so")
 async def api_sistemi_operativi_crea(request: Request):
-    return await _crea_voce_tabella(
-        "sistemi_operativi", request, ("nome", "sistema_operativo", "so", "nominativo", "valore", "descrizione")
-    )
+    return await _crea_voce_tabella("sistemi_operativi", request, ("nome", "sistema_operativo", "so", "valore", "descrizione"))
 
 
 @app.delete("/api/sistemi_operativi/{item_id}")
@@ -1533,16 +1221,14 @@ def api_buffett_lista(request: Request = None):
     for tab in ("buffett", "buffet"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return _normalizza_voci_tabella(rows, ("buffett", "buffet"))
+            return rows
     return []
 
 
 @app.post("/api/buffett")
 @app.post("/api/buffet")
 async def api_buffett_crea(request: Request):
-    return await _crea_voce_tabella(
-        "buffett", request, ("nome", "buffett", "buffet", "nominativo", "valore", "descrizione")
-    )
+    return await _crea_voce_tabella("buffett", request, ("nome", "buffett", "buffet", "valore", "descrizione"))
 
 
 @app.delete("/api/buffett/{item_id}")
@@ -1558,16 +1244,14 @@ def api_dispositivi_lista(request: Request = None):
     for tab in ("dispositivi", "dispositivo"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return _normalizza_voci_tabella(rows, ("dispositivo",))
+            return rows
     return []
 
 
 @app.post("/api/dispositivi")
 @app.post("/api/dispositivo")
 async def api_dispositivi_crea(request: Request):
-    return await _crea_voce_tabella(
-        "dispositivi", request, ("nome", "dispositivo", "nominativo", "valore", "descrizione")
-    )
+    return await _crea_voce_tabella("dispositivi", request, ("nome", "dispositivo", "valore", "descrizione"))
 
 
 @app.delete("/api/dispositivi/{item_id}")
@@ -1583,16 +1267,14 @@ def api_permessi_lista(request: Request = None):
     for tab in ("permessi", "permesso"):
         rows = _leggi_tabella_semplice(tab, "id")
         if rows:
-            return _normalizza_voci_tabella(rows, ("permesso",))
+            return rows
     return []
 
 
 @app.post("/api/permessi")
 @app.post("/api/permesso")
 async def api_permessi_crea(request: Request):
-    return await _crea_voce_tabella(
-        "permessi", request, ("nome", "permesso", "nominativo", "valore", "descrizione")
-    )
+    return await _crea_voce_tabella("permessi", request, ("nome", "permesso", "valore", "descrizione"))
 
 
 @app.delete("/api/permessi/{item_id}")
@@ -1605,14 +1287,13 @@ def api_permessi_elimina(item_id: int, request: Request):
 @app.get("/api/{table_name}")
 def api_tabella_generica_lista(table_name: str, request: Request = None):
     _verifica_utente_se_disponibile(request)
-    rows = _leggi_tabella_semplice(table_name, "id")
-    return _normalizza_voci_tabella(rows, (table_name,))
+    return _leggi_tabella_semplice(table_name, "id")
 
 
 @app.post("/api/tabelle/{table_name}")
 @app.post("/api/{table_name}")
 async def api_tabella_generica_crea(table_name: str, request: Request):
-    return await _crea_voce_tabella(table_name, request, ("nome", "nominativo", "valore", "descrizione"))
+    return await _crea_voce_tabella(table_name, request, ("nome", "valore", "descrizione"))
 
 
 @app.delete("/api/tabelle/{table_name}/{item_id}")

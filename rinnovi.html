@@ -45,6 +45,8 @@ small { color: #666; font-size: 11px; display: block; margin-top: 2px; }
     <div><label>Acconto (€):</label><input type="number" step="0.01" id="r_acc" value="0"></div>
     <div><label>Saldo (€):</label><input type="number" step="0.01" id="r_sal" value="0"></div>
 </div>
+<label for="r_pag">Modalità Pagamento:</label>
+<select id="r_pag"><option value="">-- Seleziona Modalità --</option></select>
 
 <div class="sec-title">🎫 Crediti</div>
 <label for="r_cred">Numeraz. Trans. Crediti:</label>
@@ -83,8 +85,48 @@ function getH(t){
     return h;
 }
 
+function estraiLista(raw){
+    if(Array.isArray(raw)) return raw;
+    if(raw && typeof raw === 'object'){
+        for(const k of ['righe', 'items', 'metodi', 'metodi_pagamento', 'data', 'results']){
+            if(Array.isArray(raw[k])) return raw[k];
+        }
+    }
+    return [];
+}
+
+async function caricaMetodiPagamento(){
+    const s = document.getElementById('r_pag');
+    if(!s) return;
+    for(const url of ['/api/metodi_pagamento', '/api/modalita_pagamento']){
+        try{
+            const r = await fetch(url, {headers: getH()});
+            if(!r.ok) continue;
+            const json = await r.json();
+            const lista = estraiLista(json);
+            if(!lista.length) continue;
+            s.innerHTML = '<option value="">-- Seleziona Modalità --</option>';
+            const visti = new Set();
+            lista.forEach(m => {
+                const nome = (typeof m === 'string'
+                    ? m
+                    : (m.nome || m.metodo_pagamento || m.modalita || m.descrizione || m.valore || '')
+                ).trim();
+                if(!nome) return;
+                const chiave = nome.toLowerCase();
+                if(visti.has(chiave)) return;
+                visti.add(chiave);
+                const opt = document.createElement('option');
+                opt.value = nome;
+                opt.textContent = nome;
+                s.appendChild(opt);
+            });
+            return;
+        } catch(e) { console.error("Errore caricamento modalità pagamento:", e); }
+    }
+}
+
 async function init(){
-    // Carica Nominativi
     try{
         const r = await fetch('/api/nominativi', {headers: getH()});
         const n = await r.json();
@@ -99,13 +141,13 @@ async function init(){
             s.appendChild(opt);
         });
     } catch(e) { console.error("Errore caricamento nominativi:", e); }
-    
-    // Imposta date default a oggi
+
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('r_data').value = today;
     document.getElementById('r_scad').value = today;
 
-    // Carica Crediti Disponibili
+    await caricaMetodiPagamento();
+
     try{
         const r = await fetch('/api/crediti_disponibili', {headers: getH()});
         creds = await r.json();
@@ -141,12 +183,17 @@ async function salva(){
         return;
     }
 
+    const metodoPagamento = (document.getElementById('r_pag').value || '').trim();
     const selCred = document.getElementById('r_cred');
     const credId = selCred.value ? parseInt(selCred.value) : null;
     const numerazTransCrediti = credId ? `#${credId}` : "";
 
     const acc = parseFloat(document.getElementById('r_acc').value) || 0;
     const sal = parseFloat(document.getElementById('r_sal').value) || 0;
+    const credRich = parseInt(document.getElementById('r_cred_rich').value) || 0;
+    const credDato = parseInt(document.getElementById('r_cred_dato').value) || 0;
+    const credSaldo = credRich - credDato;
+    document.getElementById('r_cred_saldo').value = credSaldo;
 
     const d = {
         nominativo_id: /^\d+$/.test(selNom.value) ? parseInt(selNom.value) : null,
@@ -159,17 +206,24 @@ async function salva(){
         importo: acc + sal,
         importo_acconto: acc,
         importo_saldo: sal,
+        importo_resta: sal,
+        metodo_pagamento: metodoPagamento,
+        pagamento: metodoPagamento,
+        modalita_pagamento: metodoPagamento,
         credito_id: credId,
         numeraz_trans_crediti: numerazTransCrediti,
         NumerazTransCrediti: numerazTransCrediti,
-        num_credito_rich: parseInt(document.getElementById('r_cred_rich').value) || 0,
-        num_credito_dato: parseInt(document.getElementById('r_cred_dato').value) || 0,
-        num_credito_dare: parseInt(document.getElementById('r_cred_saldo').value) || 0,
+        num_credito_rich: credRich,
+        num_credito_dato: credDato,
+        num_credito_dare: credSaldo,
+        credito_richiesto: credRich,
+        credito_dato: credDato,
+        credito_resta: credSaldo,
         data_credito_rinnovo_rich: document.getElementById('r_data_cred_rich').value,
         data_credito_rinnovo_dato: document.getElementById('r_data_cred_dato').value,
         note: document.getElementById('r_note').value
     };
-    
+
     try{
         const r = await fetch('/api/rinnovo', {
             method:'POST',
@@ -184,7 +238,7 @@ async function salva(){
             } catch(_) {}
             throw new Error(errDet);
         }
-        
+
         document.getElementById('toast').textContent = "✅ Rinnovo salvato!";
         document.getElementById('toast').classList.add('show');
         setTimeout(() => {
@@ -195,7 +249,6 @@ async function salva(){
     }
 }
 
-// Avvia inizializzazione
 init();
 </script>
 </body>
