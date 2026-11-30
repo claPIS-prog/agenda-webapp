@@ -376,6 +376,15 @@
 </div>
 
 <script>
+  const CAMPI_DATA_A = [
+    "cred_rich_a",
+    "cred_dati_a",
+    "cred_sald_a",
+    "pag_conc_a",
+    "pag_acc_a",
+    "pag_sald_a"
+  ];
+
   try {
     if (window.Telegram && window.Telegram.WebApp) {
       window.Telegram.WebApp.expand();
@@ -402,9 +411,32 @@
     el.className = "status-banner " + (ok ? "ok" : "err");
   }
 
+  function oggiIso() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function impostaDateSistema() {
+    const oggi = oggiIso();
+    for (const id of CAMPI_DATA_A) {
+      const el = document.getElementById(id);
+      if (el) el.value = oggi;
+    }
+  }
+
   function fmtNum(val) {
-    const n = Number(val || 0);
-    if (!Number.isFinite(n)) return "0,00";
+    if (val === undefined || val === null || String(val).trim() === "") return "0,00";
+    if (typeof val === "number") {
+      return Number.isFinite(val)
+        ? val.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : "0,00";
+    }
+    const pulito = String(val).replace("€", "").trim();
+    const n = Number(pulito.replace(",", "."));
+    if (!Number.isFinite(n)) return pulito;
     return n.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
@@ -418,12 +450,33 @@
     return [];
   }
 
-  function oggiIso() {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, "0");
-    const d = String(now.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
+  function appiattisciOggetto(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    const flat = { ...raw };
+    for (const key of ["dati", "resoconto", "output", "totali", "riepilogo", "data", "result"]) {
+      if (raw[key] && typeof raw[key] === "object" && !Array.isArray(raw[key])) {
+        Object.assign(flat, appiattisciOggetto(raw[key]));
+      }
+    }
+    return flat;
+  }
+
+  function leggiChiaveFlessibile(obj, chiavi, fallback = "") {
+    if (!obj || typeof obj !== "object") return fallback;
+    const lowerMap = {};
+    for (const [k, v] of Object.entries(obj)) {
+      lowerMap[k.toLowerCase().replace(/[^a-z0-9]/g, "_")] = v;
+    }
+    for (const k of chiavi) {
+      if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") {
+        return obj[k];
+      }
+      const norm = k.toLowerCase().replace(/[^a-z0-9]/g, "_");
+      if (lowerMap[norm] !== undefined && lowerMap[norm] !== null && String(lowerMap[norm]).trim() !== "") {
+        return lowerMap[norm];
+      }
+    }
+    return fallback;
   }
 
   async function popolaDatalist(dlId, urls, chiavi) {
@@ -460,6 +513,7 @@
   }
 
   function leggiPayloadFiltri() {
+    impostaDateSistema();
     const crDa = document.getElementById("cred_rich_da").value;
     const crA = document.getElementById("cred_rich_a").value;
     const cdDa = document.getElementById("cred_dati_da").value;
@@ -476,12 +530,12 @@
 
     const tutteDa = [crDa, cdDa, csDa, pcDa, paDa, psDa].filter(Boolean).sort();
     const tutteA = [crA, cdA, csA, pcA, paA, psA].filter(Boolean).sort();
-    const primaData = tutteDa[0] || tutteA[0] || oggiIso();
+    const oggi = oggiIso();
 
     return {
-      data: primaData,
-      data_da: tutteDa[0] || primaData,
-      data_a: tutteA[tutteA.length - 1] || primaData,
+      data: oggi,
+      data_da: tutteDa[0] || oggi,
+      data_a: tutteA[tutteA.length - 1] || oggi,
       crediti_richiesti_da: crDa,
       crediti_richiesti_a: crA,
       crediti_dati_da: cdDa,
@@ -502,20 +556,46 @@
   }
 
   function aggiornaOutput(out) {
-    const d = out || {};
-    document.getElementById("out_nominativi").textContent = d.nominativi || "Tutti";
-    document.getElementById("out_range_date_crediti").textContent = d.range_date_crediti || "-";
-    document.getElementById("out_range_date_pagamenti").textContent = d.range_date_pagamenti || "-";
-    document.getElementById("out_crediti_stock_iniziale").textContent = fmtNum(d.crediti_stock_iniziale);
-    document.getElementById("out_crediti_acquistati").textContent = fmtNum(d.crediti_acquistati);
-    document.getElementById("out_crediti_dati").textContent = fmtNum(d.crediti_dati);
-    document.getElementById("out_crediti_saldati").textContent = fmtNum(d.crediti_saldati);
-    document.getElementById("out_crediti_da_saldare").textContent = fmtNum(d.crediti_da_saldare);
-    document.getElementById("out_pagamenti_per_acquisti").textContent = fmtNum(d.pagamenti_per_acquisti);
-    document.getElementById("out_pagamenti_concordati_su_rinnovi").textContent = fmtNum(d.pagamenti_concordati_su_rinnovi);
-    document.getElementById("out_pagamenti_in_acconto_su_rinnovi").textContent = fmtNum(d.pagamenti_in_acconto_su_rinnovi);
-    document.getElementById("out_pagamenti_saldati_su_rinnovi").textContent = fmtNum(d.pagamenti_saldati_su_rinnovi);
-    document.getElementById("out_pagamenti_da_avere_su_rinnovi").textContent = fmtNum(d.pagamenti_da_avere_su_rinnovi);
+    const d = appiattisciOggetto(out);
+
+    const nomVal = leggiChiaveFlessibile(d, ["nominativi", "nominativo", "filtro_nominativi"], "Tutti");
+    const rangeCredVal = leggiChiaveFlessibile(d, ["range_date_crediti", "range_crediti", "date_crediti"], "-");
+    const rangePagVal = leggiChiaveFlessibile(d, ["range_date_pagamenti", "range_pagamenti", "date_pagamenti"], "-");
+
+    document.getElementById("out_nominativi").textContent = typeof nomVal === "object" ? JSON.stringify(nomVal) : String(nomVal);
+    document.getElementById("out_range_date_crediti").textContent = typeof rangeCredVal === "object" ? JSON.stringify(rangeCredVal) : String(rangeCredVal);
+    document.getElementById("out_range_date_pagamenti").textContent = typeof rangePagVal === "object" ? JSON.stringify(rangePagVal) : String(rangePagVal);
+
+    document.getElementById("out_crediti_stock_iniziale").textContent = fmtNum(
+      leggiChiaveFlessibile(d, ["crediti_stock_iniziale", "crediti_stock", "stock_iniziale", "crediti_iniziali"], 0)
+    );
+    document.getElementById("out_crediti_acquistati").textContent = fmtNum(
+      leggiChiaveFlessibile(d, ["crediti_acquistati", "crediti_acquistato", "acquistati"], 0)
+    );
+    document.getElementById("out_crediti_dati").textContent = fmtNum(
+      leggiChiaveFlessibile(d, ["crediti_dati", "crediti_dato", "dati_crediti"], 0)
+    );
+    document.getElementById("out_crediti_saldati").textContent = fmtNum(
+      leggiChiaveFlessibile(d, ["crediti_saldati", "crediti_saldato", "saldati_crediti"], 0)
+    );
+    document.getElementById("out_crediti_da_saldare").textContent = fmtNum(
+      leggiChiaveFlessibile(d, ["crediti_da_saldare", "crediti_residui", "da_saldare_crediti"], 0)
+    );
+    document.getElementById("out_pagamenti_per_acquisti").textContent = fmtNum(
+      leggiChiaveFlessibile(d, ["pagamenti_per_acquisti", "pagamenti_acquisti", "totale_acquisti", "acquisti"], 0)
+    );
+    document.getElementById("out_pagamenti_concordati_su_rinnovi").textContent = fmtNum(
+      leggiChiaveFlessibile(d, ["pagamenti_concordati_su_rinnovi", "pagamenti_concordati", "concordati"], 0)
+    );
+    document.getElementById("out_pagamenti_in_acconto_su_rinnovi").textContent = fmtNum(
+      leggiChiaveFlessibile(d, ["pagamenti_in_acconto_su_rinnovi", "pagamenti_acconto_su_rinnovi", "pagamenti_acconti", "acconti"], 0)
+    );
+    document.getElementById("out_pagamenti_saldati_su_rinnovi").textContent = fmtNum(
+      leggiChiaveFlessibile(d, ["pagamenti_saldati_su_rinnovi", "pagamenti_saldati", "saldati"], 0)
+    );
+    document.getElementById("out_pagamenti_da_avere_su_rinnovi").textContent = fmtNum(
+      leggiChiaveFlessibile(d, ["pagamenti_da_avere_su_rinnovi", "pagamenti_da_avere", "da_avere"], 0)
+    );
   }
 
   async function elaboraResoconto(ev) {
@@ -531,7 +611,9 @@
         let dettaglio = "";
         try {
           const errJson = await res.json();
-          dettaglio = errJson.detail ? (typeof errJson.detail === "string" ? errJson.detail : JSON.stringify(errJson.detail)) : JSON.stringify(errJson);
+          dettaglio = errJson.detail
+            ? (typeof errJson.detail === "string" ? errJson.detail : JSON.stringify(errJson.detail))
+            : JSON.stringify(errJson);
         } catch (e) {
           dettaglio = await res.text().catch(() => "");
         }
@@ -548,10 +630,12 @@
 
   function resetResoconto() {
     document.getElementById("formResoconto").reset();
+    impostaDateSistema();
     elaboraResoconto();
   }
 
   async function inizializza() {
+    impostaDateSistema();
     await Promise.all([
       popolaDatalist("dlNominativi", ["/api/nominativi", "/api/contatti"], ["nominativo", "nome", "cliente"]),
       popolaDatalist("dlReseller", ["/api/reseller", "/api/resellers"], ["nome", "reseller", "valore"])
