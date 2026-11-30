@@ -148,39 +148,39 @@
     border: 1px solid #bae6fd;
     background: #f0f9ff;
     border-radius: 8px;
-    padding: 16px;
+    padding: 14px 16px;
   }
   .output-title {
     font-size: 14px;
     font-weight: bold;
     color: #0369a1;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     text-transform: uppercase;
   }
-  .out-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  @media (max-width: 640px) {
-    .out-grid { grid-template-columns: 1fr; }
-  }
-  .out-card {
+  .out-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 10px;
+    margin-bottom: 6px;
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
-    padding: 10px 12px;
+  }
+  .out-row:last-child {
+    margin-bottom: 0;
   }
   .out-label {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: bold;
-    color: #64748b;
-    margin-bottom: 3px;
+    color: #334155;
   }
   .out-val {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: bold;
     color: #0f172a;
+    text-align: right;
     word-break: break-word;
   }
 </style>
@@ -320,59 +320,57 @@
   <!-- Campi di Output -->
   <div class="output-box">
     <div class="output-title">Campi di Output</div>
-    <div class="out-grid">
-      <div class="out-card">
-        <div class="out-label">nominativi</div>
-        <div class="out-val" id="out_nominativi">-</div>
-      </div>
-      <div class="out-card">
-        <div class="out-label">range date crediti</div>
-        <div class="out-val" id="out_range_date_crediti">-</div>
-      </div>
-      <div class="out-card">
-        <div class="out-label">range date pagamenti</div>
-        <div class="out-val" id="out_range_date_pagamenti">-</div>
-      </div>
-      <div class="out-card">
-        <div class="out-label">crediti stock (iniziale)</div>
-        <div class="out-val" id="out_crediti_stock_iniziale">0,00</div>
-      </div>
-      <div class="out-card">
-        <div class="out-label">crediti Acquistati</div>
-        <div class="out-val" id="out_crediti_acquistati">0,00</div>
-      </div>
-      <div class="out-card">
-        <div class="out-label">crediti Dati</div>
-        <div class="out-val" id="out_crediti_dati">0,00</div>
-      </div>
-      <div class="out-card">
-        <div class="out-label">crediti Saldati</div>
-        <div class="out-val" id="out_crediti_saldati">0,00</div>
-      </div>
-      <div class="out-card">
-        <div class="out-label">crediti Da saldare</div>
-        <div class="out-val" id="out_crediti_da_saldare">0,00</div>
-      </div>
-      <div class="out-card">
-        <div class="out-label">pagamenti per Acquisti</div>
-        <div class="out-val" id="out_pagamenti_per_acquisti">0,00</div>
-      </div>
-      <div class="out-card">
-        <div class="out-label">pagamenti concordati su rinnovi</div>
-        <div class="out-val" id="out_pagamenti_concordati_su_rinnovi">0,00</div>
-      </div>
-      <div class="out-card">
-        <div class="out-label">pagamenti in acconto su rinnovi</div>
-        <div class="out-val" id="out_pagamenti_in_acconto_su_rinnovi">0,00</div>
-      </div>
-      <div class="out-card">
-        <div class="out-label">pagamenti saldati su rinnovi</div>
-        <div class="out-val" id="out_pagamenti_saldati_su_rinnovi">0,00</div>
-      </div>
-      <div class="out-card" style="grid-column: 1 / -1;">
-        <div class="out-label">pagamenti da avere su rinnovi</div>
-        <div class="out-val" id="out_pagamenti_da_avere_su_rinnovi">0,00</div>
-      </div>
+    <div class="out-row">
+      <div class="out-label">nominativi</div>
+      <div class="out-val" id="out_nominativi">-</div>
+    </div>
+    <div class="out-row">
+      <div class="out-label">range date crediti</div>
+      <div class="out-val" id="out_range_date_crediti">-</div>
+    </div>
+    <div class="out-row">
+      <div class="out-label">range date pagamenti</div>
+      <div class="out-val" id="out_range_date_pagamenti">-</div>
+    </div>
+    <div class="out-row">
+      <div class="out-label">crediti stock (iniziale)</div>
+      <div class="out-val" id="out_crediti_stock_iniziale">0,00</div>
+    </div>
+    <div class="out-row">
+      <div class="out-label">crediti Acquistati</div>
+      <div class="out-val" id="out_crediti_acquistati">0,00</div>
+    </div>
+    <div class="out-row">
+      <div class="out-label">crediti Dati</div>
+      <div class="out-val" id="out_crediti_dati">0,00</div>
+    </div>
+    <div class="out-row">
+      <div class="out-label">crediti Saldati</div>
+      <div class="out-val" id="out_crediti_saldati">0,00</div>
+    </div>
+    <div class="out-row">
+      <div class="out-label">crediti Da saldare</div>
+      <div class="out-val" id="out_crediti_da_saldare">0,00</div>
+    </div>
+    <div class="out-row">
+      <div class="out-label">pagamenti per Acquisti</div>
+      <div class="out-val" id="out_pagamenti_per_acquisti">0,00</div>
+    </div>
+    <div class="out-row">
+      <div class="out-label">pagamenti concordati su rinnovi</div>
+      <div class="out-val" id="out_pagamenti_concordati_su_rinnovi">0,00</div>
+    </div>
+    <div class="out-row">
+      <div class="out-label">pagamenti in acconto su rinnovi</div>
+      <div class="out-val" id="out_pagamenti_in_acconto_su_rinnovi">0,00</div>
+    </div>
+    <div class="out-row">
+      <div class="out-label">pagamenti saldati su rinnovi</div>
+      <div class="out-val" id="out_pagamenti_saldati_su_rinnovi">0,00</div>
+    </div>
+    <div class="out-row">
+      <div class="out-label">pagamenti da avere su rinnovi</div>
+      <div class="out-val" id="out_pagamenti_da_avere_su_rinnovi">0,00</div>
     </div>
   </div>
 </div>
@@ -420,6 +418,14 @@
     return [];
   }
 
+  function oggiIso() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
   async function popolaDatalist(dlId, urls, chiavi) {
     const dl = document.getElementById(dlId);
     if (!dl) return;
@@ -454,19 +460,40 @@
   }
 
   function leggiPayloadFiltri() {
+    const crDa = document.getElementById("cred_rich_da").value;
+    const crA = document.getElementById("cred_rich_a").value;
+    const cdDa = document.getElementById("cred_dati_da").value;
+    const cdA = document.getElementById("cred_dati_a").value;
+    const csDa = document.getElementById("cred_sald_da").value;
+    const csA = document.getElementById("cred_sald_a").value;
+
+    const pcDa = document.getElementById("pag_conc_da").value;
+    const pcA = document.getElementById("pag_conc_a").value;
+    const paDa = document.getElementById("pag_acc_da").value;
+    const paA = document.getElementById("pag_acc_a").value;
+    const psDa = document.getElementById("pag_sald_da").value;
+    const psA = document.getElementById("pag_sald_a").value;
+
+    const tutteDa = [crDa, cdDa, csDa, pcDa, paDa, psDa].filter(Boolean).sort();
+    const tutteA = [crA, cdA, csA, pcA, paA, psA].filter(Boolean).sort();
+    const primaData = tutteDa[0] || tutteA[0] || oggiIso();
+
     return {
-      crediti_richiesti_da: document.getElementById("cred_rich_da").value,
-      crediti_richiesti_a: document.getElementById("cred_rich_a").value,
-      crediti_dati_da: document.getElementById("cred_dati_da").value,
-      crediti_dati_a: document.getElementById("cred_dati_a").value,
-      crediti_saldati_da: document.getElementById("cred_sald_da").value,
-      crediti_saldati_a: document.getElementById("cred_sald_a").value,
-      pagamenti_concordati_da: document.getElementById("pag_conc_da").value,
-      pagamenti_concordati_a: document.getElementById("pag_conc_a").value,
-      pagamenti_acconti_da: document.getElementById("pag_acc_da").value,
-      pagamenti_acconti_a: document.getElementById("pag_acc_a").value,
-      pagamenti_saldati_da: document.getElementById("pag_sald_da").value,
-      pagamenti_saldati_a: document.getElementById("pag_sald_a").value,
+      data: primaData,
+      data_da: tutteDa[0] || primaData,
+      data_a: tutteA[tutteA.length - 1] || primaData,
+      crediti_richiesti_da: crDa,
+      crediti_richiesti_a: crA,
+      crediti_dati_da: cdDa,
+      crediti_dati_a: cdA,
+      crediti_saldati_da: csDa,
+      crediti_saldati_a: csA,
+      pagamenti_concordati_da: pcDa,
+      pagamenti_concordati_a: pcA,
+      pagamenti_acconti_da: paDa,
+      pagamenti_acconti_a: paA,
+      pagamenti_saldati_da: psDa,
+      pagamenti_saldati_a: psA,
       nominativo_da: document.getElementById("nom_da").value.trim(),
       nominativo_a: document.getElementById("nom_a").value.trim(),
       reseller_da: document.getElementById("res_da").value.trim(),
@@ -501,8 +528,14 @@
         body: JSON.stringify(payload)
       });
       if (!res.ok) {
-        const errText = await res.text();
-        mostraBanner("Errore generazione resoconto: " + (errText || res.status), false);
+        let dettaglio = "";
+        try {
+          const errJson = await res.json();
+          dettaglio = errJson.detail ? (typeof errJson.detail === "string" ? errJson.detail : JSON.stringify(errJson.detail)) : JSON.stringify(errJson);
+        } catch (e) {
+          dettaglio = await res.text().catch(() => "");
+        }
+        mostraBanner("Errore generazione resoconto: " + (dettaglio || res.status), false);
         return;
       }
       const dati = await res.json();
