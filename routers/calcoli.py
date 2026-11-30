@@ -75,6 +75,21 @@ def _calcola_conteggi_per_tipo(righe: list) -> dict:
     }
 
 
+def _estrai_righe_e_conteggi(cur, query: str, params: list):
+    cur.execute(query, params)
+    rows = cur.fetchall() or []
+    righe = [_normalizza_riga_calcolo(dict(r)) for r in rows]
+    totale = len(righe)
+    conteggi = _calcola_conteggi_per_tipo(righe)
+    return {
+        "righe": righe,
+        "items": righe,
+        "totale": totale,
+        "count": totale,
+        **conteggi,
+    }
+
+
 def _esegui_query_calcoli(
     conn,
     nominativo: str = "",
@@ -118,31 +133,13 @@ def _esegui_query_calcoli(
             params.append(data_a.strip())
         query += " ORDER BY id DESC"
         try:
-            cur.execute(query, params)
-            rows = cur.fetchall() or []
-            righe = [_normalizza_riga_calcolo(dict(r)) for r in rows]
-            conteggi = _calcola_conteggi_per_tipo(righe)
-            return {
-                "righe": righe,
-                "items": righe,
-                "totale": len(righe),
-                "count": len(righe),
-                **conteggi,
-            }
+            return _estrai_righe_e_conteggi(cur, query, params)
         except Exception:
             conn.rollback()
             with conn.cursor() as cur2:
-                cur2.execute("SELECT * FROM calcoli ORDER BY id DESC")
-                rows = cur2.fetchall() or []
-                righe = [_normalizza_riga_calcolo(dict(r)) for r in rows]
-                conteggi = _calcola_conteggi_per_tipo(righe)
-                return {
-                    "righe": righe,
-                    "items": righe,
-                    "totale": len(righe),
-                    "count": len(righe),
-                    **conteggi,
-                }
+                return _estrai_righe_e_conteggi(
+                    cur2, "SELECT * FROM calcoli ORDER BY id DESC", []
+                )
 
 
 @router.get("/api/calcoli/lista")
