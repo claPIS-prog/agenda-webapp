@@ -5,8 +5,11 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 import psycopg2
+
 BASE_DIR = Path(__file__).resolve().parent
 router = APIRouter()
+
+
 def _get_pg_conn():
     try:
         from db import db_conn
@@ -19,12 +22,16 @@ def _get_pg_conn():
     if db_url.startswith("postgres://"):
         db_url = db_url.replace("postgres://", "postgresql://", 1)
     return psycopg2.connect(db_url)
+
+
 def _val(row, key: str, idx: int = 0):
     if row is None:
         return None
     if isinstance(row, dict):
         return row.get(key)
     return row[idx] if len(row) > idx else None
+
+
 def _to_float(val, default: float = 0.0) -> float:
     if val is None or str(val).strip() == "":
         return float(default)
@@ -34,6 +41,8 @@ def _to_float(val, default: float = 0.0) -> float:
         return num if num == num else float(default)
     except Exception:
         return float(default)
+
+
 def _parse_data_iso(val) -> Optional[datetime]:
     if not val:
         return None
@@ -44,6 +53,8 @@ def _parse_data_iso(val) -> Optional[datetime]:
         except ValueError:
             continue
     return None
+
+
 def _dentro_periodo(data_val, data_da: str = "", data_a: str = "") -> bool:
     dt_da = _parse_data_iso(data_da)
     dt_a = _parse_data_iso(data_a)
@@ -57,6 +68,8 @@ def _dentro_periodo(data_val, data_da: str = "", data_a: str = "") -> bool:
     if dt_a and dt_row > dt_a:
         return False
     return True
+
+
 def _tabella_esiste(cur, nome_tabella: str) -> bool:
     cur.execute(
         """
@@ -70,6 +83,8 @@ def _tabella_esiste(cur, nome_tabella: str) -> bool:
     )
     row = cur.fetchone()
     return bool(_val(row, "esiste", 0))
+
+
 def _colonne_tabella(cur, nome_tabella: str) -> list[str]:
     cur.execute(
         """
@@ -82,10 +97,14 @@ def _colonne_tabella(cur, nome_tabella: str) -> list[str]:
     )
     rows = cur.fetchall() or []
     return [str(_val(r, "column_name", 0)) for r in rows]
+
+
 def _riga_to_dict(row, col_names: list[str]) -> dict:
     if isinstance(row, dict):
         return dict(row)
     return {col_names[i]: row[i] for i in range(min(len(col_names), len(row)))}
+
+
 def _is_acquisto_valido(rd: dict) -> bool:
     testo_descr = " ".join(
         str(rd.get(k) or "").lower()
@@ -94,6 +113,8 @@ def _is_acquisto_valido(rd: dict) -> bool:
     if "saldo iniziale" in testo_descr or "omaggio" in testo_descr:
         return False
     return True
+
+
 def _calcola_pagamenti_per_acquisti(
     cur,
     reseller_da: str = "",
@@ -139,12 +160,16 @@ def _calcola_pagamenti_per_acquisti(
         val_tot = _to_float(rd.get("valore_totale"), 0.0)
         totale_pagamenti += val_tot
     return round(totale_pagamenti, 2)
+
+
 @router.get("/resoconto.html")
 def pagina_resoconto():
     percorso = BASE_DIR / "resoconto.html"
     if not percorso.exists():
         raise HTTPException(status_code=404, detail="resoconto.html non trovato.")
     return FileResponse(percorso)
+
+
 @router.get("/api/resoconto")
 def ottieni_resoconto(
     nominativo_da: Optional[str] = Query(default=""),
