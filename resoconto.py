@@ -62,7 +62,7 @@ def _dentro_periodo(data_val, data_da: str = "", data_a: str = "") -> bool:
     return True
 
 
-def _calcola_pagamenti_per_acquisti(
+def _calcola_crediti_acquistati_e_pagamenti(
     cur,
     reseller_da: str = "",
     reseller_a: str = "",
@@ -71,12 +71,12 @@ def _calcola_pagamenti_per_acquisti(
 ) -> tuple[float, float]:
     """
     Restituisce (totale_crediti_acquistati, totale_pagamenti_per_acquisti)
-    dalla tabella 'crediti', usando i campi REALI:
+    dalla tabella 'crediti' usando i campi REALI:
     - quantita (per crediti acquistati)
     - valore (per pagamenti)
     Esclude record con note='Saldo iniziale' o fornitore='Saldo Iniziale'
     """
-    # Verifica se la tabella esiste
+    # Verifica se la tabella crediti esiste
     cur.execute(
         """
         SELECT EXISTS (
@@ -175,7 +175,7 @@ def ottieni_resoconto(
         conn = _get_pg_conn()
         with conn:
             with conn.cursor() as cur:
-                crediti_acquistati, pagamenti_per_acquisti = _calcola_pagamenti_per_acquisti(
+                crediti_acquistati, pagamenti_per_acquisti = _calcola_crediti_acquistati_e_pagamenti(
                     cur,
                     reseller_da=reseller_da or "",
                     reseller_a=reseller_a or "",
