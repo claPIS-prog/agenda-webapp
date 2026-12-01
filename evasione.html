@@ -327,6 +327,25 @@ function parseNum(val) {
     return Number.isFinite(n) ? n : 0;
 }
 
+function estraiImportoRecordRinnovo(rinnovo) {
+    if (!rinnovo || typeof rinnovo !== "object") return 0;
+    const chiavi = [
+        "importo",
+        "totale",
+        "prezzo",
+        "quota",
+        "importo_rinnovo",
+        "Importo",
+        "Totale"
+    ];
+    for (const k of chiavi) {
+        if (rinnovo[k] !== undefined && rinnovo[k] !== null && String(rinnovo[k]).trim() !== "") {
+            return parseNum(rinnovo[k]);
+        }
+    }
+    return 0;
+}
+
 function estraiAccontoRinnovo(rinnovo) {
     if (!rinnovo || typeof rinnovo !== "object") return 0;
     const chiavi = [
@@ -346,32 +365,47 @@ function estraiAccontoRinnovo(rinnovo) {
 
 function estraiImportoSaldatoRinnovo(rinnovo) {
     if (!rinnovo || typeof rinnovo !== "object") return 0;
-    const chiavi = [
+    const importoRecord = estraiImportoRecordRinnovo(rinnovo);
+    const isSaldato = (
+        rinnovo.saldato === true ||
+        String(rinnovo.stato || "").toLowerCase() === "saldato" ||
+        Boolean(rinnovo.data_saldo) ||
+        Boolean(rinnovo.saldato_il) ||
+        Boolean(rinnovo.data_saldato) ||
+        String(rinnovo.resta || rinnovo.importo_resta || "").trim() === "0"
+    );
+
+    if (isSaldato && importoRecord > 0) {
+        return importoRecord;
+    }
+
+    const chiaviSaldo = [
+        "importo_saldato",
         "importo_saldo",
         "saldo_pagato",
-        "importo_saldato",
         "rinnovo_saldato",
-        "RinnovoSaldato",
-        "saldo",
-        "Saldo"
+        "RinnovoSaldato"
     ];
-    for (const k of chiavi) {
+    for (const k of chiaviSaldo) {
         if (rinnovo[k] !== undefined && rinnovo[k] !== null && String(rinnovo[k]).trim() !== "") {
             const v = parseNum(rinnovo[k]);
-            if (v > 0 || k === "importo_saldo" || k === "saldo_pagato" || k === "importo_saldato") {
-                return v;
-            }
+            if (v > 0) return v;
         }
     }
-    if (rinnovo.saldato === true || String(rinnovo.stato || "").toLowerCase() === "saldato" || rinnovo.data_saldo) {
-        return parseNum(rinnovo.importo);
-    }
-    return 0;
+
+    return importoRecord;
 }
 
 function estraiDataSaldoRinnovo(rinnovo) {
     if (!rinnovo || typeof rinnovo !== "object") return "";
-    const raw = rinnovo.data_saldo || rinnovo.saldato_data || rinnovo.EvasRisPagSaldoData || "";
+    const raw = (
+        rinnovo.data_saldo ||
+        rinnovo.saldato_data ||
+        rinnovo.saldato_il ||
+        rinnovo.data_saldato ||
+        rinnovo.EvasRisPagSaldoData ||
+        ""
+    );
     const s = String(raw).trim();
     const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
     if (iso) {
@@ -433,9 +467,11 @@ function popolaSelectRinnovi(lista) {
         const idVal = r.id !== undefined ? r.id : (r.codice || idx);
         const nom = r.nominativo || "N/D";
         const scad = r.scadenza || r.data_scadenza || "";
+        const imp = estraiImportoRecordRinnovo(r);
+        const infoImp = imp > 0 ? ` - € ${imp.toFixed(2)}` : "";
         const opt = document.createElement("option");
         opt.value = String(idVal);
-        opt.textContent = scad ? `${nom} (${scad})` : nom;
+        opt.textContent = scad ? `${nom} (${scad})${infoImp}` : `${nom}${infoImp}`;
         select.appendChild(opt);
     });
 }
