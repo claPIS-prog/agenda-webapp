@@ -285,7 +285,7 @@ body {
             <span class="value" id="crediti-saldati">0</span>
         </div>
         <div class="summary-row">
-            <span class="label">Crediti Stock Iniziale:</span>
+            <span class="label">Credito Stock Iniziale:</span>
             <span class="value" id="crediti-stock">0</span>
         </div>
         <div class="summary-row">
@@ -297,7 +297,7 @@ body {
         <h4>📊 TOTALE GENERALE</h4>
         <div class="summary-row total">
             <span class="label">a) Pagamenti:</span>
-            <span class="value" id="totale-pagamenti">€ 0.00</span>
+            <span class="value red" id="totale-pagamenti">€ 0.00</span>
         </div>
         <div class="summary-row total">
             <span class="label">b) Crediti:</span>
@@ -413,24 +413,32 @@ function aggiornaRiepilogo(datiCalcoli, datiResoconto) {
 
     const pagamentiAcquisti = datiResoconto.pagamenti_per_acquisti || 0;
     const creditiAcquistati = datiResoconto.crediti_acquistati || 0;
+    const creditoStockIniziale = datiResoconto.credito_stock_iniziale || 0;
 
+    // Concordati = somma dei rinnovi
     const concordati = importoNuovi + importoRinnovi + importoOmaggi;
     const acconti = datiCalcoli.importo_acconti || 0;
     const saldati = datiCalcoli.importo_saldati || 0;
-    const daAvere = concordati - saldati;
+
+    // Da Avere su Rinnovi = Saldati - Acconti
+    const daAvere = saldati - acconti;
 
     const creditiDati = datiCalcoli.crediti_dati || 0;
     const creditiOmagg = datiCalcoli.crediti_omaggi || 0;
     const creditiSaldare = datiCalcoli.crediti_saldare || 0;
     const creditiSaldati = datiCalcoli.crediti_saldati || 0;
-    const creditiStock = datiCalcoli.crediti_stock || 0;
 
-    const totalePagamenti = concordati + pagamentiAcquisti;
-    const totaleCrediti = creditiDati + creditiOmagg + creditiAcquistati;
+    // TOTALE GENERALE a) Pagamenti = Pagamenti per Acquisti - Concordati
+    const totalePagamenti = pagamentiAcquisti - concordati;
 
+    // TOTALE GENERALE b) Crediti = Stock Iniziale + Acquistati - (Dati + Omaggi + Saldati)
+    const totaleCrediti = creditoStockIniziale + creditiAcquistati - (creditiDati + creditiOmagg + creditiSaldati);
+
+    // Mostra sezioni
     document.getElementById('nominativi-section').style.display = 'block';
     document.getElementById('summary-section').style.display = 'block';
 
+    // Aggiorna valori
     document.getElementById('count-nuovi').textContent = `n.${nuovi}`;
     document.getElementById('count-rinnovi').textContent = `n.${rinnovi}`;
     document.getElementById('count-omaggi').textContent = `n.${omaggi}`;
@@ -448,7 +456,7 @@ function aggiornaRiepilogo(datiCalcoli, datiResoconto) {
     document.getElementById('crediti-omaggi').textContent = creditiOmagg;
     document.getElementById('crediti-saldare').textContent = creditiSaldare;
     document.getElementById('crediti-saldati').textContent = creditiSaldati;
-    document.getElementById('crediti-stock').textContent = creditiStock;
+    document.getElementById('crediti-stock').textContent = creditoStockIniziale;
     document.getElementById('crediti-acquistati').textContent = creditiAcquistati;
 
     document.getElementById('totale-pagamenti').textContent = `€ ${totalePagamenti.toFixed(2)}`;
