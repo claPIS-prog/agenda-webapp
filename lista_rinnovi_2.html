@@ -75,6 +75,15 @@
   }
   .btn:active { opacity: 0.85; }
   .btn-green { background: #2e7d32; }
+  .btn-outline-saldo {
+    background: #ffffff;
+    color: #1b5e20;
+    border: 1px solid #1b5e20;
+  }
+  .btn-outline-saldo.active {
+    background: #1b5e20;
+    color: #ffffff;
+  }
   .btn-wa { background: #25d366; color: #ffffff; }
   .btn-info { background: #0277bd; }
   .btn-warn { background: #ef6c00; }
@@ -280,6 +289,7 @@
   <div class="toolbar">
     <input type="text" id="filtroNominativo" class="search-input" list="listaNominativi" placeholder="Cerca per nominativo..." oninput="applicaFiltro()" onchange="applicaFiltro()">
     <datalist id="listaNominativi"></datalist>
+    <button type="button" id="btnFiltroSaldati" class="btn btn-outline-saldo" onclick="toggleFiltroSaldati()">✅ Solo Saldati</button>
     <button type="button" class="btn btn-green" onclick="vaiNuovoRinnovo()">➕ Nuovo Rinnovo</button>
   </div>
 
@@ -368,6 +378,7 @@
   let mappaContattiById = {};
   let mappaContattiByNome = {};
   let idxCorrente = -1;
+  let soloSaldati = false;
 
   try {
     if (window.Telegram && window.Telegram.WebApp) {
@@ -387,6 +398,15 @@
 
   function vaiNuovoRinnovo() {
     window.location.href = "/rinnovi.html?t=" + Date.now();
+  }
+
+  function toggleFiltroSaldati() {
+    soloSaldati = !soloSaldati;
+    const btn = document.getElementById("btnFiltroSaldati");
+    if (btn) {
+      btn.classList.toggle("active", soloSaldati);
+    }
+    applicaFiltro();
   }
 
   function mostraBanner(testo, ok) {
@@ -649,15 +669,20 @@
     return Math.max(0, rich - dato);
   }
 
+  function haSaldoRegistrato(it) {
+    return leggiSaldoCreditiNum(it) > 0 || Boolean(
+      primoValorizzato(it, ["SaldoCrediti", "saldo_crediti", "num_credito_saldo", "data_credito_saldo", "data_saldo", "data_credito_rinnovo_saldo"], "")
+    );
+  }
+
   function formattaCrediti(it) {
     const datoStr = formattaNumeroBreve(leggiCredDatoNum(it));
     const richStr = formattaNumeroBreve(leggiCredRichNum(it));
     const saldoVal = leggiSaldoCreditiNum(it);
     const restaVal = leggiCredRestaNum(it);
     const dataSaldo = leggiDataCredSaldo(it, "");
-    const haSaldo = saldoVal > 0 || Boolean(primoValorizzato(it, ["SaldoCrediti", "saldo_crediti", "num_credito_saldo", "data_credito_saldo", "data_saldo"], ""));
 
-    if (haSaldo) {
+    if (haSaldoRegistrato(it)) {
       const dataSaldoPart = dataSaldo ? ` - Saldato il ${escapeHtml(dataSaldo)}` : "";
       return `<span class="saldo-tag">Crediti ${escapeHtml(datoStr)}/${escapeHtml(richStr)} - Saldo ${escapeHtml(formattaNumeroBreve(saldoVal))}/${escapeHtml(richStr)} - Resta ${escapeHtml(formattaNumeroBreve(restaVal))}${dataSaldoPart}</span>`;
     }
@@ -742,10 +767,14 @@
   function renderRinnovi(items) {
     const box = document.getElementById("listaRinnovi");
     const badge = document.getElementById("badgeCount");
-    if (badge) badge.textContent = `Rinnovi: ${items.length}`;
+    if (badge) {
+      badge.textContent = soloSaldati ? `Saldati: ${items.length}` : `Rinnovi: ${items.length}`;
+    }
 
     if (!items.length) {
-      box.innerHTML = '<div class="empty-box">Nessun rinnovo trovato</div>';
+      box.innerHTML = soloSaldati
+        ? '<div class="empty-box">Nessun rinnovo saldato trovato</div>'
+        : '<div class="empty-box">Nessun rinnovo trovato</div>';
       return;
     }
 
@@ -787,11 +816,11 @@
 
   function applicaFiltro() {
     const q = (document.getElementById("filtroNominativo").value || "").trim().toLowerCase();
-    if (!q) {
-      renderRinnovi(tuttiRinnovi);
-      return;
-    }
-    const filtrati = tuttiRinnovi.filter((it) => leggiNome(it).toLowerCase().includes(q));
+    const filtrati = tuttiRinnovi.filter((it) => {
+      const matchNome = !q || leggiNome(it).toLowerCase().includes(q);
+      const matchSaldo = !soloSaldati || haSaldoRegistrato(it);
+      return matchNome && matchSaldo;
+    });
     renderRinnovi(filtrati);
   }
 
