@@ -143,19 +143,6 @@ body {
     margin-bottom: 8px;
     text-transform: uppercase;
 }
-.nominativi-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 4px 0;
-    font-size: 14px;
-}
-.nominativi-row .label {
-    color: #555;
-}
-.nominativi-row .value {
-    font-weight: 600;
-    color: #2c3e50;
-}
 .summary {
     background: #e8f5e9;
     padding: 15px;
@@ -164,7 +151,7 @@ body {
     border-left: 4px solid #27ae60;
 }
 .summary-section {
-    margin-bottom: 12px;
+    margin-bottom: 14px;
 }
 .summary-section:last-child {
     margin-bottom: 0;
@@ -176,19 +163,56 @@ body {
     margin-bottom: 8px;
     text-transform: uppercase;
 }
-.summary-row {
+
+/* Griglia a 2 colonne per i valori numerici */
+.two-col-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+}
+@media (max-width: 420px) {
+    .two-col-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.summary-row,
+.nominativi-row {
     display: flex;
     justify-content: space-between;
-    padding: 4px 0;
-    font-size: 14px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 9px;
+    font-size: 13px;
+    background: rgba(255, 255, 255, 0.68);
+    border-radius: 7px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
 }
-.summary-row .label {
-    color: #555;
+.summary-row .label,
+.nominativi-row .label {
+    color: #444;
+    line-height: 1.25;
 }
-.summary-row .value {
-    font-weight: 600;
+.summary-row .value,
+.nominativi-row .value {
+    font-weight: 700;
     color: #2c3e50;
+    white-space: nowrap;
 }
+
+/* Evidenziazione in rosso per acquisti */
+.summary-row.row-acquisto {
+    background: #ffebee;
+    border-color: #ef9a9a;
+}
+.summary-row.row-acquisto .label {
+    color: #b71c1c;
+    font-weight: 600;
+}
+.summary-row.row-acquisto .value {
+    color: #c62828;
+    font-weight: 800;
+}
+
 .error-banner {
     margin: 10px;
     padding: 12px;
@@ -327,94 +351,102 @@ body {
 
 <div class="nominativi-section" id="nominativi-section" style="display:none;">
     <h4>📋 Nominativi interessati:</h4>
-    <div class="nominativi-row">
-        <span class="label">Nuovi:</span>
-        <span class="value" id="count-nuovi">n.0</span>
-    </div>
-    <div class="nominativi-row">
-        <span class="label">Rinnovati:</span>
-        <span class="value" id="count-rinnovi">n.0</span>
-    </div>
-    <div class="nominativi-row">
-        <span class="label">Omaggi:</span>
-        <span class="value" id="count-omaggi">n.0</span>
+    <div class="two-col-grid">
+        <div class="nominativi-row">
+            <span class="label">Nuovi:</span>
+            <span class="value" id="count-nuovi">n.0</span>
+        </div>
+        <div class="nominativi-row">
+            <span class="label">Rinnovati:</span>
+            <span class="value" id="count-rinnovi">n.0</span>
+        </div>
+        <div class="nominativi-row">
+            <span class="label">Omaggi:</span>
+            <span class="value" id="count-omaggi">n.0</span>
+        </div>
     </div>
 </div>
 
 <div class="summary" id="summary-section" style="display:none;">
     <div class="summary-section">
         <h4>💰 PAGAMENTI</h4>
-        <div class="summary-row">
-            <span class="label">Rinnovi Nuovi:</span>
-            <span class="value" id="importo-nuovi">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Rinnovi Rinnovati:</span>
-            <span class="value" id="importo-rinnovi">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Rinnovi Omaggi:</span>
-            <span class="value" id="importo-omaggi">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Pagamenti per Acquisti:</span>
-            <span class="value" id="pagamenti-acquisti">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Concordati su Rinnovi:</span>
-            <span class="value" id="pagamenti-concordati">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Acconti su Rinnovi:</span>
-            <span class="value" id="pagamenti-acconti">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Saldati su Rinnovi:</span>
-            <span class="value" id="pagamenti-saldati">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Da Avere su Rinnovi:</span>
-            <span class="value" id="pagamenti-da-avere">€ 0.00</span>
+        <div class="two-col-grid">
+            <div class="summary-row">
+                <span class="label">Rinnovi Nuovi:</span>
+                <span class="value" id="importo-nuovi">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Rinnovi Rinnovati:</span>
+                <span class="value" id="importo-rinnovi">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Rinnovi Omaggi:</span>
+                <span class="value" id="importo-omaggi">€ 0.00</span>
+            </div>
+            <div class="summary-row row-acquisto">
+                <span class="label">Pagamenti per Acquisti:</span>
+                <span class="value" id="pagamenti-acquisti">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Concordati su Rinnovi:</span>
+                <span class="value" id="pagamenti-concordati">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Acconti su Rinnovi:</span>
+                <span class="value" id="pagamenti-acconti">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Saldati su Rinnovi:</span>
+                <span class="value" id="pagamenti-saldati">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Da Avere su Rinnovi:</span>
+                <span class="value" id="pagamenti-da-avere">€ 0.00</span>
+            </div>
         </div>
     </div>
 
     <div class="summary-section">
         <h4>🎫 CREDITI</h4>
-        <div class="summary-row">
-            <span class="label">Crediti Dati:</span>
-            <span class="value" id="crediti-dati">0</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Crediti Omaggi:</span>
-            <span class="value" id="crediti-omaggi">0</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Crediti da Saldare:</span>
-            <span class="value" id="crediti-da-saldare">0</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Crediti Saldati:</span>
-            <span class="value" id="crediti-saldati">0</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Crediti Stock Iniziale:</span>
-            <span class="value" id="crediti-stock-iniziale">0</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Crediti Acquistati:</span>
-            <span class="value" id="crediti-acquistati">0</span>
+        <div class="two-col-grid">
+            <div class="summary-row">
+                <span class="label">Crediti Dati:</span>
+                <span class="value" id="crediti-dati">0</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Crediti Omaggi:</span>
+                <span class="value" id="crediti-omaggi">0</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Crediti da Saldare:</span>
+                <span class="value" id="crediti-da-saldare">0</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Crediti Saldati:</span>
+                <span class="value" id="crediti-saldati">0</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Crediti Stock Iniziale:</span>
+                <span class="value" id="crediti-stock-iniziale">0</span>
+            </div>
+            <div class="summary-row row-acquisto">
+                <span class="label">Crediti Acquistati:</span>
+                <span class="value" id="crediti-acquistati">0</span>
+            </div>
         </div>
     </div>
 
     <div class="summary-section">
         <h4>📊 TOTALE GENERALE</h4>
-        <div class="summary-row">
-            <span class="label">a) Pagamenti:</span>
-            <span class="value" id="totale-pagamenti">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">b) Crediti:</span>
-            <span class="value" id="totale-crediti">Nr. 0</span>
+        <div class="two-col-grid">
+            <div class="summary-row">
+                <span class="label">a) Pagamenti:</span>
+                <span class="value" id="totale-pagamenti">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">b) Crediti:</span>
+                <span class="value" id="totale-crediti">Nr. 0</span>
+            </div>
         </div>
     </div>
 </div>
@@ -475,7 +507,7 @@ function toNumCalcoli(val, fallback = 0) {
     let s = String(val).replace(/€/g, '').replace(/nr\.?/gi, '').trim();
     if (!s) return fallback;
     if (s.includes(',') && s.includes('.')) {
-        s = s.replace(/\./g, '').replace(',', '.');
+        s = s.replace(/\./g, '').replace(',', ".");
     } else if (s.includes(',')) {
         s = s.replace(',', '.');
     }
