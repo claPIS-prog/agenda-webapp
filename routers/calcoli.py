@@ -9,7 +9,7 @@ def _to_int(val, default: int = 0) -> int:
     if val is None or val == "":
         return default
     try:
-        return int(float(val))
+        return int(float(str(val).replace(",", ".").strip()))
     except (ValueError, TypeError):
         return default
 
@@ -18,7 +18,7 @@ def _to_float(val, default: float = 0.0) -> float:
     if val is None or val == "":
         return default
     try:
-        return float(val)
+        return float(str(val).replace(",", ".").strip())
     except (ValueError, TypeError):
         return default
 
@@ -39,32 +39,78 @@ def _normalizza_riga_calcolo(row: dict) -> dict:
 
 
 def _calcola_conteggi_per_tipo(righe: list) -> dict:
-    """Calcola conteggi e importi per tipo (Nuovo/Rinnovo/Omaggio)"""
+    """Calcola conteggi, importi e crediti per tipo e stato saldo."""
     nuovi = 0
     rinnovi = 0
     omaggi = 0
     importo_nuovi = 0.0
     importo_rinnovi = 0.0
     importo_omaggi = 0.0
-    
+    crediti_dati = 0.0
+    crediti_omaggi = 0.0
+    crediti_da_saldare = 0.0
+    crediti_saldati = 0.0
+
     for r in righe:
         tipo = str(r.get("tipo") or "").strip().lower()
-        importo = _to_float(r.get("importo") or r.get("importo_acconto") or r.get("importo_saldo"), 0.0)
-        
+        importo = _to_float(
+            r.get("importo")
+            if r.get("importo") not in (None, "")
+            else (r.get("importo_acconto") if r.get("importo_acconto") not in (None, "") else r.get("importo_saldo")),
+            0.0,
+        )
+
+        cred_rich = _to_float(
+            r.get("credito_richiesto")
+            if r.get("credito_richiesto") not in (None, "")
+            else r.get("num_credito_rich"),
+            0.0,
+        )
+        cred_dato = _to_float(
+            r.get("credito_dato")
+            if r.get("credito_dato") not in (None, "")
+            else r.get("num_credito_dato"),
+            0.0,
+        )
+        cred_saldati_riga = _to_float(
+            r.get("saldo_crediti")
+            if r.get("saldo_crediti") not in (None, "")
+            else (r.get("SaldoCrediti") if r.get("SaldoCrediti") not in (None, "") else r.get("num_credito_saldo")),
+            0.0,
+        )
+        raw_resta = (
+            r.get("credito_resta")
+            if r.get("credito_resta") not in (None, "")
+            else r.get("num_credito_dare")
+        )
+        if raw_resta is not None and str(raw_resta).strip() != "":
+            cred_resta_riga = max(0.0, _to_float(raw_resta, 0.0))
+        else:
+            cred_resta_riga = max(0.0, cred_rich - cred_dato)
+
         if tipo == "nuovo":
             nuovi += 1
             importo_nuovi += importo
+            crediti_dati += cred_dato if cred_dato > 0 else cred_rich
         elif tipo == "rinnovo":
             rinnovi += 1
             importo_rinnovi += importo
+            crediti_dati += cred_dato if cred_dato > 0 else cred_rich
         elif tipo == "omaggio":
             omaggi += 1
             importo_omaggi += importo
+            qta_omaggio = cred_dato if cred_dato > 0 else (cred_rich if cred_rich > 0 else 1.0)
+            crediti_omaggi += qta_omaggio
         else:
-            # Default: considera come nuovo
             nuovi += 1
             importo_nuovi += importo
-    
+            crediti_dati += cred_dato if cred_dato > 0 else cred_rich
+
+        crediti_da_saldare += cred_resta_riga
+        crediti_saldati += cred_saldati_riga
+
+    totale_crediti = crediti_dati + crediti_omaggi + crediti_saldati
+
     return {
         "nuovi": nuovi,
         "rinnovi": rinnovi,
@@ -72,6 +118,11 @@ def _calcola_conteggi_per_tipo(righe: list) -> dict:
         "importo_nuovi": importo_nuovi,
         "importo_rinnovi": importo_rinnovi,
         "importo_omaggi": importo_omaggi,
+        "crediti_dati": crediti_dati,
+        "crediti_omaggi": crediti_omaggi,
+        "crediti_da_saldare": crediti_da_saldare,
+        "crediti_saldati": crediti_saldati,
+        "totale_crediti": totale_crediti,
     }
 
 
@@ -107,9 +158,21 @@ def _esegui_query_calcoli(
         )
         if not tab_exists:
             return {
-                "righe": [], "items": [], "totale": 0, "count": 0,
-                "nuovi": 0, "rinnovi": 0, "omaggi": 0,
-                "importo_nuovi": 0.0, "importo_rinnovi": 0.0, "importo_omaggi": 0.0,
+                "righe": [],
+                "items": [],
+                "totale": 0,
+                "count": 0,
+                "nuovi": 0,
+                "rinnovi": 0,
+                "omaggi": 0,
+                "importo_nuovi": 0.0,
+                "importo_rinnovi": 0.0,
+                "importo_omaggi": 0.0,
+                "crediti_dati": 0.0,
+                "crediti_omaggi": 0.0,
+                "crediti_da_saldare": 0.0,
+                "crediti_saldati": 0.0,
+                "totale_crediti": 0.0,
             }
         query = "SELECT * FROM calcoli WHERE 1=1"
         params = []
