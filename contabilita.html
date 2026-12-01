@@ -6,159 +6,53 @@
 <title>Contabilità</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    min-height: 100%;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    background: #f5f5f5;
-  }
-  body {
-    padding: 16px;
-  }
-  .container {
-    max-width: 720px;
-    margin: 0 auto;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 22px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-  }
-  .header-box {
-    text-align: center;
-    margin-bottom: 20px;
-  }
-  .icon-badge {
-    font-size: 32px;
-    line-height: 1.2;
-  }
-  h2 {
-    margin: 4px 0;
-    color: #222222;
-    font-size: 22px;
-  }
-  .subtitle {
-    color: #64748b;
-    font-size: 13px;
-  }
-  .menu-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-  @media (max-width: 520px) {
-    .menu-grid { grid-template-columns: 1fr; }
-  }
-  .menu-btn {
-    width: 100%;
-    padding: 16px 14px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    background: #f8fafc;
-    color: #1e293b;
-    font-size: 14px;
-    font-weight: bold;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    transition: background 0.15s ease, border-color 0.15s ease;
-  }
-  .menu-btn:hover {
-    background: #eef6ff;
-    border-color: #0088cc;
-  }
-  .menu-btn.resoconto-btn {
-    background: #e0f2fe;
-    border-color: #0284c7;
-    color: #0c4a6e;
-  }
-  .menu-btn.resoconto-btn:hover {
-    background: #bae6fd;
-  }
-  .menu-btn.evasione-btn {
-    background: #fff3e0;
-    border-color: #f59e0b;
-    color: #7c2d12;
-  }
-  .menu-btn.evasione-btn:hover {
-    background: #ffedd5;
-  }
-  .btn-close {
-    width: 100%;
-    padding: 12px;
-    border: none;
-    border-radius: 8px;
-    background: #0088cc;
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: bold;
-    cursor: pointer;
-    margin-top: 6px;
-  }
-  .btn-close:active { opacity: 0.85; }
+body { font-family: -apple-system, Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 15px; }
+.container { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+h2 { text-align: center; margin-top: 0; color: #333; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 20px; }
+.btn-table { 
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; background: white; border: 1px solid #e0e0e0; border-radius: 8px;
+    text-decoration: none; color: #333; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.btn-table:active { transform: scale(0.98); background: #f9f9f9; }
+.btn-table .icon { font-size: 24px; margin-bottom: 8px; }
+.btn-table .label { font-weight: bold; font-size: 14px; text-align: center; }
+.back-btn { 
+    display: block; width: 100%; padding: 12px; margin-top: 20px;
+    background: #f0f0f0; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;
+}
 </style>
 </head>
 <body>
 <div class="container">
-  <div class="header-box">
-    <div class="icon-badge">💰</div>
-    <h2>Contabilità</h2>
-    <div class="subtitle">Gestione calcoli e contabilità</div>
-  </div>
-
-  <div class="menu-grid">
-    <button type="button" class="menu-btn" onclick="apriPagina('/calcoli.html')">
-      <span>🧮</span>
-      <span>Calcoli</span>
-    </button>
-    <button type="button" class="menu-btn" onclick="apriPagina('/crediti.html')">
-      <span>💎</span>
-      <span>Crediti</span>
-    </button>
-    <button type="button" class="menu-btn resoconto-btn" onclick="apriPagina('/resoconto.html')">
-      <span>📑</span>
-      <span>Resoconto</span>
-    </button>
-    <button type="button" class="menu-btn evasione-btn" onclick="apriPagina('/evasione.html')">
-      <span>📦</span>
-      <span>Evasione</span>
-    </button>
-    <button type="button" class="menu-btn" style="grid-column: 1 / -1;" onclick="apriPagina('/contabilita_dettagli.html')">
-      <span>📊</span>
-      <span>Contabilità</span>
-    </button>
-  </div>
-
-  <button type="button" class="btn-close" onclick="chiudiVista()">✕ Chiudi</button>
+<h2>💰 Contabilità</h2>
+<p style="text-align:center; color:#666; margin-bottom:0;">Gestione calcoli, crediti, resoconto, evasione e contabilità</p>
+<div class="grid">
+    <a href="/calcoli.html" class="btn-table"><span class="icon">🧮</span><span class="label">Calcoli</span></a>
+    <a href="/crediti.html" class="btn-table"><span class="icon">💎</span><span class="label">Crediti</span></a>
+    <a href="/resoconto.html" class="btn-table"><span class="icon">📑</span><span class="label">Resoconto</span></a>
+    <a href="/evasione.html" class="btn-table"><span class="icon">📦</span><span class="label">Evasione</span></a>
+    <a href="/contabilita_dettagli.html" class="btn-table" style="grid-column: 1 / -1;"><span class="icon">📊</span><span class="label">Contabilità</span></a>
 </div>
-
+<button class="back-btn" onclick="chiudiVista()">↩️ Chiudi Contabilità</button>
+</div>
 <script>
-  try {
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.expand();
-    }
-  } catch (e) {}
-
-  function apriPagina(url) {
-    window.location.href = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
-  }
-
-  function chiudiVista() {
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+if (tg && typeof tg.expand === 'function') {
+    tg.expand();
+}
+function chiudiVista() {
     try {
-      if (window.Telegram && window.Telegram.WebApp) {
-        window.Telegram.WebApp.close();
-        return;
-      }
+        if (tg && typeof tg.close === 'function') {
+            tg.close();
+            return;
+        }
     } catch (e) {}
     if (window.history.length > 1) {
-      window.history.back();
+        window.history.back();
     }
-  }
+}
 </script>
 </body>
 </html>
