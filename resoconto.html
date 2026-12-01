@@ -339,7 +339,7 @@ async function sommaPagamentiDaCreditiAcquistati(datiResoconto) {
         }
     }
 
-    for (const url of ["/api/crediti_acquistati", "/api/acquisti_crediti", "/api/crediti"]) {
+    for (const url of ["/api/crediti_acquistati", "/api/acquisti_crediti", "/api/acquisti", "/api/crediti"]) {
         try {
             const res = await fetch(url + "?nocache=" + Date.now(), { headers: getAuthHeaders() });
             if (!res.ok) continue;
@@ -348,19 +348,21 @@ async function sommaPagamentiDaCreditiAcquistati(datiResoconto) {
             if (!Array.isArray(lista) || !lista.length) continue;
 
             const somma = lista.reduce((acc, row) => {
-                const tipo = String(row.tipo || row.causale || row.operazione || "").toLowerCase();
-                if (url === "/api/crediti" && tipo && !tipo.includes("acquist")) {
+                const tipo = String(row.tipo || row.causale || row.operazione || row.categoria || "").toLowerCase();
+                if ((url === "/api/crediti" || url === "/api/acquisti") && tipo && !tipo.includes("acquist") && !tipo.includes("caric")) {
                     return acc;
                 }
                 const importo =
-                    row.importo_pagato ??
                     row.pagamenti_per_acquisti ??
+                    row.importo_pagato ??
                     row.costo_acquisto ??
                     row.importo_acquisto ??
                     row.totale_pagato ??
                     row.prezzo_totale ??
                     row.importo ??
                     row.totale ??
+                    row.prezzo ??
+                    row.costo ??
                     0;
                 return acc + parseNum(importo);
             }, 0);
