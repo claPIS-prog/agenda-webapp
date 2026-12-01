@@ -382,8 +382,14 @@ async function caricaDati() {
             fetch('/api/resoconto?' + params.toString() + '&nocache=' + Date.now())
         ]);
 
-        if (!resCalcoli.ok) throw new Error('Errore caricamento calcoli');
-        if (!resResoconto.ok) throw new Error('Errore caricamento resoconto');
+        if (!resCalcoli.ok) {
+            const errText = await resCalcoli.text();
+            throw new Error('Errore calcoli: ' + errText);
+        }
+        if (!resResoconto.ok) {
+            const errText = await resResoconto.text();
+            throw new Error('Errore resoconto: ' + errText);
+        }
 
         const datiCalcoli = await resCalcoli.json();
         const datiResoconto = await resResoconto.json();
@@ -422,11 +428,9 @@ function aggiornaRiepilogo(datiCalcoli, datiResoconto) {
     const totalePagamenti = concordati + pagamentiAcquisti;
     const totaleCrediti = creditiDati + creditiOmagg + creditiAcquistati;
 
-    // Mostra sezioni
     document.getElementById('nominativi-section').style.display = 'block';
     document.getElementById('summary-section').style.display = 'block';
 
-    // Aggiorna valori
     document.getElementById('count-nuovi').textContent = `n.${nuovi}`;
     document.getElementById('count-rinnovi').textContent = `n.${rinnovi}`;
     document.getElementById('count-omaggi').textContent = `n.${omaggi}`;
