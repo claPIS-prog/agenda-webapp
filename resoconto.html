@@ -348,9 +348,12 @@ async function caricaReseller() {
             selectDa.innerHTML = '<option value="">-- Tutti --</option>';
             selectA.innerHTML = '<option value="">-- Tutti --</option>';
             allReseller.forEach(r => {
-                const nome = r.nome || r.reseller || 'N/D';
-                selectDa.innerHTML += `<option value="${nome}">${nome}</option>`;
-                selectA.innerHTML += `<option value="${nome}">${nome}</option>`;
+                // Legge il campo 'nominativo' dalla tabella resellers
+                const nome = r.nominativo || r.nome || r.reseller || 'N/D';
+                if (nome && nome !== 'N/D') {
+                    selectDa.innerHTML += `<option value="${nome}">${nome}</option>`;
+                    selectA.innerHTML += `<option value="${nome}">${nome}</option>`;
+                }
             });
         }
     } catch (e) {
