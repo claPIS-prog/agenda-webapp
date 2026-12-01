@@ -24,14 +24,6 @@ def _get_pg_conn():
     return psycopg2.connect(db_url)
 
 
-def _val(row, key: str, idx: int = 0):
-    if row is None:
-        return None
-    if isinstance(row, dict):
-        return row.get(key)
-    return row[idx] if len(row) > idx else None
-
-
 def _to_float(val, default: float = 0.0) -> float:
     if val is None or str(val).strip() == "":
         return float(default)
@@ -70,96 +62,95 @@ def _dentro_periodo(data_val, data_da: str = "", data_a: str = "") -> bool:
     return True
 
 
-def _tabella_esiste(cur, nome_tabella: str) -> bool:
-    cur.execute(
-        """
-        SELECT EXISTS (
-            SELECT 1
-            FROM information_schema.tables
-            WHERE table_schema = 'public' AND table_name = %s
-        ) AS esiste;
-        """,
-        (nome_tabella,),
-    )
-    row = cur.fetchone()
-    return bool(_val(row, "esiste", 0))
-
-
-def _colonne_tabella(cur, nome_tabella: str) -> list[str]:
-    cur.execute(
-        """
-        SELECT column_name
-        FROM information_schema.columns
-        WHERE table_schema = 'public' AND table_name = %s
-        ORDER BY ordinal_position;
-        """,
-        (nome_tabella,),
-    )
-    rows = cur.fetchall() or []
-    return [str(_val(r, "column_name", 0)) for r in rows]
-
-
-def _riga_to_dict(row, col_names: list[str]) -> dict:
-    if isinstance(row, dict):
-        return dict(row)
-    return {col_names[i]: row[i] for i in range(min(len(col_names), len(row)))}
-
-
-def _is_acquisto_valido(rd: dict) -> bool:
-    testo_descr = " ".join(
-        str(rd.get(k) or "").lower()
-        for k in ("tipo", "causale", "operazione", "categoria", "modalita_pagamento", "note", "descrizione")
-    )
-    if "saldo iniziale" in testo_descr or "omaggio" in testo_descr:
-        return False
-    return True
-
-
 def _calcola_pagamenti_per_acquisti(
     cur,
     reseller_da: str = "",
     reseller_a: str = "",
     data_da: str = "",
     data_a: str = "",
-) -> float:
+) -> tuple[float, float]:
     """
-    Calcola la sommatoria del campo 'valore_totale' dalla tabella 'crediti'
-    filtrata per periodo (data_acquisto) e reseller (fornitore).
+    Restituisce (totale_crediti_acquistati, totale_pagamenti_per_acquisti)
+    dalla tabella 'crediti', usando i campi REALI:
+    - quantita (per crediti acquistati)
+    - valore (per pagamenti)
+    Esclude record con note='Saldo iniziale' o fornitore='Saldo Iniziale'
     """
-    tabella_target = "crediti"
-    if not _tabella_esiste(cur, tabella_target):
-        return 0.0
-    col_names = _colonne_tabella(cur, tabella_target)
+    # Verifica se la tabella esiste
+    cur.execute(
+        """
+        SELECT EXISTS (
+            SELECT 1 FROM information_schema.tables
+            WHERE table_schema = 'public' AND table_name = 'crediti'
+        ) AS esiste;
+        """
+    )
+    row = cur.fetchone()
+    if not (row[0] if row else False):
+        return 0.0, 0.0
+
+    # Verifica colonne
+    cur.execute(
+        """
+        SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'crediti'
+        ORDER BY ordinal_position;
+        """
+    )
+    cols_rows = cur.fetchall() or []
+    col_names = [r[0] if not isinstance(r, dict) else r.get("column_name") for r in cols_rows]
     cols_set = set(col_names)
-    if "valore_totale" not in cols_set:
-        return 0.0
+
+    # Campi reali della tabella crediti
+    if "valore" not in cols_set or "quantita" not in cols_set:
+        return 0.0, 0.0
+
+    col_data = "data_acquisto" if "data_acquisto" in cols_set else None
+    col_fornitore = "fornitore" if "fornitore" in cols_set else None
+    col_note = "note" if "note" in cols_set else None
+
+    # Costruisci query
     where_clauses = []
     params = []
-    col_fornitore = "fornitore" if "fornitore" in cols_set else None
-    col_data = "data_acquisto" if "data_acquisto" in cols_set else None
+
+    # Escludi "Saldo Iniziale"
+    if col_note:
+        where_clauses.append(f"LOWER(COALESCE({col_note}::text, '')) != 'saldo iniziale'")
+    if col_fornitore:
+        where_clauses.append(f"LOWER(COALESCE({col_fornitore}::text, '')) != 'saldo iniziale'")
+
+    # Filtro reseller
     if col_fornitore and reseller_da.strip():
         where_clauses.append(f"LOWER(COALESCE({col_fornitore}::text, '')) >= LOWER(%s)")
         params.append(reseller_da.strip())
     if col_fornitore and reseller_a.strip():
         where_clauses.append(f"LOWER(COALESCE({col_fornitore}::text, '')) <= LOWER(%s)")
         params.append(reseller_a.strip())
+
+    # Filtro data
     if col_data and data_da.strip():
         where_clauses.append(f"COALESCE({col_data}::text, '') >= %s")
         params.append(data_da.strip())
     if col_data and data_a.strip():
         where_clauses.append(f"COALESCE({col_data}::text, '') <= %s")
         params.append(data_a.strip())
+
     where_sql = (" WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
-    cur.execute(f"SELECT * FROM {tabella_target}{where_sql};", params)
+
+    # Leggi quantita e valore
+    cur.execute(f"SELECT quantita, valore FROM crediti{where_sql};", params)
     rows = cur.fetchall() or []
+
+    totale_crediti = 0.0
     totale_pagamenti = 0.0
+
     for r in rows:
-        rd = _riga_to_dict(r, col_names)
-        if not _is_acquisto_valido(rd):
-            continue
-        val_tot = _to_float(rd.get("valore_totale"), 0.0)
-        totale_pagamenti += val_tot
-    return round(totale_pagamenti, 2)
+        qta = r[0] if not isinstance(r, dict) else r.get("quantita")
+        val = r[1] if not isinstance(r, dict) else r.get("valore")
+        totale_crediti += _to_float(qta, 0.0)
+        totale_pagamenti += _to_float(val, 0.0)
+
+    return round(totale_crediti, 2), round(totale_pagamenti, 2)
 
 
 @router.get("/resoconto.html")
@@ -184,7 +175,7 @@ def ottieni_resoconto(
         conn = _get_pg_conn()
         with conn:
             with conn.cursor() as cur:
-                pagamenti_per_acquisti = _calcola_pagamenti_per_acquisti(
+                crediti_acquistati, pagamenti_per_acquisti = _calcola_pagamenti_per_acquisti(
                     cur,
                     reseller_da=reseller_da or "",
                     reseller_a=reseller_a or "",
@@ -201,6 +192,7 @@ def ottieni_resoconto(
                         "data_da": data_da or "",
                         "data_a": data_a or "",
                     },
+                    "crediti_acquistati": crediti_acquistati,
                     "pagamenti_per_acquisti": pagamenti_per_acquisti,
                 }
     except HTTPException:
