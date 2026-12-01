@@ -91,12 +91,6 @@ body {
 }
 .summary-row .label { color: #555; }
 .summary-row .value { font-weight: 600; color: #2c3e50; }
-.summary-row.total {
-    border-top: 2px solid #27ae60;
-    padding-top: 8px;
-    margin-top: 8px;
-    font-weight: 700;
-}
 .nominativi-section {
     background: #fff3e0;
     padding: 12px;
@@ -119,7 +113,78 @@ body {
 }
 .nominativi-row .label { color: #555; }
 .nominativi-row .value { font-weight: 600; color: #2c3e50; }
-.record-list { padding: 10px; }
+
+.detail-trigger-wrap {
+    margin: 10px;
+    background: var(--tg-theme-bg-color);
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    text-align: center;
+}
+.btn-detail-rinnovati {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 420px;
+    padding: 11px 16px;
+    background: #1976d2;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.btn-detail-rinnovati:active { background: #1565c0; }
+.btn-detail-rinnovati.open { background: #0d47a1; }
+
+.rinnovati-exploded-panel {
+    display: none;
+    margin-top: 12px;
+    text-align: left;
+    border-top: 1px solid #e0e0e0;
+    padding-top: 10px;
+}
+.rinnovati-exploded-panel.open { display: block; }
+.rinnovati-numbered-list {
+    list-style: decimal;
+    padding-left: 22px;
+    margin: 0;
+}
+.rinnovati-numbered-item {
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    font-size: 13px;
+    line-height: 1.45;
+}
+.rinnovati-numbered-item:last-child { margin-bottom: 0; }
+.rinnovati-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    color: #1e293b;
+}
+.rinnovati-item-meta {
+    font-size: 12px;
+    color: #475569;
+    margin-top: 3px;
+}
+.rinnovati-empty {
+    font-size: 13px;
+    color: #64748b;
+    padding: 8px 0;
+    text-align: center;
+}
+
+.record-list { padding: 0 10px 16px; }
 .record-card {
     background: var(--tg-theme-bg-color);
     border-radius: 12px;
@@ -133,7 +198,14 @@ body {
     align-items: flex-start;
     margin-bottom: 8px;
 }
-.record-title { font-size: 16px; font-weight: 700; color: var(--tg-theme-text-color); flex-grow: 1; }
+.record-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--tg-theme-text-color);
+    flex-grow: 1;
+    cursor: pointer;
+    user-select: none;
+}
 .record-badge {
     padding: 4px 10px;
     border-radius: 12px;
@@ -200,7 +272,6 @@ body {
     <button class="btn-refresh" onclick="caricaDati()">🔄 Aggiorna Calcoli</button>
 </div>
 
-<!-- NUOVA SEZIONE: Nominativi interessati -->
 <div class="nominativi-section" id="nominativi-section" style="display:none;">
     <h4>📋 Nominativi interessati:</h4>
     <div class="nominativi-row">
@@ -265,6 +336,13 @@ body {
     </div>
 </div>
 
+<div class="detail-trigger-wrap" id="detail-trigger-wrap">
+    <button type="button" class="btn-detail-rinnovati" id="btn-detail-rinnovati" onclick="toggleDettaglioRinnovati()">
+        📋 Dettaglio Nominativi Rinnovati
+    </button>
+    <div class="rinnovati-exploded-panel" id="rinnovati-exploded-panel"></div>
+</div>
+
 <div class="record-list" id="record-list"></div>
 
 <script>
@@ -278,6 +356,40 @@ document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.t
 
 let allRecords = [];
 let allNominativi = [];
+let dettaglioRinnovatiAperto = false;
+
+function escapeHtml(val) {
+    return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function oscuraNominativo(nome) {
+    const pulito = String(nome || '').trim();
+    if (!pulito || pulito === 'N/D') return 'N/D';
+    return pulito
+        .split(/\s+/)
+        .map(parte => {
+            if (parte.length <= 1) return '*';
+            if (parte.length === 2) return parte[0] + '*';
+            return parte[0] + '***' + parte[parte.length - 1];
+        })
+        .join(' ');
+}
+
+function toggleMascheraSingola(el) {
+    if (!el) return;
+    const reale = el.getAttribute('data-nome-reale') || '';
+    const oscurato = el.getAttribute('data-nome-oscurato') || '';
+    if (!reale) return;
+    if (el.textContent === oscurato) {
+        el.textContent = reale;
+    } else {
+        el.textContent = oscurato;
+    }
+}
 
 function toNumCalcoli(val, fallback = 0) {
     if (val === undefined || val === null || String(val).trim() === '') return fallback;
@@ -436,9 +548,12 @@ async function caricaDati() {
         
         aggiornaRiepilogo(dati, allRecords);
         renderRecords(allRecords);
+        if (dettaglioRinnovatiAperto) {
+            renderDettaglioRinnovati(allRecords);
+        }
         document.getElementById('loading').style.display = 'none';
     } catch (e) {
-        document.getElementById('record-list').innerHTML = `<div class="empty-state">❌ Errore: ${e.message}</div>`;
+        document.getElementById('record-list').innerHTML = `<div class="empty-state">❌ Errore: ${escapeHtml(e.message)}</div>`;
         document.getElementById('loading').style.display = 'none';
     }
 }
@@ -471,6 +586,60 @@ function aggiornaRiepilogo(dati, records) {
     document.getElementById('totale-crediti').textContent = `Nr. ${formattaValoreCrediti(calc.totaleCrediti)}`;
 }
 
+function getRecordRinnovati(records) {
+    const soloRinnovo = (records || []).filter(r => String(r.tipo || '').trim().toLowerCase() === 'rinnovo');
+    return soloRinnovo.length > 0 ? soloRinnovo : (records || []);
+}
+
+function renderDettaglioRinnovati(records) {
+    const panel = document.getElementById('rinnovati-exploded-panel');
+    if (!panel) return;
+    const elenco = getRecordRinnovati(records);
+    if (!elenco.length) {
+        panel.innerHTML = '<div class="rinnovati-empty">Nessun nominativo rinnovato trovato.</div>';
+        return;
+    }
+
+    const righeHtml = elenco.map(r => {
+        const nomeReale = r.nominativo || 'N/D';
+        const nomeOscurato = oscuraNominativo(nomeReale);
+        const importo = parseFloat(r.importo || r.importo_acconto || r.importo_saldo || 0);
+        const dataOp = r.data_operazione || r.data || '-';
+        const scad = r.scadenza || '-';
+        const pag = r.metodo_pagamento || '-';
+        const credRich = r.credito_richiesto || 0;
+        const credDato = r.credito_dato || 0;
+
+        return `
+            <li class="rinnovati-numbered-item">
+                <div class="rinnovati-item-top">
+                    <span data-nome-reale="${escapeHtml(nomeReale)}" data-nome-oscurato="${escapeHtml(nomeOscurato)}" onclick="toggleMascheraSingola(this)" style="cursor:pointer;">${escapeHtml(nomeOscurato)}</span>
+                    <span>€ ${importo.toFixed(2)}</span>
+                </div>
+                <div class="rinnovati-item-meta">
+                    📅 Data: ${escapeHtml(dataOp)} | ⏰ Scadenza: ${escapeHtml(scad)}<br>
+                    💳 Pagamento: ${escapeHtml(pag)} | 🎫 Crediti: ${escapeHtml(credRich)}/${escapeHtml(credDato)}
+                </div>
+            </li>
+        `;
+    }).join('');
+
+    panel.innerHTML = `<ol class="rinnovati-numbered-list">${righeHtml}</ol>`;
+}
+
+function toggleDettaglioRinnovati() {
+    dettaglioRinnovatiAperto = !dettaglioRinnovatiAperto;
+    const btn = document.getElementById('btn-detail-rinnovati');
+    const panel = document.getElementById('rinnovati-exploded-panel');
+    if (btn) btn.classList.toggle('open', dettaglioRinnovatiAperto);
+    if (panel) {
+        panel.classList.toggle('open', dettaglioRinnovatiAperto);
+        if (dettaglioRinnovatiAperto) {
+            renderDettaglioRinnovati(allRecords);
+        }
+    }
+}
+
 function renderRecords(records) {
     const container = document.getElementById('record-list');
     container.innerHTML = '';
@@ -485,19 +654,21 @@ function renderRecords(records) {
         const badgeClass = tipo === 'nuovo' ? 'badge-nuovo' : tipo === 'rinnovo' ? 'badge-rinnovo' : 'badge-omaggio';
         const badgeText = tipo === 'nuovo' ? 'NUOVO' : tipo === 'rinnovo' ? 'RINNOVO' : 'OMAGGIO';
         const importo = parseFloat(r.importo || r.importo_acconto || r.importo_saldo || 0);
+        const nomeReale = r.nominativo || 'N/D';
+        const nomeOscurato = oscuraNominativo(nomeReale);
 
         const div = document.createElement('div');
         div.className = 'record-card';
         div.innerHTML = `
             <div class="record-header">
-                <div class="record-title">${r.nominativo || 'N/D'}</div>
+                <div class="record-title" data-nome-reale="${escapeHtml(nomeReale)}" data-nome-oscurato="${escapeHtml(nomeOscurato)}" onclick="toggleMascheraSingola(this)" title="Tocca per mostrare/nascondere">${escapeHtml(nomeOscurato)}</div>
                 <span class="record-badge ${badgeClass}">${badgeText}</span>
             </div>
             <div class="record-meta">
-                📅 Data: ${r.data_operazione || r.data || '-'} | 
-                ⏰ Scadenza: ${r.scadenza || '-'}<br>
-                💳 Pagamento: ${r.metodo_pagamento || '-'} | 
-                🎫 Crediti: ${r.credito_richiesto || 0}/${r.credito_dato || 0}
+                📅 Data: ${escapeHtml(r.data_operazione || r.data || '-')} | 
+                ⏰ Scadenza: ${escapeHtml(r.scadenza || '-')}<br>
+                💳 Pagamento: ${escapeHtml(r.metodo_pagamento || '-')} | 
+                🎫 Crediti: ${escapeHtml(r.credito_richiesto || 0)}/${escapeHtml(r.credito_dato || 0)}
             </div>
             <div class="record-amount">€ ${importo.toFixed(2)}</div>
         `;
