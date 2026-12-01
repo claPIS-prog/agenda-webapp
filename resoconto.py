@@ -1,27 +1,12 @@
 from datetime import datetime
-import os
 from pathlib import Path
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
-import psycopg2
+from db import db_conn, get_current_user
 
 BASE_DIR = Path(__file__).resolve().parent
 router = APIRouter()
-
-
-def _get_pg_conn():
-    try:
-        from db import db_conn
-        return db_conn()
-    except Exception:
-        pass
-    db_url = os.getenv("DATABASE_URL", "").strip()
-    if not db_url:
-        raise HTTPException(status_code=500, detail="DATABASE_URL non configurata.")
-    if db_url.startswith("postgres://"):
-        db_url = db_url.replace("postgres://", "postgresql://", 1)
-    return psycopg2.connect(db_url)
 
 
 def _to_float(val, default: float = 0.0) -> float:
@@ -86,7 +71,14 @@ def _calcola_crediti_acquistati_e_pagamenti(
         """
     )
     row = cur.fetchone()
-    if not (row[0] if row else False):
+    tab_exists = False
+    if row:
+        if isinstance(row, dict):
+            tab_exists = bool(row.get("esiste"))
+        else:
+            tab_exists = bool(row[0])
+    
+    if not tab_exists:
         return 0.0, 0.0
 
     # Verifica colonne
@@ -98,7 +90,12 @@ def _calcola_crediti_acquistati_e_pagamenti(
         """
     )
     cols_rows = cur.fetchall() or []
-    col_names = [r[0] if not isinstance(r, dict) else r.get("column_name") for r in cols_rows]
+    col_names = []
+    for r in cols_rows:
+        if isinstance(r, dict):
+            col_names.append(r.get("column_name", ""))
+        else:
+            col_names.append(r[0])
     cols_set = set(col_names)
 
     # Campi reali della tabella crediti
@@ -145,8 +142,12 @@ def _calcola_crediti_acquistati_e_pagamenti(
     totale_pagamenti = 0.0
 
     for r in rows:
-        qta = r[0] if not isinstance(r, dict) else r.get("quantita")
-        val = r[1] if not isinstance(r, dict) else r.get("valore")
+        if isinstance(r, dict):
+            qta = r.get("quantita")
+            val = r.get("valore")
+        else:
+            qta = r[0] if len(r) > 0 else 0
+            val = r[1] if len(r) > 1 else 0
         totale_crediti += _to_float(qta, 0.0)
         totale_pagamenti += _to_float(val, 0.0)
 
@@ -169,32 +170,32 @@ def ottieni_resoconto(
     reseller_a: Optional[str] = Query(default=""),
     data_da: Optional[str] = Query(default=""),
     data_a: Optional[str] = Query(default=""),
+    request: Optional[object] = None,
 ):
     conn = None
     try:
-        conn = _get_pg_conn()
-        with conn:
-            with conn.cursor() as cur:
-                crediti_acquistati, pagamenti_per_acquisti = _calcola_crediti_acquistati_e_pagamenti(
-                    cur,
-                    reseller_da=reseller_da or "",
-                    reseller_a=reseller_a or "",
-                    data_da=data_da or "",
-                    data_a=data_a or "",
-                )
-                return {
-                    "ok": True,
-                    "filtri": {
-                        "nominativo_da": nominativo_da or "",
-                        "nominativo_a": nominativo_a or "",
-                        "reseller_da": reseller_da or "",
-                        "reseller_a": reseller_a or "",
-                        "data_da": data_da or "",
-                        "data_a": data_a or "",
-                    },
-                    "crediti_acquistati": crediti_acquistati,
-                    "pagamenti_per_acquisti": pagamenti_per_acquisti,
-                }
+        conn = db_conn()
+        with conn.cursor() as cur:
+            crediti_acquistati, pagamenti_per_acquisti = _calcola_crediti_acquistati_e_pagamenti(
+                cur,
+                reseller_da=reseller_da or "",
+                reseller_a=reseller_a or "",
+                data_da=data_da or "",
+                data_a=data_a or "",
+            )
+            return {
+                "ok": True,
+                "filtri": {
+                    "nominativo_da": nominativo_da or "",
+                    "nominativo_a": nominativo_a or "",
+                    "reseller_da": reseller_da or "",
+                    "reseller_a": reseller_a or "",
+                    "data_da": data_da or "",
+                    "data_a": data_a or "",
+                },
+                "crediti_acquistati": crediti_acquistati,
+                "pagamenti_per_acquisti": pagamenti_per_acquisti,
+            }
     except HTTPException:
         raise
     except Exception as exc:
@@ -204,4 +205,7 @@ def ottieni_resoconto(
         ) from exc
     finally:
         if conn is not None:
-            conn.close()
+            try:
+                conn.close()
+            except Exception:
+                pass
