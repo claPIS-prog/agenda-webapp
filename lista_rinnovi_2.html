@@ -122,6 +122,10 @@
     line-height: 1.5;
     margin-bottom: 10px;
   }
+  .saldo-tag {
+    color: #1b5e20;
+    font-weight: bold;
+  }
   .card-actions {
     display: flex;
     gap: 8px;
@@ -548,6 +552,8 @@
   function leggiDataCredSaldo(it, fallback = "-") {
     const raw = primoValorizzato(it, [
       "data_credito_saldo",
+      "data_saldo",
+      "data_credito_rinnovo_saldo",
       "DataCreditoSaldo",
       "datacreditosaldo"
     ], "");
@@ -617,6 +623,15 @@
     ], 0), 0);
   }
 
+  function leggiSaldoCreditiNum(it) {
+    return toNum(primoValorizzato(it, [
+      "SaldoCrediti",
+      "saldo_crediti",
+      "num_credito_saldo",
+      "numero_credito_saldo"
+    ], 0), 0);
+  }
+
   function leggiCredRestaNum(it) {
     const rich = leggiCredRichNum(it);
     const dato = leggiCredDatoNum(it);
@@ -628,13 +643,22 @@
       "creditoresta"
     ], "");
     if (rawResta !== "") {
-      return toNum(rawResta, rich - dato);
+      return toNum(rawResta, Math.max(0, rich - dato));
     }
-    return rich - dato;
+    return Math.max(0, rich - dato);
   }
 
   function formattaCrediti(it) {
-    return `${formattaNumeroBreve(leggiCredDatoNum(it))}/${formattaNumeroBreve(leggiCredRichNum(it))}`;
+    const datoStr = formattaNumeroBreve(leggiCredDatoNum(it));
+    const richStr = formattaNumeroBreve(leggiCredRichNum(it));
+    const saldoVal = leggiSaldoCreditiNum(it);
+    const restaVal = leggiCredRestaNum(it);
+    const haSaldo = saldoVal > 0 || Boolean(primoValorizzato(it, ["SaldoCrediti", "saldo_crediti", "num_credito_saldo", "data_credito_saldo", "data_saldo"], ""));
+
+    if (haSaldo) {
+      return `<span class="saldo-tag">Crediti ${escapeHtml(datoStr)}/${escapeHtml(richStr)} - Saldo ${escapeHtml(formattaNumeroBreve(saldoVal))}/${escapeHtml(richStr)} - Resta ${escapeHtml(formattaNumeroBreve(restaVal))}</span>`;
+    }
+    return `${escapeHtml(datoStr)}/${escapeHtml(richStr)}`;
   }
 
   function leggiNote(it) {
@@ -728,7 +752,7 @@
       const dataOp = leggiDataOp(it);
       const scad = leggiScadenza(it);
       const pag = leggiPagamento(it);
-      const cred = formattaCrediti(it);
+      const credHtml = formattaCrediti(it);
       const impTesto = leggiImportoCard(it);
       const noteText = leggiNote(it);
       const noteHtml = noteText ? `<br><strong>Note:</strong> ${escapeHtml(noteText)}` : "";
@@ -743,7 +767,7 @@
             <strong>Data:</strong> ${escapeHtml(dataOp)} &nbsp;|&nbsp;
             <strong>Scadenza:</strong> ${escapeHtml(scad)} &nbsp;|&nbsp;
             <strong>Pagamento:</strong> ${escapeHtml(pag)} &nbsp;|&nbsp;
-            <strong>Crediti:</strong> ${escapeHtml(cred)}
+            <strong>Crediti:</strong> ${credHtml}
             ${noteHtml}
           </div>
           <div class="card-actions">
@@ -820,6 +844,16 @@
     const dataSaldoIso = dataItalianaToIso(dataSaldoIt);
     const noteSaldo = document.getElementById("saldo_note").value;
 
+    const credRich = leggiCredRichNum(item);
+    const credDatoAttuale = leggiCredDatoNum(item);
+    const nuovoCredDato = credDatoAttuale + saldoCrediti;
+    const nuovoCredResta = Math.max(0, credRich - nuovoCredDato);
+
+    const accontoAttuale = leggiAccontoNum(item);
+    const nuovoAcconto = accontoAttuale + saldoImporto;
+    const importoTotale = Math.max(leggiImportoNum(item), nuovoAcconto);
+    const nuovoImportoResta = Math.max(0, importoTotale - nuovoAcconto);
+
     const recordSaldo = {
       id: Date.now(),
       rinnovo_id: item.id ?? null,
@@ -827,9 +861,20 @@
       SaldoImporto: saldoImporto,
       SaldoCrediti: saldoCrediti,
       DataSaldo: dataSaldoIt,
-      importo_saldo: saldoImporto,
+      importo: importoTotale,
+      importo_acconto: nuovoAcconto,
+      importo_saldo: nuovoImportoResta,
+      importo_resta: nuovoImportoResta,
+      credito_richiesto: credRich,
+      num_credito_rich: credRich,
+      credito_dato: nuovoCredDato,
+      num_credito_dato: nuovoCredDato,
+      credito_resta: nuovoCredResta,
+      num_credito_dare: nuovoCredResta,
       num_credito_saldo: saldoCrediti,
+      numero_credito_saldo: String(formattaNumeroBreve(saldoCrediti)),
       data_credito_rinnovo_saldo: dataSaldoIso,
+      data_credito_saldo: dataSaldoIso,
       data_saldo: dataSaldoIso,
       scadenza: primoValorizzato(item, ["scadenza", "data_scadenza", "data_fine"], ""),
       metodo_pagamento: leggiPagamento(item) === "-" ? "" : leggiPagamento(item),
@@ -838,7 +883,7 @@
       informazioni_note: noteSaldo
     };
 
-    for (const url of ["/api/saldo_rinnovi", "/api/rinnovi_saldati"]) {
+    for (const url of ["/api/saldo_rinnovi", "/api/rinnovi_saldati", "/api/rinnovi/saldo_credito"]) {
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -859,13 +904,21 @@
 
     const aggiornato = {
       ...item,
-      importo_saldo: saldoImporto,
-      importo_resta: saldoImporto,
+      importo: importoTotale,
+      importo_acconto: nuovoAcconto,
+      importo_saldo: nuovoImportoResta,
+      importo_resta: nuovoImportoResta,
       data_saldo: dataSaldoIso,
       data_credito_saldo: dataSaldoIso,
+      data_credito_rinnovo_saldo: dataSaldoIso,
+      SaldoCrediti: saldoCrediti,
+      saldo_crediti: saldoCrediti,
       num_credito_saldo: saldoCrediti,
-      credito_resta: saldoCrediti,
-      num_credito_dare: saldoCrediti,
+      numero_credito_saldo: String(formattaNumeroBreve(saldoCrediti)),
+      credito_dato: nuovoCredDato,
+      num_credito_dato: nuovoCredDato,
+      credito_resta: nuovoCredResta,
+      num_credito_dare: nuovoCredResta,
       note: noteSaldo
     };
     tuttiRinnovi[idxCorrente] = aggiornato;
@@ -896,6 +949,7 @@
       ["Credito Richiesto", formattaNumeroBreve(leggiCredRichNum(item))],
       ["Credito Dato", formattaNumeroBreve(leggiCredDatoNum(item))],
       ["Credito Resta", formattaNumeroBreve(leggiCredRestaNum(item))],
+      ["Saldo Crediti", formattaNumeroBreve(leggiSaldoCreditiNum(item))],
       ["Data Credito Richiesto", leggiDataCredRich(item)],
       ["Data Credito Dato", leggiDataCredDato(item)],
       ["Data Credito Saldo", leggiDataCredSaldo(item)],

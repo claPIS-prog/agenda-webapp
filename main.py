@@ -475,6 +475,7 @@ def _assicura_colonne_rinnovi(cur, tab_name: str = "calcoli"):
         ("credito_richiesto", "NUMERIC DEFAULT 0"),
         ("credito_dato", "NUMERIC DEFAULT 0"),
         ("credito_resta", "NUMERIC DEFAULT 0"),
+        ("saldo_crediti", "NUMERIC DEFAULT 0"),
         ("data_credito_rinnovo_rich", "TEXT"),
         ("data_credito_rinnovo_dato", "TEXT"),
         ("importo", "NUMERIC DEFAULT 0"),
@@ -519,6 +520,7 @@ def _inserisci_rinnovo_adattivo(cur, valori_mappati: dict):
         "credito_richiesto": ["credito_richiesto", "creditorichiesto", "num_credito_rich"],
         "credito_dato": ["credito_dato", "creditodato", "num_credito_dato"],
         "credito_resta": ["credito_resta", "creditoresta", "num_credito_dare"],
+        "saldo_crediti": ["saldo_crediti", "num_credito_saldo"],
         "data_credito_rinnovo_rich": ["data_credito_rinnovo_rich", "data_cred_richiesto", "data_cred_rich"],
         "data_credito_rinnovo_dato": ["data_credito_rinnovo_dato", "data_cred_dato"],
         "importo": ["importo"],
@@ -634,7 +636,18 @@ def api_scadenze_elimina(item_id: int, request: Request):
     return _elimina_record_nominativo(item_id, request)
 
 
+def _to_float_sicuro(val, default=0.0):
+    if val is None or str(val).strip() == "":
+        return float(default)
+    try:
+        return float(str(val).replace(",", ".").strip())
+    except Exception:
+        return float(default)
+
+
 @app.post("/api/rinnovi/saldo_credito")
+@app.post("/api/saldo_rinnovi")
+@app.post("/api/rinnovi_saldati")
 async def api_rinnovi_saldo_credito(request: Request):
     _verifica_utente_se_disponibile(request)
     try:
@@ -644,10 +657,33 @@ async def api_rinnovi_saldo_credito(request: Request):
     data = payload or {}
     nominativo = str(data.get("nominativo") or "").strip()
     rinnovo_id = data.get("rinnovo_id")
-    data_credito_saldo = str(data.get("DataCreditoSaldo") or data.get("data_credito_saldo") or "").strip()
-    numero_credito_saldo = str(data.get("NumeroCreditoSaldo") or data.get("numero_credito_saldo") or "").strip()
-    if not data_credito_saldo or not numero_credito_saldo:
-        raise HTTPException(status_code=400, detail="DataCreditoSaldo e NumeroCreditoSaldo sono obbligatori")
+    data_credito_saldo = str(
+        data.get("DataSaldo")
+        or data.get("DataCreditoSaldo")
+        or data.get("data_credito_saldo")
+        or data.get("data_saldo")
+        or ""
+    ).strip()
+    saldo_crediti_val = _to_float_sicuro(
+        data.get("SaldoCrediti")
+        if data.get("SaldoCrediti") not in (None, "")
+        else data.get("saldo_crediti"),
+        0.0,
+    )
+    saldo_importo_val = _to_float_sicuro(
+        data.get("SaldoImporto")
+        if data.get("SaldoImporto") not in (None, "")
+        else data.get("saldo_importo"),
+        0.0,
+    )
+    numero_credito_saldo = str(
+        data.get("NumeroCreditoSaldo")
+        or data.get("numero_credito_saldo")
+        or (str(int(saldo_crediti_val)) if saldo_crediti_val.is_integer() else str(saldo_crediti_val))
+        or ""
+    ).strip()
+    note_val = data.get("note")
+
     try:
         from db import db_conn
     except Exception as e:
@@ -665,43 +701,97 @@ async def api_rinnovi_saldo_credito(request: Request):
                 if not tab_exists:
                     continue
                 _assicura_colonne_rinnovi(cur, tab)
+
+                riga_corrente = None
                 if rinnovo_id not in (None, ""):
+                    cur.execute(f"SELECT * FROM {tab} WHERE id = %s LIMIT 1", (int(rinnovo_id),))
+                    riga_corrente = cur.fetchone()
+                if not riga_corrente and nominativo:
+                    cur.execute(
+                        f"""
+                        SELECT * FROM {tab}
+                        WHERE LOWER(COALESCE(nominativo::text, '')) = LOWER(%s)
+                        ORDER BY id DESC
+                        LIMIT 1
+                        """,
+                        (nominativo,),
+                    )
+                    riga_corrente = cur.fetchone()
+                if not riga_corrente:
+                    continue
+
+                d_curr = dict(riga_corrente) if isinstance(riga_corrente, dict) else {}
+                target_id = d_curr.get("id")
+                rich_curr = _to_float_sicuro(d_curr.get("credito_richiesto"), 0.0)
+                dato_curr = _to_float_sicuro(d_curr.get("credito_dato"), 0.0)
+                nuovo_dato = dato_curr + saldo_crediti_val
+                nuovo_resta = max(0.0, rich_curr - nuovo_dato)
+
+                acc_curr = _to_float_sicuro(d_curr.get("importo_acconto"), 0.0)
+                imp_curr = _to_float_sicuro(d_curr.get("importo"), 0.0)
+                nuovo_acc = acc_curr + saldo_importo_val
+                nuovo_imp = max(imp_curr, nuovo_acc)
+                nuovo_imp_resta = max(0.0, nuovo_imp - nuovo_acc)
+
+                if note_val is not None:
                     cur.execute(
                         f"""
                         UPDATE {tab}
                         SET data_credito_saldo = %s,
                             numero_credito_saldo = %s,
-                            credito_dato = COALESCE(NULLIF(credito_richiesto, 0), credito_dato),
-                            credito_resta = 0
+                            saldo_crediti = %s,
+                            credito_dato = %s,
+                            credito_resta = %s,
+                            importo = %s,
+                            importo_acconto = %s,
+                            importo_resta = %s,
+                            note = %s
                         WHERE id = %s
                         RETURNING id
                         """,
-                        (data_credito_saldo, numero_credito_saldo, int(rinnovo_id)),
+                        (
+                            data_credito_saldo,
+                            numero_credito_saldo,
+                            saldo_crediti_val,
+                            nuovo_dato,
+                            nuovo_resta,
+                            nuovo_imp,
+                            nuovo_acc,
+                            nuovo_imp_resta,
+                            note_val,
+                            int(target_id),
+                        ),
                     )
-                    if cur.fetchone():
-                        aggiornato = True
-                        break
-                if not aggiornato and nominativo:
+                else:
                     cur.execute(
                         f"""
                         UPDATE {tab}
                         SET data_credito_saldo = %s,
                             numero_credito_saldo = %s,
-                            credito_dato = COALESCE(NULLIF(credito_richiesto, 0), credito_dato),
-                            credito_resta = 0
-                        WHERE id = (
-                            SELECT id FROM {tab}
-                            WHERE LOWER(COALESCE(nominativo::text, '')) = LOWER(%s)
-                            ORDER BY id DESC
-                            LIMIT 1
-                        )
+                            saldo_crediti = %s,
+                            credito_dato = %s,
+                            credito_resta = %s,
+                            importo = %s,
+                            importo_acconto = %s,
+                            importo_resta = %s
+                        WHERE id = %s
                         RETURNING id
                         """,
-                        (data_credito_saldo, numero_credito_saldo, nominativo),
+                        (
+                            data_credito_saldo,
+                            numero_credito_saldo,
+                            saldo_crediti_val,
+                            nuovo_dato,
+                            nuovo_resta,
+                            nuovo_imp,
+                            nuovo_acc,
+                            nuovo_imp_resta,
+                            int(target_id),
+                        ),
                     )
-                    if cur.fetchone():
-                        aggiornato = True
-                        break
+                if cur.fetchone():
+                    aggiornato = True
+                    break
         conn.commit()
         return {
             "ok": True,
@@ -845,6 +935,7 @@ async def api_rinnovi_crea(request: Request):
                         credito_richiesto NUMERIC DEFAULT 0,
                         credito_dato NUMERIC DEFAULT 0,
                         credito_resta NUMERIC DEFAULT 0,
+                        saldo_crediti NUMERIC DEFAULT 0,
                         data_credito_rinnovo_rich TEXT,
                         data_credito_rinnovo_dato TEXT,
                         importo NUMERIC DEFAULT 0,
