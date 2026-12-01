@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Evasione — AgendaGest</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+    --tg-theme-bg-color: #ffffff;
+    --tg-theme-text-color: #000000;
+    --tg-theme-hint-color: #999999;
+    --tg-theme-link-color: #2481cc;
+    --tg-theme-button-color: #2481cc;
+    --tg-theme-button-text-color: #ffffff;
+    --tg-theme-secondary-bg-color: #f4f4f5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--tg-theme-secondary-bg-color);
+    margin: 0;
+    padding: 0 0 24px 0;
+    color: var(--tg-theme-text-color);
+}
+.header {
+    background-color: var(--tg-theme-bg-color);
+    padding: 15px;
+    text-align: center;
+    border-bottom: 1px solid #e0e0e0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+.header h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--tg-theme-text-color);
+}
+.filters-card {
+    background: #5a7fa8;
+    color: #ffffff;
+    padding: 14px;
+    margin: 10px;
+    border-radius: 12px;
+}
+.filters-card h3 {
+    font-size: 15px;
+    margin-bottom: 10px;
+}
+.form-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 14px;
+    margin: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border-left: 4px solid #2481cc;
+}
+.form-card.acconto-card {
+    background: #fff3e0;
+    border-left-color: #f39c12;
+}
+.form-card.saldo-card {
+    background: #e8f5e9;
+    border-left-color: #27ae60;
+}
+.form-card h4 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+}
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.grid-2:last-child {
+    margin-bottom: 0;
+}
+@media (max-width: 520px) {
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+}
+.field-group {
+    display: flex;
+    flex-direction: column;
+}
+.field-group.full-col {
+    grid-column: 1 / -1;
+}
+.field-group label {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: #334155;
+}
+.filters-card .field-group label {
+    color: #ffffff;
+    opacity: 0.95;
+}
+.field-group input,
+.field-group select,
+.field-group textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+    outline: none;
+}
+.filters-card input,
+.filters-card select {
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+.filters-card select option {
+    color: #1e293b;
+    background: #ffffff;
+}
+.field-group textarea {
+    min-height: 64px;
+    resize: vertical;
+    font-family: inherit;
+}
+.riepilogo-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+}
+.riepilogo-box strong {
+    color: #1e293b;
+}
+.actions-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 10px;
+}
+.btn {
+    padding: 11px 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #ffffff;
+}
+.btn-save {
+    background: #27ae60;
+}
+.btn-save:active {
+    background: #219a52;
+}
+.btn-clear {
+    background: #64748b;
+}
+.btn-clear:active {
+    background: #475569;
+}
+.banner {
+    margin: 10px;
+    padding: 11px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: none;
+    word-break: break-word;
+}
+.banner.ok {
+    display: block;
+    background: #e8f5e9;
+    color: #1b5e20;
+    border: 1px solid #a5d6a7;
+}
+.banner.err {
+    display: block;
+    background: #ffebee;
+    color: #b71c1c;
+    border: 1px solid #ef9a9a;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h2>📦 Evasione</h2>
+</div>
+
+<div id="statusBanner" class="banner"></div>
+
+<form id="formEvasione" onsubmit="salvaEvasione(event)">
+    <div class="filters-card">
+        <h3>👤 Riferimento Rinnovo / Nominativo</h3>
+        <div class="grid-2">
+            <div class="field-group">
+                <label for="nominativo">Nominativo:</label>
+                <select id="nominativo" onchange="onNominativoChange()">
+                    <option value="">-- Seleziona nominativo --</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label for="rinnovo_id">Rinnovo / Pratica:</label>
+                <select id="rinnovo_id" onchange="onRinnovoChange()">
+                    <option value="">-- Seleziona rinnovo --</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-card acconto-card">
+        <h4>💵 Acconto di Rinnovo</h4>
+        <div class="grid-2">
+            <div class="field-group">
+                <label for="EvasRisPagAcconto">EvasRisPagAcconto (€):</label>
+                <input type="number" step="0.01" min="0" id="EvasRisPagAcconto" name="EvasRisPagAcconto" placeholder="0.00" oninput="aggiornaTotaliEvasione()">
+            </div>
+            <div class="field-group">
+                <label for="EvasRisPagAccontoData">EvasRisPagAccontoData (GG/MM/AAAA):</label>
+                <input type="text" id="EvasRisPagAccontoData" name="EvasRisPagAccontoData" placeholder="GG/MM/AAAA" maxlength="10" oninput="formattaDataInput(this)">
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="field-group">
+                <label for="EvasRisPagAccontoMP">EvasRisPagAccontoMP (consegnato a MP):</label>
+                <select id="EvasRisPagAccontoMP" name="EvasRisPagAccontoMP">
+                    <option value="">-- Seleziona MP --</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label for="EvasRisPagAccontoNote">EvasRisPagAccontoNote:</label>
+                <textarea id="EvasRisPagAccontoNote" name="EvasRisPagAccontoNote" placeholder="Eventuali note sull'acconto..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-card saldo-card">
+        <h4>✅ Saldo di Rinnovo (RinnovoSaldato)</h4>
+        <div class="grid-2">
+            <div class="field-group">
+                <label for="EvasRisPagSaldo">EvasRisPagSaldo (€):</label>
+                <input type="number" step="0.01" min="0" id="EvasRisPagSaldo" name="EvasRisPagSaldo" placeholder="0.00" oninput="aggiornaTotaliEvasione()">
+            </div>
+            <div class="field-group">
+                <label for="EvasRisPagSaldoData">EvasRisPagSaldoData (GG/MM/AAAA):</label>
+                <input type="text" id="EvasRisPagSaldoData" name="EvasRisPagSaldoData" placeholder="GG/MM/AAAA" maxlength="10" oninput="formattaDataInput(this)">
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="field-group">
+                <label for="EvasRisPagSaldoMP">EvasRisPagSaldoMP (consegnato a MP):</label>
+                <select id="EvasRisPagSaldoMP" name="EvasRisPagSaldoMP">
+                    <option value="">-- Seleziona MP --</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label for="EvasRisPagSaldoNote">EvasRisPagSaldoNote:</label>
+                <textarea id="EvasRisPagSaldoNote" name="EvasRisPagSaldoNote" placeholder="Eventuali note sul saldo..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="riepilogo-box">
+        <span>Totale Evaso (Acconto + Saldo):</span>
+        <strong id="totaleEvasione">€ 0.00</strong>
+    </div>
+
+    <div class="actions-wrap">
+        <button type="button" class="btn btn-clear" onclick="pulisciForm()">🧹 Pulisci</button>
+        <button type="submit" class="btn btn-save">💾 Salva Evasione</button>
+    </div>
+</form>
+
+<script>
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+if (tg && typeof tg.expand === 'function') {
+    tg.expand();
+}
+
+let elencoRinnovi = [];
+
+function getAuthHeaders() {
+    const headers = { "Content-Type": "application/json" };
+    try {
+        if (tg && tg.initData) {
+            headers["X-Telegram-Init-Data"] = tg.initData;
+        }
+    } catch (e) {}
+    return headers;
+}
+
+function mostraBanner(testo, ok) {
+    const el = document.getElementById("statusBanner");
+    el.textContent = testo;
+    el.className = "banner " + (ok ? "ok" : "err");
+}
+
+function oggiGgMmAaaa() {
+    const now = new Date();
+    const d = String(now.getDate()).padStart(2, "0");
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const y = now.getFullYear();
+    return `${d}/${m}/${y}`;
+}
+
+function formattaDataInput(input) {
+    let digits = input.value.replace(/\D/g, "").slice(0, 8);
+    if (digits.length > 4) {
+        input.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    } else if (digits.length > 2) {
+        input.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    } else {
+        input.value = digits;
+    }
+}
+
+function dataValidaGgMmAaaa(val) {
+    const raw = String(val || "").trim();
+    if (!raw) return true;
+    const match = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!match) return false;
+    const giorno = Number(match[1]);
+    const mese = Number(match[2]);
+    const anno = Number(match[3]);
+    if (mese < 1 || mese > 12 || giorno < 1 || giorno > 31 || anno < 1900 || anno > 2100) return false;
+    const dt = new Date(anno, mese - 1, giorno);
+    return dt.getFullYear() === anno && dt.getMonth() === mese - 1 && dt.getDate() === giorno;
+}
+
+function parseNum(val) {
+    if (val === undefined || val === null || String(val).trim() === "") return 0;
+    const n = Number(String(val).replace(",", ".").trim());
+    return Number.isFinite(n) ? n : 0;
+}
+
+function aggiornaTotaliEvasione() {
+    const acconto = parseNum(document.getElementById("EvasRisPagAcconto").value);
+    const saldo = parseNum(document.getElementById("EvasRisPagSaldo").value);
+    const tot = acconto + saldo;
+    document.getElementById("totaleEvasione").textContent = `€ ${tot.toFixed(2)}`;
+}
+
+async function caricaNominativi() {
+    try {
+        const res = await fetch("/api/nominativi?nocache=" + Date.now(), { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const dati = await res.json();
+        const lista = Array.isArray(dati) ? dati : (dati.items || dati.righe || []);
+        const select = document.getElementById("nominativo");
+        const visti = new Set();
+        lista.forEach(item => {
+            const nome = String(item.nominativo || item.nome || "").trim();
+            if (nome && !visti.has(nome.toLowerCase())) {
+                visti.add(nome.toLowerCase());
+                const opt = document.createElement("option");
+                opt.value = nome;
+                opt.textContent = nome;
+                select.appendChild(opt);
+            }
+        });
+    } catch (e) {
+        console.error("Errore caricamento nominativi:", e);
+    }
+}
+
+async function caricaRinnovi() {
+    for (const url of ["/api/rinnovi", "/api/rinnovi_saldati"]) {
+        try {
+            const res = await fetch(url + "?nocache=" + Date.now(), { headers: getAuthHeaders() });
+            if (!res.ok) continue;
+            const dati = await res.json();
+            const lista = Array.isArray(dati) ? dati : (dati.items || dati.righe || []);
+            if (lista.length) {
+                elencoRinnovi = lista;
+                popolaSelectRinnovi(elencoRinnovi);
+                return;
+            }
+        } catch (e) {}
+    }
+}
+
+function popolaSelectRinnovi(lista) {
+    const select = document.getElementById("rinnovo_id");
+    select.innerHTML = '<option value="">-- Seleziona rinnovo --</option>';
+    lista.forEach((r, idx) => {
+        const idVal = r.id !== undefined ? r.id : (r.codice || idx);
+        const nom = r.nominativo || "N/D";
+        const scad = r.scadenza || r.data_scadenza || "";
+        const opt = document.createElement("option");
+        opt.value = String(idVal);
+        opt.textContent = scad ? `${nom} (${scad})` : nom;
+        select.appendChild(opt);
+    });
+}
+
+function onNominativoChange() {
+    const nomSel = document.getElementById("nominativo").value.trim().toLowerCase();
+    if (!nomSel) {
+        popolaSelectRinnovi(elencoRinnovi);
+        return;
+    }
+    const filtrati = elencoRinnovi.filter(r => String(r.nominativo || "").trim().toLowerCase() === nomSel);
+    popolaSelectRinnovi(filtrati.length ? filtrati : elencoRinnovi);
+}
+
+function onRinnovoChange() {
+    const idSel = document.getElementById("rinnovo_id").value;
+    if (!idSel) return;
+    const trovato = elencoRinnovi.find((r, idx) => String(r.id !== undefined ? r.id : (r.codice || idx)) === idSel);
+    if (!trovato) return;
+
+    if (trovato.nominativo) {
+        const selNom = document.getElementById("nominativo");
+        const esiste = Array.from(selNom.options).some(o => o.value === trovato.nominativo);
+        if (!esiste) {
+            const opt = document.createElement("option");
+            opt.value = trovato.nominativo;
+            opt.textContent = trovato.nominativo;
+            selNom.appendChild(opt);
+        }
+        selNom.value = trovato.nominativo;
+    }
+
+    if (trovato.importo_acconto !== undefined && trovato.importo_acconto !== null) {
+        document.getElementById("EvasRisPagAcconto").value = parseNum(trovato.importo_acconto).toFixed(2);
+    }
+    if (trovato.importo_saldo !== undefined && trovato.importo_saldo !== null) {
+        document.getElementById("EvasRisPagSaldo").value = parseNum(trovato.importo_saldo).toFixed(2);
+    }
+    aggiornaTotaliEvasione();
+}
+
+async function caricaMetodiPagamento() {
+    const fallbackMP = ["Contanti", "Bonifico", "Postepay", "PayPal", "Carta", "Altro"];
+    let metodi = [];
+
+    for (const url of ["/api/metodi_pagamento", "/api/pagamenti_mp"]) {
+        try {
+            const res = await fetch(url + "?nocache=" + Date.now(), { headers: getAuthHeaders() });
+            if (!res.ok) continue;
+            const dati = await res.json();
+            const lista = Array.isArray(dati) ? dati : (dati.items || dati.righe || []);
+            metodi = lista
+                .map(m => typeof m === "string" ? m : (m.nome || m.metodo || m.descrizione || ""))
+                .map(s => String(s).trim())
+                .filter(Boolean);
+            if (metodi.length) break;
+        } catch (e) {}
+    }
+
+    if (!metodi.length) {
+        metodi = fallbackMP;
+    }
+
+    const visti = new Set();
+    const unici = metodi.filter(m => {
+        const k = m.toLowerCase();
+        if (visti.has(k)) return false;
+        visti.add(k);
+        return true;
+    });
+
+    ["EvasRisPagAccontoMP", "EvasRisPagSaldoMP"].forEach(id => {
+        const sel = document.getElementById(id);
+        sel.innerHTML = '<option value="">-- Seleziona MP --</option>';
+        unici.forEach(mp => {
+            const opt = document.createElement("option");
+            opt.value = mp;
+            opt.textContent = mp;
+            sel.appendChild(opt);
+        });
+    });
+}
+
+function pulisciForm() {
+    document.getElementById("formEvasione").reset();
+    const oggi = oggiGgMmAaaa();
+    document.getElementById("EvasRisPagAccontoData").value = oggi;
+    document.getElementById("EvasRisPagSaldoData").value = oggi;
+    popolaSelectRinnovi(elencoRinnovi);
+    aggiornaTotaliEvasione();
+    mostraBanner("Campi reimpostati.", true);
+}
+
+async function salvaEvasione(ev) {
+    ev.preventDefault();
+
+    const accontoData = document.getElementById("EvasRisPagAccontoData").value.trim();
+    const saldoData = document.getElementById("EvasRisPagSaldoData").value.trim();
+
+    if (!dataValidaGgMmAaaa(accontoData)) {
+        mostraBanner("Inserisci EvasRisPagAccontoData nel formato GG/MM/AAAA.", false);
+        return;
+    }
+    if (!dataValidaGgMmAaaa(saldoData)) {
+        mostraBanner("Inserisci EvasRisPagSaldoData nel formato GG/MM/AAAA.", false);
+        return;
+    }
+
+    const payload = {
+        nominativo: document.getElementById("nominativo").value.trim(),
+        rinnovo_id: document.getElementById("rinnovo_id").value.trim(),
+        EvasRisPagAcconto: parseNum(document.getElementById("EvasRisPagAcconto").value),
+        EvasRisPagAccontoData: accontoData,
+        EvasRisPagAccontoMP: document.getElementById("EvasRisPagAccontoMP").value.trim(),
+        EvasRisPagAccontoNote: document.getElementById("EvasRisPagAccontoNote").value.trim(),
+        EvasRisPagSaldo: parseNum(document.getElementById("EvasRisPagSaldo").value),
+        EvasRisPagSaldoData: saldoData,
+        EvasRisPagSaldoMP: document.getElementById("EvasRisPagSaldoMP").value.trim(),
+        EvasRisPagSaldoNote: document.getElementById("EvasRisPagSaldoNote").value.trim()
+    };
+
+    try {
+        const res = await fetch("/api/evasione", {
+            method: "POST",
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+            const errText = await res.text().catch(() => "");
+            mostraBanner("Errore salvataggio evasione: " + (errText || res.status), false);
+            return;
+        }
+        mostraBanner("Evasione salvata correttamente.", true);
+    } catch (e) {
+        mostraBanner("Errore di rete durante il salvataggio dell'evasione.", false);
+    }
+}
+
+async function inizializza() {
+    const oggi = oggiGgMmAaaa();
+    document.getElementById("EvasRisPagAccontoData").value = oggi;
+    document.getElementById("EvasRisPagSaldoData").value = oggi;
+    aggiornaTotaliEvasione();
+    await Promise.all([
+        caricaNominativi(),
+        caricaRinnovi(),
+        caricaMetodiPagamento()
+    ]);
+}
+
+inizializza();
+</script>
+</body>
+</html>
