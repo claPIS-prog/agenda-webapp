@@ -203,8 +203,6 @@ body {
     font-weight: 700;
     color: var(--tg-theme-text-color);
     flex-grow: 1;
-    cursor: pointer;
-    user-select: none;
 }
 .record-badge {
     padding: 4px 10px;
@@ -377,18 +375,6 @@ function oscuraNominativo(nome) {
             return parte[0] + '***' + parte[parte.length - 1];
         })
         .join(' ');
-}
-
-function toggleMascheraSingola(el) {
-    if (!el) return;
-    const reale = el.getAttribute('data-nome-reale') || '';
-    const oscurato = el.getAttribute('data-nome-oscurato') || '';
-    if (!reale) return;
-    if (el.textContent === oscurato) {
-        el.textContent = reale;
-    } else {
-        el.textContent = oscurato;
-    }
 }
 
 function toNumCalcoli(val, fallback = 0) {
@@ -601,8 +587,7 @@ function renderDettaglioRinnovati(records) {
     }
 
     const righeHtml = elenco.map(r => {
-        const nomeReale = r.nominativo || 'N/D';
-        const nomeOscurato = oscuraNominativo(nomeReale);
+        const nomeInChiaro = r.nominativo || 'N/D';
         const importo = parseFloat(r.importo || r.importo_acconto || r.importo_saldo || 0);
         const dataOp = r.data_operazione || r.data || '-';
         const scad = r.scadenza || '-';
@@ -613,7 +598,7 @@ function renderDettaglioRinnovati(records) {
         return `
             <li class="rinnovati-numbered-item">
                 <div class="rinnovati-item-top">
-                    <span data-nome-reale="${escapeHtml(nomeReale)}" data-nome-oscurato="${escapeHtml(nomeOscurato)}" onclick="toggleMascheraSingola(this)" style="cursor:pointer;">${escapeHtml(nomeOscurato)}</span>
+                    <span>${escapeHtml(nomeInChiaro)}</span>
                     <span>€ ${importo.toFixed(2)}</span>
                 </div>
                 <div class="rinnovati-item-meta">
@@ -654,14 +639,13 @@ function renderRecords(records) {
         const badgeClass = tipo === 'nuovo' ? 'badge-nuovo' : tipo === 'rinnovo' ? 'badge-rinnovo' : 'badge-omaggio';
         const badgeText = tipo === 'nuovo' ? 'NUOVO' : tipo === 'rinnovo' ? 'RINNOVO' : 'OMAGGIO';
         const importo = parseFloat(r.importo || r.importo_acconto || r.importo_saldo || 0);
-        const nomeReale = r.nominativo || 'N/D';
-        const nomeOscurato = oscuraNominativo(nomeReale);
+        const nomeOscurato = oscuraNominativo(r.nominativo || 'N/D');
 
         const div = document.createElement('div');
         div.className = 'record-card';
         div.innerHTML = `
             <div class="record-header">
-                <div class="record-title" data-nome-reale="${escapeHtml(nomeReale)}" data-nome-oscurato="${escapeHtml(nomeOscurato)}" onclick="toggleMascheraSingola(this)" title="Tocca per mostrare/nascondere">${escapeHtml(nomeOscurato)}</div>
+                <div class="record-title">${escapeHtml(nomeOscurato)}</div>
                 <span class="record-badge ${badgeClass}">${badgeText}</span>
             </div>
             <div class="record-meta">
