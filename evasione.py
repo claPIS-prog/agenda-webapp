@@ -17,11 +17,11 @@ class EvasionePayload(BaseModel):
     rinnovo_id: Optional[str] = ""
     EvasRisPagAcconto: float = Field(default=0.0, ge=0)
     EvasRisPagAccontoData: Optional[str] = ""
-    EvasRisPagAccontoMP: Optional[str] = ""
+    EvasRisPagAccontoMP: float = Field(default=0.0, ge=0)
     EvasRisPagAccontoNote: Optional[str] = ""
     EvasRisPagSaldo: float = Field(default=0.0, ge=0)
     EvasRisPagSaldoData: Optional[str] = ""
-    EvasRisPagSaldoMP: Optional[str] = ""
+    EvasRisPagSaldoMP: float = Field(default=0.0, ge=0)
     EvasRisPagSaldoNote: Optional[str] = ""
 
 
@@ -57,15 +57,31 @@ def _assicura_tabella_evasioni(cur) -> None:
             rinnovo_id TEXT DEFAULT '',
             evas_ris_pag_acconto NUMERIC(12, 2) DEFAULT 0,
             evas_ris_pag_acconto_data VARCHAR(10) DEFAULT '',
-            evas_ris_pag_acconto_mp TEXT DEFAULT '',
+            evas_ris_pag_acconto_mp NUMERIC(12, 2) DEFAULT 0,
             evas_ris_pag_acconto_note TEXT DEFAULT '',
             evas_ris_pag_saldo NUMERIC(12, 2) DEFAULT 0,
             evas_ris_pag_saldo_data VARCHAR(10) DEFAULT '',
-            evas_ris_pag_saldo_mp TEXT DEFAULT '',
+            evas_ris_pag_saldo_mp NUMERIC(12, 2) DEFAULT 0,
             evas_ris_pag_saldo_note TEXT DEFAULT '',
             totale_evaso NUMERIC(12, 2) DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
+        """
+    )
+    cur.execute(
+        """
+        ALTER TABLE evasioni
+            ALTER COLUMN evas_ris_pag_acconto_mp TYPE NUMERIC(12, 2)
+            USING COALESCE(NULLIF(TRIM(evas_ris_pag_acconto_mp::text), ''), '0')::NUMERIC(12, 2),
+            ALTER COLUMN evas_ris_pag_acconto_mp SET DEFAULT 0;
+        """
+    )
+    cur.execute(
+        """
+        ALTER TABLE evasioni
+            ALTER COLUMN evas_ris_pag_saldo_mp TYPE NUMERIC(12, 2)
+            USING COALESCE(NULLIF(TRIM(evas_ris_pag_saldo_mp::text), ''), '0')::NUMERIC(12, 2),
+            ALTER COLUMN evas_ris_pag_saldo_mp SET DEFAULT 0;
         """
     )
 
@@ -90,14 +106,14 @@ def salva_evasione(payload: EvasionePayload):
     )
 
     acconto = round(float(payload.EvasRisPagAcconto or 0.0), 2)
+    acconto_mp = round(float(payload.EvasRisPagAccontoMP or 0.0), 2)
     saldo = round(float(payload.EvasRisPagSaldo or 0.0), 2)
+    saldo_mp = round(float(payload.EvasRisPagSaldoMP or 0.0), 2)
     totale_evaso = round(acconto + saldo, 2)
 
     nominativo = (payload.nominativo or "").strip()
     rinnovo_id = (payload.rinnovo_id or "").strip()
-    acconto_mp = (payload.EvasRisPagAccontoMP or "").strip()
     acconto_note = (payload.EvasRisPagAccontoNote or "").strip()
-    saldo_mp = (payload.EvasRisPagSaldoMP or "").strip()
     saldo_note = (payload.EvasRisPagSaldoNote or "").strip()
 
     conn = None
