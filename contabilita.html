@@ -19,128 +19,96 @@
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background-color: var(--tg-theme-secondary-bg-color);
-    margin: 0; padding: 0; color: var(--tg-theme-text-color);
+    margin: 0;
+    padding: 0 0 24px 0;
+    color: var(--tg-theme-text-color);
 }
 .header {
     background-color: var(--tg-theme-bg-color);
-    padding: 15px; text-align: center;
-    border-bottom: 1px solid #e0e0e0;
-    position: sticky; top: 0; z-index: 100;
-}
-.header h2 { font-size: 20px; font-weight: 700; color: var(--tg-theme-text-color); }
-.header p { font-size: 13px; color: var(--tg-theme-hint-color); margin-top: 4px; }
-.nav-buttons {
-    display: flex; gap: 8px; justify-content: center;
-    margin-top: 10px; flex-wrap: wrap;
-}
-.nav-btn {
-    padding: 8px 14px; border-radius: 16px; border: none;
-    background: #5a7fa8;
-    color: white;
-    font-size: 13px; font-weight: 600; cursor: pointer;
-}
-.nav-btn:active { opacity: 0.8; }
-.nav-btn-back { background: #e74c3c; }
-
-.container {
-    max-width: 600px;
-    margin: 0 auto;
     padding: 15px;
-}
-.grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-bottom: 15px;
-}
-.card {
-    background: var(--tg-theme-bg-color);
-    border: 1px solid #e0e0e0;
-    border-radius: 12px;
-    padding: 20px 10px;
     text-align: center;
-    text-decoration: none;
+    border-bottom: 1px solid #e0e0e0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+.header h2 {
+    font-size: 20px;
+    font-weight: 700;
     color: var(--tg-theme-text-color);
-    cursor: pointer;
-    transition: all 0.2s ease;
+}
+.menu-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 14px;
+    margin: 12px 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border-left: 4px solid #5a7fa8;
+}
+.menu-card h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #334155;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+.menu-stack {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
     gap: 8px;
-    min-height: 100px;
 }
-.card:active {
-    transform: scale(0.97);
-    background: #f0f4f8;
-    border-color: #5a7fa8;
-}
-.card .icon {
-    font-size: 32px;
-    line-height: 1;
-}
-.card .label {
+.menu-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-decoration: none;
+    padding: 11px 14px;
+    border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
-    color: var(--tg-theme-text-color);
+    color: #0f172a;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
 }
-.close-btn {
-    display: block;
-    width: 100%;
-    padding: 14px;
-    background: var(--tg-theme-bg-color);
-    color: #555;
-    border: 1px solid #e0e0e0;
-    border-radius: 12px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    text-align: center;
+.menu-link:active {
+    background: #e2e8f0;
 }
-.close-btn:active { background: #f0f0f0; }
+.menu-link.evasione-link {
+    background: #fff3e0;
+    border-color: #f39c12;
+    color: #7c2d12;
+}
 </style>
 </head>
 <body>
 
 <div class="header">
-    <h2>💰 Contabilità</h2>
-    <p>Gestione calcoli e contabilità</p>
-    <div class="nav-buttons">
-        <button class="nav-btn nav-btn-back" onclick="window.location.href='lista_rinnovi.html'">← Ritorno</button>
-    </div>
+    <h2>💶 Contabilità</h2>
 </div>
 
-<div class="container">
-    <div class="grid">
-        <a class="card" href="calcoli.html">
-            <span class="icon">🧮</span>
-            <span class="label">Calcoli</span>
+<div class="menu-card">
+    <h3>Menu Operativo</h3>
+    <div class="menu-stack">
+        <a href="resoconto.html" class="menu-link">
+            <span>📊 Resoconto</span>
+            <span>›</span>
         </a>
-        <a class="card" href="crediti.html">
-            <span class="icon">💎</span>
-            <span class="label">Crediti</span>
+        <a href="contabilita.html" class="menu-link">
+            <span>💶 Contabilità</span>
+            <span>›</span>
         </a>
-        <a class="card" href="resoconto.html">
-            <span class="icon">📑</span>
-            <span class="label">Resoconto</span>
-        </a>
-        <a class="card" href="contabilita_dettagli.html">
-            <span class="icon">📊</span>
-            <span class="label">Contabilità</span>
+        <a href="evasione.html" class="menu-link evasione-link">
+            <span>📦 Evasione</span>
+            <span>›</span>
         </a>
     </div>
-
-    <button class="close-btn" onclick="window.close()">↩️ Chiudi Contabilità</button>
 </div>
 
 <script>
-const tg = window.Telegram.WebApp;
-tg.expand();
-
-document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
-document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#000000');
-document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
-document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.themeParams.secondary_bg_color || '#f4f4f5');
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+if (tg && typeof tg.expand === 'function') {
+    tg.expand();
+}
 </script>
 </body>
 </html>

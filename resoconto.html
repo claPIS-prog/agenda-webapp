@@ -164,7 +164,6 @@ body {
     text-transform: uppercase;
 }
 
-/* Griglia a 2 colonne per i valori numerici */
 .two-col-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -199,7 +198,6 @@ body {
     white-space: nowrap;
 }
 
-/* Evidenziazione in rosso per acquisti */
 .summary-row.row-acquisto {
     background: #ffebee;
     border-color: #ef9a9a;
@@ -507,7 +505,7 @@ function toNumCalcoli(val, fallback = 0) {
     let s = String(val).replace(/€/g, '').replace(/nr\.?/gi, '').trim();
     if (!s) return fallback;
     if (s.includes(',') && s.includes('.')) {
-        s = s.replace(/\./g, '').replace(',', ".");
+        s = s.replace(/\./g, '').replace(',', '.');
     } else if (s.includes(',')) {
         s = s.replace(',', '.');
     }

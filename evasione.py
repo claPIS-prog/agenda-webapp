@@ -1,11 +1,14 @@
 from datetime import datetime
 import os
+from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
 import psycopg2
 from pydantic import BaseModel, Field
 
+BASE_DIR = Path(__file__).resolve().parent
 router = APIRouter()
 
 
@@ -65,6 +68,14 @@ def _assicura_tabella_evasioni(cur) -> None:
         );
         """
     )
+
+
+@router.get("/evasione.html")
+def pagina_evasione():
+    percorso = BASE_DIR / "evasione.html"
+    if not percorso.exists():
+        raise HTTPException(status_code=404, detail="evasione.html non trovato.")
+    return FileResponse(percorso)
 
 
 @router.post("/api/evasione")
