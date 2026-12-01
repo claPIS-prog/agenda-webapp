@@ -19,7 +19,7 @@
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background-color: var(--tg-theme-secondary-bg-color);
-    margin: 0; padding: 0; color: var(--tg-theme-text-color);
+    margin: 0; padding: 0 0 16px 0; color: var(--tg-theme-text-color);
 }
 .header {
     background-color: var(--tg-theme-bg-color);
@@ -172,6 +172,12 @@ body {
     font-weight: 700;
     color: #1e293b;
 }
+.rinnovati-item-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
 .rinnovati-item-meta {
     font-size: 12px;
     color: #475569;
@@ -183,40 +189,17 @@ body {
     padding: 8px 0;
     text-align: center;
 }
-
-.record-list { padding: 0 10px 16px; }
-.record-card {
-    background: var(--tg-theme-bg-color);
-    border-radius: 12px;
-    padding: 14px;
-    margin-bottom: 12px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-}
-.record-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 8px;
-}
-.record-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--tg-theme-text-color);
-    flex-grow: 1;
-}
 .record-badge {
     padding: 4px 10px;
     border-radius: 12px;
     font-size: 11px;
     font-weight: 600;
-    margin-left: 10px;
+    line-height: 1;
 }
 .badge-nuovo { background: #3498db; color: white; }
 .badge-rinnovo { background: #27ae60; color: white; }
 .badge-omaggio { background: #9b59b6; color: white; }
-.record-meta { font-size: 13px; color: var(--tg-theme-hint-color); line-height: 1.5; }
-.record-amount { font-size: 16px; font-weight: 700; color: #27ae60; margin-top: 8px; }
-.empty-state { text-align: center; padding: 50px 20px; color: var(--tg-theme-hint-color); }
+.empty-state { text-align: center; padding: 30px 20px; color: var(--tg-theme-hint-color); }
 #loading {
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
@@ -341,8 +324,6 @@ body {
     <div class="rinnovati-exploded-panel" id="rinnovati-exploded-panel"></div>
 </div>
 
-<div class="record-list" id="record-list"></div>
-
 <script>
 const tg = window.Telegram.WebApp;
 tg.expand();
@@ -362,19 +343,6 @@ function escapeHtml(val) {
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-}
-
-function oscuraNominativo(nome) {
-    const pulito = String(nome || '').trim();
-    if (!pulito || pulito === 'N/D') return 'N/D';
-    return pulito
-        .split(/\s+/)
-        .map(parte => {
-            if (parte.length <= 1) return '*';
-            if (parte.length === 2) return parte[0] + '*';
-            return parte[0] + '***' + parte[parte.length - 1];
-        })
-        .join(' ');
 }
 
 function toNumCalcoli(val, fallback = 0) {
@@ -533,13 +501,16 @@ async function caricaDati() {
         allRecords = dati.righe || dati.items || [];
         
         aggiornaRiepilogo(dati, allRecords);
-        renderRecords(allRecords);
         if (dettaglioRinnovatiAperto) {
             renderDettaglioRinnovati(allRecords);
         }
         document.getElementById('loading').style.display = 'none';
     } catch (e) {
-        document.getElementById('record-list').innerHTML = `<div class="empty-state">❌ Errore: ${escapeHtml(e.message)}</div>`;
+        const panel = document.getElementById('rinnovati-exploded-panel');
+        if (panel) {
+            panel.classList.add('open');
+            panel.innerHTML = `<div class="empty-state">❌ Errore: ${escapeHtml(e.message)}</div>`;
+        }
         document.getElementById('loading').style.display = 'none';
     }
 }
@@ -572,17 +543,23 @@ function aggiornaRiepilogo(dati, records) {
     document.getElementById('totale-crediti').textContent = `Nr. ${formattaValoreCrediti(calc.totaleCrediti)}`;
 }
 
-function getRecordRinnovati(records) {
-    const soloRinnovo = (records || []).filter(r => String(r.tipo || '').trim().toLowerCase() === 'rinnovo');
-    return soloRinnovo.length > 0 ? soloRinnovo : (records || []);
+function getBadgeInfo(tipoRaw) {
+    const tipo = String(tipoRaw || 'nuovo').trim().toLowerCase();
+    if (tipo === 'rinnovo') {
+        return { cssClass: 'badge-rinnovo', label: 'RINNOVO' };
+    }
+    if (tipo === 'omaggio') {
+        return { cssClass: 'badge-omaggio', label: 'OMAGGIO' };
+    }
+    return { cssClass: 'badge-nuovo', label: 'NUOVO' };
 }
 
 function renderDettaglioRinnovati(records) {
     const panel = document.getElementById('rinnovati-exploded-panel');
     if (!panel) return;
-    const elenco = getRecordRinnovati(records);
+    const elenco = records || [];
     if (!elenco.length) {
-        panel.innerHTML = '<div class="rinnovati-empty">Nessun nominativo rinnovato trovato.</div>';
+        panel.innerHTML = '<div class="rinnovati-empty">Nessun nominativo trovato.</div>';
         return;
     }
 
@@ -594,12 +571,16 @@ function renderDettaglioRinnovati(records) {
         const pag = r.metodo_pagamento || '-';
         const credRich = r.credito_richiesto || 0;
         const credDato = r.credito_dato || 0;
+        const badge = getBadgeInfo(r.tipo);
 
         return `
             <li class="rinnovati-numbered-item">
                 <div class="rinnovati-item-top">
                     <span>${escapeHtml(nomeInChiaro)}</span>
-                    <span>€ ${importo.toFixed(2)}</span>
+                    <span class="rinnovati-item-right">
+                        <span>€ ${importo.toFixed(2)}</span>
+                        <span class="record-badge ${badge.cssClass}">${badge.label}</span>
+                    </span>
                 </div>
                 <div class="rinnovati-item-meta">
                     📅 Data: ${escapeHtml(dataOp)} | ⏰ Scadenza: ${escapeHtml(scad)}<br>
@@ -623,41 +604,6 @@ function toggleDettaglioRinnovati() {
             renderDettaglioRinnovati(allRecords);
         }
     }
-}
-
-function renderRecords(records) {
-    const container = document.getElementById('record-list');
-    container.innerHTML = '';
-
-    if (records.length === 0) {
-        container.innerHTML = '<div class="empty-state">Nessun record trovato.</div>';
-        return;
-    }
-
-    records.forEach(r => {
-        const tipo = (r.tipo || 'nuovo').toLowerCase();
-        const badgeClass = tipo === 'nuovo' ? 'badge-nuovo' : tipo === 'rinnovo' ? 'badge-rinnovo' : 'badge-omaggio';
-        const badgeText = tipo === 'nuovo' ? 'NUOVO' : tipo === 'rinnovo' ? 'RINNOVO' : 'OMAGGIO';
-        const importo = parseFloat(r.importo || r.importo_acconto || r.importo_saldo || 0);
-        const nomeOscurato = oscuraNominativo(r.nominativo || 'N/D');
-
-        const div = document.createElement('div');
-        div.className = 'record-card';
-        div.innerHTML = `
-            <div class="record-header">
-                <div class="record-title">${escapeHtml(nomeOscurato)}</div>
-                <span class="record-badge ${badgeClass}">${badgeText}</span>
-            </div>
-            <div class="record-meta">
-                📅 Data: ${escapeHtml(r.data_operazione || r.data || '-')} | 
-                ⏰ Scadenza: ${escapeHtml(r.scadenza || '-')}<br>
-                💳 Pagamento: ${escapeHtml(r.metodo_pagamento || '-')} | 
-                🎫 Crediti: ${escapeHtml(r.credito_richiesto || 0)}/${escapeHtml(r.credito_dato || 0)}
-            </div>
-            <div class="record-amount">€ ${importo.toFixed(2)}</div>
-        `;
-        container.appendChild(div);
-    });
 }
 
 document.getElementById('filter-nominativo').addEventListener('change', caricaDati);
