@@ -22,6 +22,7 @@ HTML_ALIASES = {
     "contabilita_dettagli": ["contabilita_dettagli.html", "contabilita_dettaglio.html"],
     "tabella": ["tabelle.html", "tabella.html"],
     "tabelle": ["tabelle.html", "tabella.html"],
+    "rinnovi_saldati": ["rinnovi_saldati.html", "lista_rinnovi.html", "lista_rinnovi_2.html"],
 }
 
 
@@ -719,7 +720,6 @@ async def api_rinnovi_saldo_credito(request: Request):
 @app.get("/api/rinnovo")
 def api_rinnovi_lista(request: Request = None):
     _verifica_utente_se_disponibile(request)
-    # CORRETTO: legge TUTTI i tipi (Rinnovo, Nuovo, Omaggio) senza filtro
     dati = _leggi_calcoli_fallback(tipo="", request=request)
     righe = dati.get("righe", [])
     if righe:
@@ -749,7 +749,6 @@ async def api_rinnovi_crea(request: Request):
     if not nominativo:
         raise HTTPException(status_code=400, detail="Nominativo obbligatorio")
 
-    # CORRETTO: legge il tipo dal payload, default "Rinnovo", normalizzato
     tipo_raw = str(
         data.get("tipo")
         or data.get("Tipo")
@@ -916,10 +915,8 @@ async def api_rinnovi_aggiorna(item_id: int, request: Request):
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
     data = payload or {}
-    # Supporta sia payload diretto che payload annidato in "dati"
     if isinstance(data.get("dati"), dict):
         data = data.get("dati")
-    # CORRETTO: normalizza il tipo se presente
     if data.get("tipo"):
         tipo_raw = str(data.get("tipo")).strip()
         tl = tipo_raw.lower()
