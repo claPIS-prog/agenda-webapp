@@ -31,7 +31,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     margin-bottom: 12px;
     flex-wrap: wrap;
 }
@@ -39,6 +39,11 @@ body {
     margin: 0;
     font-size: 20px;
     color: #222222;
+}
+.top-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 .btn-back {
     padding: 7px 12px;
@@ -179,8 +184,11 @@ body {
 <body>
 <div class="container">
     <div class="top-bar">
-        <h2>📦 Evasione</h2>
-        <button type="button" class="btn-back" onclick="tornaContabilita()">← Contabilità</button>
+        <h2 id="titoloPagina">📦 Evasione</h2>
+        <div class="top-actions">
+            <button type="button" class="btn-back" onclick="vaiListaEvasioni()">📋 Lista Evasioni</button>
+            <button type="button" class="btn-back" onclick="tornaContabilita()">← Contabilità</button>
+        </div>
     </div>
 
     <div id="statusBanner" class="banner"></div>
@@ -255,7 +263,7 @@ body {
 
         <div class="actions-row">
             <button type="button" class="btn-action btn-reset" onclick="pulisciForm()">🧹 Pulisci</button>
-            <button type="submit" class="btn-action btn-save">💾 Salva Evasione</button>
+            <button type="submit" id="btnSalva" class="btn-action btn-save">💾 Salva Evasione</button>
         </div>
     </form>
 </div>
@@ -267,9 +275,14 @@ if (tg && typeof tg.expand === 'function') {
 }
 
 let elencoRinnovi = [];
+let idModificaCorrente = null;
 
 function tornaContabilita() {
     window.location.href = "/contabilita.html?t=" + Date.now();
+}
+
+function vaiListaEvasioni() {
+    window.location.href = "/lista_evasioni.html?t=" + Date.now();
 }
 
 function getAuthHeaders() {
@@ -516,7 +529,67 @@ function onRinnovoChange() {
     aggiornaTotaliEvasione();
 }
 
+async function caricaEvasionePerModifica() {
+    const params = new URLSearchParams(window.location.search);
+    const idParam = params.get("id");
+    if (!idParam) return;
+
+    try {
+        const res = await fetch("/api/evasione/" + encodeURIComponent(idParam) + "?nocache=" + Date.now(), {
+            headers: getAuthHeaders()
+        });
+        if (!res.ok) {
+            mostraBanner("Impossibile caricare l'evasione #" + idParam + ".", false);
+            return;
+        }
+        const d = await res.json();
+        idModificaCorrente = d.id;
+        document.getElementById("titoloPagina").textContent = `📦 Modifica Evasione #${d.id}`;
+        document.getElementById("btnSalva").textContent = "💾 Aggiorna Evasione";
+
+        if (d.nominativo) {
+            const selNom = document.getElementById("nominativo");
+            const esiste = Array.from(selNom.options).some(o => o.value === d.nominativo);
+            if (!esiste) {
+                const opt = document.createElement("option");
+                opt.value = d.nominativo;
+                opt.textContent = d.nominativo;
+                selNom.appendChild(opt);
+            }
+            selNom.value = d.nominativo;
+        }
+        if (d.rinnovo_id) {
+            const selRinn = document.getElementById("rinnovo_id");
+            const esisteR = Array.from(selRinn.options).some(o => o.value === String(d.rinnovo_id));
+            if (!esisteR) {
+                const opt = document.createElement("option");
+                opt.value = String(d.rinnovo_id);
+                opt.textContent = String(d.rinnovo_id);
+                selRinn.appendChild(opt);
+            }
+            selRinn.value = String(d.rinnovo_id);
+        }
+
+        document.getElementById("EvasRisPagAcconto").value = parseNum(d.EvasRisPagAcconto).toFixed(2);
+        document.getElementById("EvasRisPagAccontoData").value = d.EvasRisPagAccontoData || oggiGgMmAaaa();
+        document.getElementById("EvasRisPagAccontoMP").value = parseNum(d.EvasRisPagAccontoMP).toFixed(2);
+        document.getElementById("EvasRisPagAccontoNote").value = d.EvasRisPagAccontoNote || "";
+
+        document.getElementById("EvasRisPagSaldo").value = parseNum(d.EvasRisPagSaldo).toFixed(2);
+        document.getElementById("EvasRisPagSaldoData").value = d.EvasRisPagSaldoData || oggiGgMmAaaa();
+        document.getElementById("EvasRisPagSaldoMP").value = parseNum(d.EvasRisPagSaldoMP).toFixed(2);
+        document.getElementById("EvasRisPagSaldoNote").value = d.EvasRisPagSaldoNote || "";
+
+        aggiornaTotaliEvasione();
+    } catch (e) {
+        mostraBanner("Errore di rete durante il caricamento in modifica.", false);
+    }
+}
+
 function pulisciForm() {
+    idModificaCorrente = null;
+    document.getElementById("titoloPagina").textContent = "📦 Evasione";
+    document.getElementById("btnSalva").textContent = "💾 Salva Evasione";
     document.getElementById("formEvasione").reset();
     const oggi = oggiGgMmAaaa();
     document.getElementById("EvasRisPagAccontoData").value = oggi;
@@ -554,9 +627,13 @@ async function salvaEvasione(ev) {
         EvasRisPagSaldoNote: document.getElementById("EvasRisPagSaldoNote").value.trim()
     };
 
+    const isEdit = idModificaCorrente !== null && idModificaCorrente !== undefined;
+    const url = isEdit ? `/api/evasione/${encodeURIComponent(idModificaCorrente)}` : "/api/evasione";
+    const method = isEdit ? "PUT" : "POST";
+
     try {
-        const res = await fetch("/api/evasione", {
-            method: "POST",
+        const res = await fetch(url, {
+            method,
             headers: getAuthHeaders(),
             body: JSON.stringify(payload)
         });
@@ -565,7 +642,7 @@ async function salvaEvasione(ev) {
             mostraBanner("Errore salvataggio evasione: " + (errText || res.status), false);
             return;
         }
-        mostraBanner("Evasione salvata correttamente.", true);
+        mostraBanner(isEdit ? "Evasione aggiornata correttamente." : "Evasione salvata correttamente.", true);
     } catch (e) {
         mostraBanner("Errore di rete durante il salvataggio dell'evasione.", false);
     }
@@ -580,6 +657,7 @@ async function inizializza() {
         caricaNominativi(),
         caricaRinnovi()
     ]);
+    await caricaEvasionePerModifica();
 }
 
 inizializza();

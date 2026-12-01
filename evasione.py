@@ -86,12 +86,131 @@ def _assicura_tabella_evasioni(cur) -> None:
     )
 
 
+def _riga_to_dict(row) -> dict:
+    acconto = round(float(row[3] or 0.0), 2)
+    acconto_mp = round(float(row[5] or 0.0), 2)
+    saldo = round(float(row[7] or 0.0), 2)
+    saldo_mp = round(float(row[9] or 0.0), 2)
+    totale = round(float(row[11] if row[11] is not None else (acconto + saldo)), 2)
+
+    return {
+        "id": row[0],
+        "nominativo": row[1] or "",
+        "rinnovo_id": row[2] or "",
+        "EvasRisPagAcconto": acconto,
+        "EvasRisPagAccontoData": row[4] or "",
+        "EvasRisPagAccontoMP": acconto_mp,
+        "EvasRisPagAccontoNote": row[6] or "",
+        "EvasRisPagSaldo": saldo,
+        "EvasRisPagSaldoData": row[8] or "",
+        "EvasRisPagSaldoMP": saldo_mp,
+        "EvasRisPagSaldoNote": row[10] or "",
+        "totale_evaso": totale,
+        "created_at": row[12].isoformat() if row[12] else "",
+    }
+
+
 @router.get("/evasione.html")
 def pagina_evasione():
     percorso = BASE_DIR / "evasione.html"
     if not percorso.exists():
         raise HTTPException(status_code=404, detail="evasione.html non trovato.")
     return FileResponse(percorso)
+
+
+@router.get("/lista_evasioni.html")
+def pagina_lista_evasioni():
+    percorso = BASE_DIR / "lista_evasioni.html"
+    if not percorso.exists():
+        raise HTTPException(status_code=404, detail="lista_evasioni.html non trovato.")
+    return FileResponse(percorso)
+
+
+@router.get("/api/evasione")
+def lista_evasioni():
+    conn = None
+    try:
+        conn = _get_pg_conn()
+        with conn:
+            with conn.cursor() as cur:
+                _assicura_tabella_evasioni(cur)
+                cur.execute(
+                    """
+                    SELECT
+                        id,
+                        nominativo,
+                        rinnovo_id,
+                        evas_ris_pag_acconto,
+                        evas_ris_pag_acconto_data,
+                        evas_ris_pag_acconto_mp,
+                        evas_ris_pag_acconto_note,
+                        evas_ris_pag_saldo,
+                        evas_ris_pag_saldo_data,
+                        evas_ris_pag_saldo_mp,
+                        evas_ris_pag_saldo_note,
+                        totale_evaso,
+                        created_at
+                    FROM evasioni
+                    ORDER BY id DESC;
+                    """
+                )
+                righe = cur.fetchall()
+        return [_riga_to_dict(r) for r in righe]
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Errore lettura evasioni: {exc}",
+        ) from exc
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+@router.get("/api/evasione/{evasione_id}")
+def dettaglio_evasione(evasione_id: int):
+    conn = None
+    try:
+        conn = _get_pg_conn()
+        with conn:
+            with conn.cursor() as cur:
+                _assicura_tabella_evasioni(cur)
+                cur.execute(
+                    """
+                    SELECT
+                        id,
+                        nominativo,
+                        rinnovo_id,
+                        evas_ris_pag_acconto,
+                        evas_ris_pag_acconto_data,
+                        evas_ris_pag_acconto_mp,
+                        evas_ris_pag_acconto_note,
+                        evas_ris_pag_saldo,
+                        evas_ris_pag_saldo_data,
+                        evas_ris_pag_saldo_mp,
+                        evas_ris_pag_saldo_note,
+                        totale_evaso,
+                        created_at
+                    FROM evasioni
+                    WHERE id = %s;
+                    """,
+                    (evasione_id,),
+                )
+                row = cur.fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Evasione non trovata.")
+        return _riga_to_dict(row)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Errore lettura dettaglio evasione: {exc}",
+        ) from exc
+    finally:
+        if conn is not None:
+            conn.close()
 
 
 @router.post("/api/evasione")
@@ -179,6 +298,111 @@ def salva_evasione(payload: EvasionePayload):
         raise HTTPException(
             status_code=500,
             detail=f"Errore database evasione: {exc}",
+        ) from exc
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+@router.put("/api/evasione/{evasione_id}")
+def aggiorna_evasione(evasione_id: int, payload: EvasionePayload):
+    data_acconto = _valida_data_gg_mm_aaaa(
+        payload.EvasRisPagAccontoData,
+        "EvasRisPagAccontoData",
+    )
+    data_saldo = _valida_data_gg_mm_aaaa(
+        payload.EvasRisPagSaldoData,
+        "EvasRisPagSaldoData",
+    )
+
+    acconto = round(float(payload.EvasRisPagAcconto or 0.0), 2)
+    acconto_mp = round(float(payload.EvasRisPagAccontoMP or 0.0), 2)
+    saldo = round(float(payload.EvasRisPagSaldo or 0.0), 2)
+    saldo_mp = round(float(payload.EvasRisPagSaldoMP or 0.0), 2)
+    totale_evaso = round(acconto + saldo, 2)
+
+    nominativo = (payload.nominativo or "").strip()
+    rinnovo_id = (payload.rinnovo_id or "").strip()
+    acconto_note = (payload.EvasRisPagAccontoNote or "").strip()
+    saldo_note = (payload.EvasRisPagSaldoNote or "").strip()
+
+    conn = None
+    try:
+        conn = _get_pg_conn()
+        with conn:
+            with conn.cursor() as cur:
+                _assicura_tabella_evasioni(cur)
+                cur.execute(
+                    """
+                    UPDATE evasioni
+                    SET
+                        nominativo = %s,
+                        rinnovo_id = %s,
+                        evas_ris_pag_acconto = %s,
+                        evas_ris_pag_acconto_data = %s,
+                        evas_ris_pag_acconto_mp = %s,
+                        evas_ris_pag_acconto_note = %s,
+                        evas_ris_pag_saldo = %s,
+                        evas_ris_pag_saldo_data = %s,
+                        evas_ris_pag_saldo_mp = %s,
+                        evas_ris_pag_saldo_note = %s,
+                        totale_evaso = %s
+                    WHERE id = %s
+                    RETURNING id;
+                    """,
+                    (
+                        nominativo,
+                        rinnovo_id,
+                        acconto,
+                        data_acconto,
+                        acconto_mp,
+                        acconto_note,
+                        saldo,
+                        data_saldo,
+                        saldo_mp,
+                        saldo_note,
+                        totale_evaso,
+                        evasione_id,
+                    ),
+                )
+                aggiornato = cur.fetchone()
+        if not aggiornato:
+            raise HTTPException(status_code=404, detail="Evasione non trovata.")
+        return {"ok": True, "id": aggiornato[0], "totale_evaso": totale_evaso}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Errore aggiornamento evasione: {exc}",
+        ) from exc
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+@router.delete("/api/evasione/{evasione_id}")
+def elimina_evasione(evasione_id: int):
+    conn = None
+    try:
+        conn = _get_pg_conn()
+        with conn:
+            with conn.cursor() as cur:
+                _assicura_tabella_evasioni(cur)
+                cur.execute(
+                    "DELETE FROM evasioni WHERE id = %s RETURNING id;",
+                    (evasione_id,),
+                )
+                eliminato = cur.fetchone()
+        if not eliminato:
+            raise HTTPException(status_code=404, detail="Evasione non trovata.")
+        return {"ok": True, "id": eliminato[0]}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Errore cancellazione evasione: {exc}",
         ) from exc
     finally:
         if conn is not None:
