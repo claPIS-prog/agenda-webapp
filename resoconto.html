@@ -348,7 +348,6 @@ async function caricaReseller() {
             selectDa.innerHTML = '<option value="">-- Tutti --</option>';
             selectA.innerHTML = '<option value="">-- Tutti --</option>';
             allReseller.forEach(r => {
-                // Legge il campo 'nominativo' dalla tabella resellers
                 const nome = r.nominativo || r.nome || r.reseller || 'N/D';
                 if (nome && nome !== 'N/D') {
                     selectDa.innerHTML += `<option value="${nome}">${nome}</option>`;
@@ -392,8 +391,9 @@ async function caricaDati() {
         aggiornaRiepilogo(datiCalcoli, datiResoconto);
         document.getElementById('loading').style.display = 'none';
     } catch (e) {
-        document.getElementById('summary-section').innerHTML = `<div style="text-align:center;padding:20px;color:#e74c3c;">❌ Errore: ${e.message}</div>`;
+        console.error('Errore:', e);
         document.getElementById('loading').style.display = 'none';
+        alert('Errore caricamento dati: ' + e.message);
     }
 }
 
@@ -422,12 +422,15 @@ function aggiornaRiepilogo(datiCalcoli, datiResoconto) {
     const totalePagamenti = concordati + pagamentiAcquisti;
     const totaleCrediti = creditiDati + creditiOmagg + creditiAcquistati;
 
+    // Mostra sezioni
     document.getElementById('nominativi-section').style.display = 'block';
+    document.getElementById('summary-section').style.display = 'block';
+
+    // Aggiorna valori
     document.getElementById('count-nuovi').textContent = `n.${nuovi}`;
     document.getElementById('count-rinnovi').textContent = `n.${rinnovi}`;
     document.getElementById('count-omaggi').textContent = `n.${omaggi}`;
 
-    document.getElementById('summary-section').style.display = 'block';
     document.getElementById('importo-nuovi').textContent = `€ ${importoNuovi.toFixed(2)}`;
     document.getElementById('importo-rinnovi').textContent = `€ ${importoRinnovi.toFixed(2)}`;
     document.getElementById('importo-omaggi').textContent = `€ ${importoOmaggi.toFixed(2)}`;
@@ -436,12 +439,14 @@ function aggiornaRiepilogo(datiCalcoli, datiResoconto) {
     document.getElementById('acconti-rinnovi').textContent = `€ ${acconti.toFixed(2)}`;
     document.getElementById('saldati-rinnovi').textContent = `€ ${saldati.toFixed(2)}`;
     document.getElementById('da-avere-rinnovi').textContent = `€ ${daAvere.toFixed(2)}`;
+
     document.getElementById('crediti-dati').textContent = creditiDati;
     document.getElementById('crediti-omaggi').textContent = creditiOmagg;
     document.getElementById('crediti-saldare').textContent = creditiSaldare;
     document.getElementById('crediti-saldati').textContent = creditiSaldati;
     document.getElementById('crediti-stock').textContent = creditiStock;
     document.getElementById('crediti-acquistati').textContent = creditiAcquistati;
+
     document.getElementById('totale-pagamenti').textContent = `€ ${totalePagamenti.toFixed(2)}`;
     document.getElementById('totale-crediti').textContent = `Nr. ${totaleCrediti}`;
 }
