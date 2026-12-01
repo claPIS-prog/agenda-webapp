@@ -554,6 +554,7 @@
       "data_credito_saldo",
       "data_saldo",
       "data_credito_rinnovo_saldo",
+      "DataSaldo",
       "DataCreditoSaldo",
       "datacreditosaldo"
     ], "");
@@ -653,10 +654,12 @@
     const richStr = formattaNumeroBreve(leggiCredRichNum(it));
     const saldoVal = leggiSaldoCreditiNum(it);
     const restaVal = leggiCredRestaNum(it);
+    const dataSaldo = leggiDataCredSaldo(it, "");
     const haSaldo = saldoVal > 0 || Boolean(primoValorizzato(it, ["SaldoCrediti", "saldo_crediti", "num_credito_saldo", "data_credito_saldo", "data_saldo"], ""));
 
     if (haSaldo) {
-      return `<span class="saldo-tag">Crediti ${escapeHtml(datoStr)}/${escapeHtml(richStr)} - Saldo ${escapeHtml(formattaNumeroBreve(saldoVal))}/${escapeHtml(richStr)} - Resta ${escapeHtml(formattaNumeroBreve(restaVal))}</span>`;
+      const dataSaldoPart = dataSaldo ? ` - Saldato il ${escapeHtml(dataSaldo)}` : "";
+      return `<span class="saldo-tag">Crediti ${escapeHtml(datoStr)}/${escapeHtml(richStr)} - Saldo ${escapeHtml(formattaNumeroBreve(saldoVal))}/${escapeHtml(richStr)} - Resta ${escapeHtml(formattaNumeroBreve(restaVal))}${dataSaldoPart}</span>`;
     }
     return `${escapeHtml(datoStr)}/${escapeHtml(richStr)}`;
   }
@@ -924,7 +927,7 @@
     tuttiRinnovi[idxCorrente] = aggiornato;
     applicaFiltro();
     chiudiModale("modalRinnovoSaldi");
-    mostraBanner(`Saldo registrato per "${nominativo}".`, true);
+    mostraBanner(`Saldo registrato per "${nominativo}" in data ${dataSaldoIt}.`, true);
   }
 
   function apriNoteDettagli(idOrIdx) {
