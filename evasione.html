@@ -320,6 +320,16 @@ function formattaDataInput(input) {
     }
 }
 
+function normalizzaDataGgMmAaaa(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (iso) {
+        return `${iso[3].padStart(2, "0")}/${iso[2].padStart(2, "0")}/${iso[1]}`;
+    }
+    return s;
+}
+
 function dataValidaGgMmAaaa(val) {
     const raw = String(val || "").trim();
     if (!raw) return true;
@@ -365,22 +375,43 @@ function estraiAccontoRinnovo(rinnovo) {
         "importo_acconto",
         "acconto",
         "acconto_euro",
+        "importo_credito_richiesto",
         "Acconto",
         "EvasRisPagAcconto"
     ];
     for (const k of chiavi) {
         if (rinnovo[k] !== undefined && rinnovo[k] !== null && String(rinnovo[k]).trim() !== "") {
-            return parseNum(rinnovo[k]);
+            const v = parseNum(rinnovo[k]);
+            if (v > 0) return v;
         }
+    }
+    const credRichiesti = parseNum(
+        rinnovo.crediti_richiesti ?? rinnovo.credito_richiesto ?? rinnovo.crediti_dati ?? 0
+    );
+    const imp = estraiImportoRecordRinnovo(rinnovo);
+    if (credRichiesti > 0 && imp > 0) {
+        return imp;
     }
     return 0;
 }
 
-function estraiImportoSaldatoRinnovo(rinnovo) {
+function estraiDataAccontoRinnovo(rinnovo) {
+    if (!rinnovo || typeof rinnovo !== "object") return "";
+    const raw = (
+        rinnovo.data_credito_richiesta ||
+        rinnovo.data_acconto ||
+        rinnovo.EvasRisPagAccontoData ||
+        ""
+    );
+    return normalizzaDataGgMmAaaa(raw);
+}
+
+function estraiImportoSaldoRinnovo(rinnovo, accontoEstratto) {
     if (!rinnovo || typeof rinnovo !== "object") return 0;
     const chiaviSaldo = [
         "importo_saldo",
         "importo_saldato",
+        "importo_credito_saldo",
         "saldo_pagato",
         "quota_saldo",
         "valore_saldo",
@@ -389,8 +420,16 @@ function estraiImportoSaldatoRinnovo(rinnovo) {
     ];
     for (const k of chiaviSaldo) {
         if (rinnovo[k] !== undefined && rinnovo[k] !== null && String(rinnovo[k]).trim() !== "") {
-            return parseNum(rinnovo[k]);
+            const v = parseNum(rinnovo[k]);
+            if (v > 0) return v;
         }
+    }
+    const credSaldo = parseNum(
+        rinnovo.numero_credito_saldo ?? rinnovo.crediti_saldo ?? rinnovo.credito_saldo ?? 0
+    );
+    const imp = estraiImportoRecordRinnovo(rinnovo);
+    if (credSaldo > 0 && imp > 0 && imp !== accontoEstratto) {
+        return imp;
     }
     return 0;
 }
@@ -406,12 +445,7 @@ function estraiDataSaldoRinnovo(rinnovo) {
         rinnovo.EvasRisPagSaldoData ||
         ""
     );
-    const s = String(raw).trim();
-    const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-    if (iso) {
-        return `${iso[3].padStart(2, "0")}/${iso[2].padStart(2, "0")}/${iso[1]}`;
-    }
-    return s;
+    return normalizzaDataGgMmAaaa(raw);
 }
 
 function aggiornaTotaliEvasione() {
@@ -505,10 +539,14 @@ function onRinnovoChange() {
     }
 
     const accontoVal = estraiAccontoRinnovo(trovato);
-    const saldoVal = estraiImportoSaldatoRinnovo(trovato);
+    const dataAccontoVal = estraiDataAccontoRinnovo(trovato);
+    const saldoVal = estraiImportoSaldoRinnovo(trovato, accontoVal);
     const dataSaldoVal = estraiDataSaldoRinnovo(trovato);
 
     document.getElementById("EvasRisPagAcconto").value = accontoVal.toFixed(2);
+    if (dataValidaGgMmAaaa(dataAccontoVal) && dataAccontoVal) {
+        document.getElementById("EvasRisPagAccontoData").value = dataAccontoVal;
+    }
     document.getElementById("EvasRisPagSaldo").value = saldoVal.toFixed(2);
     if (dataValidaGgMmAaaa(dataSaldoVal) && dataSaldoVal) {
         document.getElementById("EvasRisPagSaldoData").value = dataSaldoVal;
