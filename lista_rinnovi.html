@@ -80,6 +80,7 @@
   .btn-warn { background: #ef6c00; }
   .btn-danger { background: #c62828; }
   .btn-gray { background: #607d8b; }
+  .btn-saldo { background: #1b5e20; }
   .btn-sm { padding: 6px 10px; font-size: 12px; }
 
   .empty-box {
@@ -251,6 +252,9 @@
     color: #222222;
     background: #ffffff;
   }
+  .field input[readonly] {
+    background: #f1f5f9;
+  }
   .field textarea {
     min-height: 76px;
     resize: vertical;
@@ -272,6 +276,7 @@
   <div class="toolbar">
     <input type="text" id="filtroNominativo" class="search-input" list="listaNominativi" placeholder="Cerca per nominativo..." oninput="applicaFiltro()" onchange="applicaFiltro()">
     <datalist id="listaNominativi"></datalist>
+    <button type="button" class="btn btn-saldo" onclick="vaiRinnoviSaldati()">✅ Rinnovi Saldati</button>
     <button type="button" class="btn btn-green" onclick="vaiNuovoRinnovo()">➕ Nuovo Rinnovo</button>
   </div>
 
@@ -315,7 +320,46 @@
   </div>
 </div>
 
+<!-- Modale Rinnovo Saldi -->
+<div id="modalRinnovoSaldi" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalRinnovoSaldi')">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">💰 Rinnovo Saldi</div>
+      <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalRinnovoSaldi')">✕</button>
+    </div>
+    <form id="formRinnovoSaldi" onsubmit="salvaRinnovoSaldi(event)">
+      <div class="grid-2">
+        <div class="field">
+          <label for="saldo_nominativo">Nominativo</label>
+          <input type="text" id="saldo_nominativo" readonly>
+        </div>
+        <div class="field">
+          <label for="saldo_importo">SaldoImporto (€)</label>
+          <input type="text" id="saldo_importo" required>
+        </div>
+        <div class="field">
+          <label for="saldo_crediti">SaldoCrediti</label>
+          <input type="text" id="saldo_crediti" required>
+        </div>
+        <div class="field">
+          <label for="saldo_data">DataSaldo (GG/MM/AAAA)</label>
+          <input type="text" id="saldo_data" placeholder="GG/MM/AAAA" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="saldo_note">Note</label>
+        <textarea id="saldo_note"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalRinnovoSaldi')">Annulla</button>
+        <button type="submit" class="btn btn-green btn-sm">💾 Registra Saldo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
+  const STORAGE_SALDI_KEY = "agendagest_rinnovi_saldati_v1";
   let tuttiRinnovi = [];
   let mappaNominativi = {};
   let mappaContattiById = {};
@@ -340,6 +384,10 @@
 
   function vaiNuovoRinnovo() {
     window.location.href = "/rinnovi.html?t=" + Date.now();
+  }
+
+  function vaiRinnoviSaldati() {
+    window.location.href = "/rinnovi_saldati.html?t=" + Date.now();
   }
 
   function mostraBanner(testo, ok) {
@@ -423,6 +471,14 @@
       return `${itMatch[3]}-${itMatch[2].padStart(2, "0")}-${itMatch[1].padStart(2, "0")}`;
     }
     return raw;
+  }
+
+  function dataOggiItaliana() {
+    const now = new Date();
+    const g = String(now.getDate()).padStart(2, "0");
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const a = String(now.getFullYear());
+    return `${g}/${m}/${a}`;
   }
 
   function leggiNome(it) {
@@ -700,6 +756,7 @@
             <button type="button" class="btn btn-wa btn-sm" onclick="inviaWhatsappById('${escapeHtml(refKey)}')">💬 WhatsApp</button>
             <button type="button" class="btn btn-warn btn-sm" onclick="apriModifica('${escapeHtml(refKey)}')">✏️ Modifica</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="cancellaRinnovo('${escapeHtml(refKey)}')">🗑️ Cancella</button>
+            <button type="button" class="btn btn-saldo btn-sm" onclick="apriRinnovoSaldi('${escapeHtml(refKey)}')">💵 Saldo</button>
           </div>
         </div>
       `;
@@ -725,6 +782,101 @@
     if (ev && ev.target && ev.target.id === id) {
       chiudiModale(id);
     }
+  }
+
+  function apriRinnovoSaldi(idOrIdx) {
+    const item = trovaItemByIdOrIdx(idOrIdx);
+    if (!item) return;
+    idxCorrente = trovaIndiceReale(item);
+
+    const nome = leggiNome(item);
+    const saldoImporto = leggiRestaNum(item);
+    const saldoCrediti = leggiCredRestaNum(item);
+    const dataSaldo = leggiDataCredSaldo(item, dataOggiItaliana());
+
+    document.getElementById("saldo_nominativo").value = nome;
+    document.getElementById("saldo_importo").value = saldoImporto.toFixed(2);
+    document.getElementById("saldo_crediti").value = formattaNumeroBreve(saldoCrediti);
+    document.getElementById("saldo_data").value = dataSaldo === "-" ? dataOggiItaliana() : dataSaldo;
+    document.getElementById("saldo_note").value = leggiNote(item);
+
+    document.getElementById("modalRinnovoSaldi").classList.add("open");
+  }
+
+  function salvaSaldoLocale(recordSaldo) {
+    try {
+      const raw = localStorage.getItem(STORAGE_SALDI_KEY);
+      const lista = raw ? JSON.parse(raw) : [];
+      const arr = Array.isArray(lista) ? lista : [];
+      arr.unshift(recordSaldo);
+      localStorage.setItem(STORAGE_SALDI_KEY, JSON.stringify(arr));
+    } catch (e) {}
+  }
+
+  async function salvaRinnovoSaldi(ev) {
+    ev.preventDefault();
+    if (idxCorrente < 0 || !tuttiRinnovi[idxCorrente]) return;
+    const item = tuttiRinnovi[idxCorrente];
+
+    const nominativo = document.getElementById("saldo_nominativo").value.trim();
+    const saldoImporto = toNum(document.getElementById("saldo_importo").value, 0);
+    const saldoCrediti = toNum(document.getElementById("saldo_crediti").value, 0);
+    const dataSaldoIt = formattaDataItaliana(document.getElementById("saldo_data").value.trim(), dataOggiItaliana());
+    const dataSaldoIso = dataItalianaToIso(dataSaldoIt);
+    const noteSaldo = document.getElementById("saldo_note").value;
+
+    const recordSaldo = {
+      id: Date.now(),
+      rinnovo_id: item.id ?? null,
+      nominativo: nominativo,
+      SaldoImporto: saldoImporto,
+      SaldoCrediti: saldoCrediti,
+      DataSaldo: dataSaldoIt,
+      importo_saldo: saldoImporto,
+      num_credito_saldo: saldoCrediti,
+      data_credito_rinnovo_saldo: dataSaldoIso,
+      data_saldo: dataSaldoIso,
+      scadenza: primoValorizzato(item, ["scadenza", "data_scadenza", "data_fine"], ""),
+      metodo_pagamento: leggiPagamento(item) === "-" ? "" : leggiPagamento(item),
+      cellulare: trovaNumeroWhatsapp(item),
+      note: noteSaldo,
+      informazioni_note: noteSaldo
+    };
+
+    for (const url of ["/api/saldo_rinnovi", "/api/rinnovi_saldati"]) {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify(recordSaldo)
+        });
+        if (res.ok) {
+          try {
+            const respJson = await res.json();
+            if (respJson && respJson.id !== undefined) recordSaldo.id = respJson.id;
+          } catch (e) {}
+          break;
+        }
+      } catch (e) {}
+    }
+
+    salvaSaldoLocale(recordSaldo);
+
+    const aggiornato = {
+      ...item,
+      importo_saldo: saldoImporto,
+      importo_resta: saldoImporto,
+      data_saldo: dataSaldoIso,
+      data_credito_saldo: dataSaldoIso,
+      num_credito_saldo: saldoCrediti,
+      credito_resta: saldoCrediti,
+      num_credito_dare: saldoCrediti,
+      note: noteSaldo
+    };
+    tuttiRinnovi[idxCorrente] = aggiornato;
+    applicaFiltro();
+    chiudiModale("modalRinnovoSaldi");
+    mostraBanner(`Saldo registrato per "${nominativo}".`, true);
   }
 
   function apriNoteDettagli(idOrIdx) {
