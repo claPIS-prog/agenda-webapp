@@ -378,40 +378,27 @@ function estraiAccontoRinnovo(rinnovo) {
 
 function estraiImportoSaldatoRinnovo(rinnovo) {
     if (!rinnovo || typeof rinnovo !== "object") return 0;
-    const importoRecord = estraiImportoRecordRinnovo(rinnovo);
-    const isSaldato = (
-        rinnovo.saldato === true ||
-        String(rinnovo.stato || "").toLowerCase() === "saldato" ||
-        Boolean(rinnovo.data_saldo) ||
-        Boolean(rinnovo.saldato_il) ||
-        Boolean(rinnovo.data_saldato) ||
-        String(rinnovo.resta || rinnovo.importo_resta || "").trim() === "0"
-    );
-
-    if (isSaldato && importoRecord > 0) {
-        return importoRecord;
-    }
-
     const chiaviSaldo = [
-        "importo_saldato",
         "importo_saldo",
+        "importo_saldato",
         "saldo_pagato",
+        "quota_saldo",
+        "valore_saldo",
         "rinnovo_saldato",
         "RinnovoSaldato"
     ];
     for (const k of chiaviSaldo) {
         if (rinnovo[k] !== undefined && rinnovo[k] !== null && String(rinnovo[k]).trim() !== "") {
-            const v = parseNum(rinnovo[k]);
-            if (v > 0) return v;
+            return parseNum(rinnovo[k]);
         }
     }
-
-    return importoRecord;
+    return 0;
 }
 
 function estraiDataSaldoRinnovo(rinnovo) {
     if (!rinnovo || typeof rinnovo !== "object") return "";
     const raw = (
+        rinnovo.data_credito_saldo ||
         rinnovo.data_saldo ||
         rinnovo.saldato_data ||
         rinnovo.saldato_il ||
