@@ -95,7 +95,8 @@ body {
     font-weight: 600;
     color: #334155;
 }
-.cell-field select {
+.cell-field select,
+.cell-field input {
     width: 100%;
     padding: 6px 8px;
     border: 1px solid #cbd5e1;
@@ -194,8 +195,16 @@ body {
     <div id="statusBanner" class="banner"></div>
 
     <div class="section-box">
-        <div class="section-title">Filtri Nominativi e Reseller</div>
+        <div class="section-title">Filtri Periodo, Nominativi e Reseller</div>
         <div class="filter-grid">
+            <div class="cell-field">
+                <label for="data_da">Data DA (GG/MM/AAAA)</label>
+                <input type="text" id="data_da" placeholder="GG/MM/AAAA" maxlength="10">
+            </div>
+            <div class="cell-field">
+                <label for="data_a">Data A (GG/MM/AAAA)</label>
+                <input type="text" id="data_a" placeholder="GG/MM/AAAA" maxlength="10">
+            </div>
             <div class="cell-field">
                 <label for="nominativo_da">Nominativo DA</label>
                 <select id="nominativo_da"><option value="">-- Tutti --</option></select>
@@ -235,7 +244,7 @@ body {
                 <span class="metric-val" id="rinnoviOmaggi">€ 0.00</span>
             </div>
             <div class="metric-row">
-                <span class="metric-label">Pagamenti per Acquisti</span>
+                <span class="metric-label">Pagamento per Acquisti</span>
                 <span class="metric-val highlight-red" id="pagamentiPerAcquisti">€ 0.00</span>
             </div>
             <div class="metric-row">
@@ -324,13 +333,38 @@ function formatEuro(val) {
     return `€ ${parseNum(val).toFixed(2)}`;
 }
 
-async function sommaPagamentiDaCreditiAcquistati(datiResoconto) {
+function parseDataMs(val) {
+    if (!val) return null;
+    const s = String(val).trim().slice(0, 10);
+    let match = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    if (match) {
+        return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).getTime();
+    }
+    match = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+    if (match) {
+        return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])).getTime();
+    }
+    return null;
+}
+
+function dentroPeriodo(dataVal, dataDa, dataA) {
+    const msDa = parseDataMs(dataDa);
+    const msA = parseDataMs(dataA);
+    if (msDa === null && msA === null) return true;
+    const msRow = parseDataMs(dataVal);
+    if (msRow === null) return true;
+    if (msDa !== null && msRow < msDa) return false;
+    if (msA !== null && msRow > msA) return false;
+    return true;
+}
+
+async function sommaValoreTotaleCrediti(datiResoconto, dataDa, dataA) {
     const diretti = [
         datiResoconto.pagamenti_per_acquisti,
         datiResoconto.PagamentiPerAcquisti,
+        datiResoconto.pagamento_per_acquisti,
         datiResoconto.totale_pagamenti_acquisti,
-        datiResoconto.costo_crediti_acquistati,
-        datiResoconto.importo_crediti_acquistati
+        datiResoconto.valore_totale_crediti
     ];
     for (const v of diretti) {
         if (v !== undefined && v !== null && String(v).trim() !== "") {
@@ -339,7 +373,7 @@ async function sommaPagamentiDaCreditiAcquistati(datiResoconto) {
         }
     }
 
-    for (const url of ["/api/crediti_acquistati", "/api/acquisti_crediti", "/api/acquisti", "/api/crediti"]) {
+    for (const url of ["/api/movimenti_crediti", "/api/crediti_movimenti", "/api/crediti", "/api/acquisti_crediti"]) {
         try {
             const res = await fetch(url + "?nocache=" + Date.now(), { headers: getAuthHeaders() });
             if (!res.ok) continue;
@@ -348,23 +382,31 @@ async function sommaPagamentiDaCreditiAcquistati(datiResoconto) {
             if (!Array.isArray(lista) || !lista.length) continue;
 
             const somma = lista.reduce((acc, row) => {
-                const tipo = String(row.tipo || row.causale || row.operazione || row.categoria || "").toLowerCase();
-                if ((url === "/api/crediti" || url === "/api/acquisti") && tipo && !tipo.includes("acquist") && !tipo.includes("caric")) {
+                const desc = [
+                    row.tipo,
+                    row.causale,
+                    row.operazione,
+                    row.categoria,
+                    row.modalita_pagamento,
+                    row.note
+                ].join(" ").toLowerCase();
+                if (desc.includes("saldo iniziale") || desc.includes("omaggio")) {
                     return acc;
                 }
-                const importo =
-                    row.pagamenti_per_acquisti ??
-                    row.importo_pagato ??
-                    row.costo_acquisto ??
-                    row.importo_acquisto ??
-                    row.totale_pagato ??
-                    row.prezzo_totale ??
-                    row.importo ??
+                const dataRow = row.data_acquisto || row.data || row.data_operazione || row.created_at;
+                if (!dentroPeriodo(dataRow, dataDa, dataA)) {
+                    return acc;
+                }
+
+                const valoreTotale =
+                    row.valore_totale ??
+                    row.valore_totale_euro ??
+                    row.valoreTotale ??
+                    row.importo_totale ??
                     row.totale ??
-                    row.prezzo ??
-                    row.costo ??
+                    row.importo ??
                     0;
-                return acc + parseNum(importo);
+                return acc + parseNum(valoreTotale);
             }, 0);
 
             if (somma > 0) return somma;
@@ -375,7 +417,12 @@ async function sommaPagamentiDaCreditiAcquistati(datiResoconto) {
 }
 
 async function caricaResoconto() {
+    const dataDa = document.getElementById("data_da").value.trim();
+    const dataA = document.getElementById("data_a").value.trim();
+
     const params = new URLSearchParams({
+        data_da: dataDa,
+        data_a: dataA,
         nominativo_da: document.getElementById("nominativo_da").value || "",
         nominativo_a: document.getElementById("nominativo_a").value || "",
         reseller_da: document.getElementById("reseller_da").value || "",
@@ -395,7 +442,7 @@ async function caricaResoconto() {
 
         const d = await res.json();
         const credAcq = parseNum(d.crediti_acquistati ?? d.CreditiAcquistati ?? 0);
-        const pagAcq = await sommaPagamentiDaCreditiAcquistati(d);
+        const pagAcq = await sommaValoreTotaleCrediti(d, dataDa, dataA);
 
         document.getElementById("creditiAcquistati").textContent = String(credAcq);
         document.getElementById("pagamentiPerAcquisti").textContent = formatEuro(pagAcq);
@@ -421,6 +468,8 @@ async function caricaResoconto() {
 }
 
 function pulisciFiltri() {
+    document.getElementById("data_da").value = "";
+    document.getElementById("data_a").value = "";
     document.getElementById("nominativo_da").value = "";
     document.getElementById("nominativo_a").value = "";
     document.getElementById("reseller_da").value = "";
