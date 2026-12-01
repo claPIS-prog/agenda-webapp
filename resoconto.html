@@ -772,7 +772,7 @@ function calcolaRiepilogoDaRighe(records, datiApi, movimentiCrediti, payload) {
         : acquistiCalc.acquistati;
 
     const totalePagamenti = finalImpNuovi + finalImpRinnovi + finalImpOmaggi + finalPagAcq;
-    const totaleCrediti = finalCredDati + finalCredOmaggi + finalCredDaSald + finalCredSald + finalStockIni + finalCredAcq;
+    const totaleCrediti = (finalStockIni + finalCredAcq) - (finalCredDati + finalCredOmaggi);
 
     return {
         nuovi: finalNuovi,
