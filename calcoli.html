@@ -243,6 +243,14 @@ body {
             <span class="label">Crediti Omaggi:</span>
             <span class="value" id="crediti-omaggi">0</span>
         </div>
+        <div class="summary-row">
+            <span class="label">Crediti da Saldare:</span>
+            <span class="value" id="crediti-da-saldare">0</span>
+        </div>
+        <div class="summary-row">
+            <span class="label">Crediti Saldati:</span>
+            <span class="value" id="crediti-saldati">0</span>
+        </div>
     </div>
     <div class="summary-section">
         <h4>📊 TOTALE GENERALE</h4>
@@ -270,6 +278,123 @@ document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.t
 
 let allRecords = [];
 let allNominativi = [];
+
+function toNumCalcoli(val, fallback = 0) {
+    if (val === undefined || val === null || String(val).trim() === '') return fallback;
+    const n = Number(String(val).replace(',', '.').trim());
+    return Number.isFinite(n) ? n : fallback;
+}
+
+function formattaValoreCrediti(val) {
+    const n = toNumCalcoli(val, 0);
+    return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '');
+}
+
+function calcolaRiepilogoDaRighe(records, datiApi) {
+    let nuovi = 0;
+    let rinnovi = 0;
+    let omaggi = 0;
+    let importoNuovi = 0;
+    let importoRinnovi = 0;
+    let importoOmaggi = 0;
+    let creditiDati = 0;
+    let creditiOmaggi = 0;
+    let creditiDaSaldare = 0;
+    let creditiSaldati = 0;
+
+    (records || []).forEach(r => {
+        const tipo = String(r.tipo || 'nuovo').trim().toLowerCase();
+        const imp = toNumCalcoli(
+            r.importo !== undefined && r.importo !== null && String(r.importo).trim() !== ''
+                ? r.importo
+                : (r.importo_acconto !== undefined && r.importo_acconto !== null && String(r.importo_acconto).trim() !== ''
+                    ? r.importo_acconto
+                    : r.importo_saldo),
+            0
+        );
+        const credRich = toNumCalcoli(
+            r.credito_richiesto !== undefined && r.credito_richiesto !== null && String(r.credito_richiesto).trim() !== ''
+                ? r.credito_richiesto
+                : r.num_credito_rich,
+            0
+        );
+        const credDato = toNumCalcoli(
+            r.credito_dato !== undefined && r.credito_dato !== null && String(r.credito_dato).trim() !== ''
+                ? r.credito_dato
+                : r.num_credito_dato,
+            0
+        );
+        const saldoCred = toNumCalcoli(
+            r.saldo_crediti !== undefined && r.saldo_crediti !== null && String(r.saldo_crediti).trim() !== ''
+                ? r.saldo_crediti
+                : (r.SaldoCrediti !== undefined && r.SaldoCrediti !== null && String(r.SaldoCrediti).trim() !== ''
+                    ? r.SaldoCrediti
+                    : r.num_credito_saldo),
+            0
+        );
+        const rawResta = r.credito_resta !== undefined && r.credito_resta !== null && String(r.credito_resta).trim() !== ''
+            ? r.credito_resta
+            : r.num_credito_dare;
+        const credResta = rawResta !== undefined && rawResta !== null && String(rawResta).trim() !== ''
+            ? Math.max(0, toNumCalcoli(rawResta, 0))
+            : Math.max(0, credRich - credDato);
+
+        if (tipo === 'nuovo') {
+            nuovi += 1;
+            importoNuovi += imp;
+            creditiDati += credDato > 0 ? credDato : credRich;
+        } else if (tipo === 'rinnovo') {
+            rinnovi += 1;
+            importoRinnovi += imp;
+            creditiDati += credDato > 0 ? credDato : credRich;
+        } else if (tipo === 'omaggio') {
+            omaggi += 1;
+            importoOmaggi += imp;
+            creditiOmaggi += credDato > 0 ? credDato : (credRich > 0 ? credRich : 1);
+        } else {
+            nuovi += 1;
+            importoNuovi += imp;
+            creditiDati += credDato > 0 ? credDato : credRich;
+        }
+
+        creditiDaSaldare += credResta;
+        creditiSaldati += saldoCred;
+    });
+
+    const hasApiNuovi = datiApi && datiApi.nuovi !== undefined;
+    const hasApiRinnovi = datiApi && datiApi.rinnovi !== undefined;
+    const hasApiOmaggi = datiApi && datiApi.omaggi !== undefined;
+
+    const finalNuovi = hasApiNuovi ? toNumCalcoli(datiApi.nuovi, nuovi) : nuovi;
+    const finalRinnovi = hasApiRinnovi ? toNumCalcoli(datiApi.rinnovi, rinnovi) : rinnovi;
+    const finalOmaggi = hasApiOmaggi ? toNumCalcoli(datiApi.omaggi, omaggi) : omaggi;
+
+    const finalImpNuovi = datiApi && datiApi.importo_nuovi !== undefined ? toNumCalcoli(datiApi.importo_nuovi, importoNuovi) : importoNuovi;
+    const finalImpRinnovi = datiApi && datiApi.importo_rinnovi !== undefined ? toNumCalcoli(datiApi.importo_rinnovi, importoRinnovi) : importoRinnovi;
+    const finalImpOmaggi = datiApi && datiApi.importo_omaggi !== undefined ? toNumCalcoli(datiApi.importo_omaggi, importoOmaggi) : importoOmaggi;
+
+    const finalCredDati = datiApi && datiApi.crediti_dati !== undefined ? toNumCalcoli(datiApi.crediti_dati, creditiDati) : creditiDati;
+    const finalCredOmaggi = datiApi && datiApi.crediti_omaggi !== undefined ? toNumCalcoli(datiApi.crediti_omaggi, creditiOmaggi) : creditiOmaggi;
+    const finalCredDaSaldare = datiApi && datiApi.crediti_da_saldare !== undefined ? toNumCalcoli(datiApi.crediti_da_saldare, creditiDaSaldare) : creditiDaSaldare;
+    const finalCredSaldati = datiApi && datiApi.crediti_saldati !== undefined ? toNumCalcoli(datiApi.crediti_saldati, creditiSaldati) : creditiSaldati;
+    const finalTotCrediti = datiApi && datiApi.totale_crediti !== undefined
+        ? toNumCalcoli(datiApi.totale_crediti, finalCredDati + finalCredOmaggi + finalCredSaldati)
+        : (finalCredDati + finalCredOmaggi + finalCredSaldati);
+
+    return {
+        nuovi: finalNuovi,
+        rinnovi: finalRinnovi,
+        omaggi: finalOmaggi,
+        importoNuovi: finalImpNuovi,
+        importoRinnovi: finalImpRinnovi,
+        importoOmaggi: finalImpOmaggi,
+        creditiDati: finalCredDati,
+        creditiOmaggi: finalCredOmaggi,
+        creditiDaSaldare: finalCredDaSaldare,
+        creditiSaldati: finalCredSaldati,
+        totaleCrediti: finalTotCrediti
+    };
+}
 
 async function caricaNominativi() {
     try {
@@ -309,7 +434,7 @@ async function caricaDati() {
         const dati = await res.json();
         allRecords = dati.righe || dati.items || [];
         
-        aggiornaRiepilogo(dati);
+        aggiornaRiepilogo(dati, allRecords);
         renderRecords(allRecords);
         document.getElementById('loading').style.display = 'none';
     } catch (e) {
@@ -318,34 +443,32 @@ async function caricaDati() {
     }
 }
 
-function aggiornaRiepilogo(dati) {
-    const nuovi = dati.nuovi || 0;
-    const rinnovi = dati.rinnovi || 0;
-    const omaggi = dati.omaggi || 0;
-    const importoNuovi = dati.importo_nuovi || 0;
-    const importoRinnovi = dati.importo_rinnovi || 0;
-    const importoOmaggi = dati.importo_omaggi || 0;
+function aggiornaRiepilogo(dati, records) {
+    const calc = calcolaRiepilogoDaRighe(records || [], dati || {});
 
-    // Aggiorna sezione Nominativi interessati
-    if (nuovi > 0 || rinnovi > 0 || omaggi > 0) {
+    if (calc.nuovi > 0 || calc.rinnovi > 0 || calc.omaggi > 0) {
         document.getElementById('nominativi-section').style.display = 'block';
-        document.getElementById('count-nuovi').textContent = `n.${nuovi}`;
-        document.getElementById('count-rinnovi').textContent = `n.${rinnovi}`;
-        document.getElementById('count-omaggi').textContent = `n.${omaggi}`;
+        document.getElementById('count-nuovi').textContent = `n.${calc.nuovi}`;
+        document.getElementById('count-rinnovi').textContent = `n.${calc.rinnovi}`;
+        document.getElementById('count-omaggi').textContent = `n.${calc.omaggi}`;
     } else {
         document.getElementById('nominativi-section').style.display = 'none';
     }
 
-    // Aggiorna sezione PAGAMENTI/CREDITI/TOTALE
-    const totalePagamenti = importoNuovi + importoRinnovi + importoOmaggi;
-    const totaleCrediti = nuovi + rinnovi + omaggi;
+    const totalePagamenti = calc.importoNuovi + calc.importoRinnovi + calc.importoOmaggi;
 
     document.getElementById('summary-section').style.display = 'block';
-    document.getElementById('importo-nuovi').textContent = `€ ${importoNuovi.toFixed(2)}`;
-    document.getElementById('importo-rinnovi').textContent = `€ ${importoRinnovi.toFixed(2)}`;
-    document.getElementById('importo-omaggi').textContent = `€ ${importoOmaggi.toFixed(2)}`;
+    document.getElementById('importo-nuovi').textContent = `€ ${calc.importoNuovi.toFixed(2)}`;
+    document.getElementById('importo-rinnovi').textContent = `€ ${calc.importoRinnovi.toFixed(2)}`;
+    document.getElementById('importo-omaggi').textContent = `€ ${calc.importoOmaggi.toFixed(2)}`;
+
+    document.getElementById('crediti-dati').textContent = formattaValoreCrediti(calc.creditiDati);
+    document.getElementById('crediti-omaggi').textContent = formattaValoreCrediti(calc.creditiOmaggi);
+    document.getElementById('crediti-da-saldare').textContent = formattaValoreCrediti(calc.creditiDaSaldare);
+    document.getElementById('crediti-saldati').textContent = formattaValoreCrediti(calc.creditiSaldati);
+
     document.getElementById('totale-pagamenti').textContent = `€ ${totalePagamenti.toFixed(2)}`;
-    document.getElementById('totale-crediti').textContent = `Nr. ${totaleCrediti}`;
+    document.getElementById('totale-crediti').textContent = `Nr. ${formattaValoreCrediti(calc.totaleCrediti)}`;
 }
 
 function renderRecords(records) {
