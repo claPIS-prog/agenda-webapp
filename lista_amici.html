@@ -159,43 +159,208 @@ body {
 .modal-overlay.active { display: flex; }
 .modal {
     background: #ffffff; color: #333333;
-    border-radius: 12px; padding: 22px;
-    width: 100%; max-width: 460px; max-height: 86vh;
+    border-radius: 12px; padding: 20px;
+    width: 100%; max-width: 560px; max-height: 88vh;
     overflow-y: auto; position: relative;
 }
 .modal h3 {
-    text-align: center;
-    border-bottom: 2px solid #f0f0f0;
+    text-align: left;
+    border-bottom: 1px solid #e5e7eb;
     padding-bottom: 10px;
     margin-bottom: 14px;
-    font-size: 18px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #1f2937;
+    padding-right: 28px;
 }
 .close-modal {
-    position: absolute; top: 14px; right: 16px;
+    position: absolute; top: 12px; right: 14px;
     background: none; border: none; font-size: 24px;
     color: #888888; cursor: pointer;
 }
-.info-row {
-    display: flex;
-    border-bottom: 1px solid #f2f2f2;
-    padding: 6px 0;
-    font-size: 14px;
-    gap: 8px;
+
+/* Stile Dettagli a schede/box incassati (ispirato a Lista Contatti -> Dettagli) */
+.detail-box-group {
+    margin-bottom: 10px;
 }
-.info-label { font-weight: 700; color: #555555; width: 130px; flex-shrink: 0; }
-.info-value { color: #222222; word-break: break-word; flex-grow: 1; }
+.detail-box-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 4px;
+}
+.detail-field-box {
+    width: 100%;
+    padding: 8px 11px;
+    border-radius: 6px;
+    border: 1px solid #d1d5db;
+    background: #f3f4f6;
+    color: #1f2937;
+    font-size: 13.5px;
+    line-height: 1.4;
+    word-break: break-word;
+    min-height: 35px;
+    display: flex;
+    align-items: center;
+}
+.detail-field-box.multiline {
+    min-height: 62px;
+    align-items: flex-start;
+    white-space: pre-wrap;
+}
+.detail-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 12px;
+}
+@media (max-width: 480px) {
+    .detail-grid-2 { grid-template-columns: 1fr; }
+}
+.detail-perm-section {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #e5e7eb;
+}
+.detail-perm-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+.detail-perm-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #4b5563;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+.detail-perm-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+}
+@media (max-width: 480px) {
+    .detail-perm-grid { grid-template-columns: 1fr; }
+}
+.detail-perm-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #d1d5db;
+    background: #f3f4f6;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1f2937;
+}
+.detail-perm-box.on {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+.detail-perm-box.off {
+    background: #f3f4f6;
+    border-color: #e5e7eb;
+    color: #6b7280;
+}
+.perm-badge-state {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+}
+.detail-perm-box.on .perm-badge-state {
+    background: #d1fae5;
+    color: #047857;
+}
+.detail-perm-box.off .perm-badge-state {
+    background: #e5e7eb;
+    color: #6b7280;
+}
+
 .form-group { margin-bottom: 12px; }
 .form-group label {
     display: block; font-size: 12px; font-weight: 700;
     color: #555555; margin-bottom: 4px; text-transform: uppercase;
 }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 480px) {
+    .grid-2 { grid-template-columns: 1fr; }
+}
 .modal input, .modal select, .modal textarea {
     width: 100%; padding: 9px 10px; border-radius: 8px;
     border: 1px solid #dcdcdc; background: #f8f8fa;
     color: #222222; font-size: 14px; font-family: inherit;
 }
 .modal textarea { min-height: 70px; resize: vertical; }
+.perm-box {
+    border: 1px solid #e2e6ea;
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: #f8f9fb;
+    margin-bottom: 12px;
+}
+.perm-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+}
+.perm-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #445566;
+    text-transform: uppercase;
+}
+.perm-btns {
+    display: flex;
+    gap: 6px;
+}
+.btn-perm-mini {
+    padding: 4px 8px;
+    border: none;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #ffffff;
+}
+.btn-perm-on { background: #27ae60; }
+.btn-perm-off { background: #95a5a6; }
+.perm-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    max-height: 220px;
+    overflow-y: auto;
+}
+@media (max-width: 480px) {
+    .perm-grid { grid-template-columns: 1fr; }
+}
+.perm-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 7px;
+    background: #ffffff;
+    border: 1px solid #eceef2;
+    border-radius: 7px;
+    font-size: 13px;
+    cursor: pointer;
+}
+.perm-item input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+}
 .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
 .btn-primary {
     flex: 1; padding: 10px; border: none; border-radius: 8px;
@@ -233,7 +398,7 @@ body {
 <div class="modal-overlay" id="detailModal" onclick="chiudiOverlay(event, 'detailModal')">
     <div class="modal">
         <button type="button" class="close-modal" onclick="chiudiModale('detailModal')">×</button>
-        <h3>📝 Note / Dettagli</h3>
+        <h3>📝 Dettagli</h3>
         <div id="detailContent"></div>
     </div>
 </div>
@@ -286,6 +451,16 @@ body {
                 <label for="edit-note">Note / Dettagli</label>
                 <textarea id="edit-note"></textarea>
             </div>
+            <div class="perm-box">
+                <div class="perm-head">
+                    <span class="perm-title" id="edit-perm-count">Permessi moduli: 0 / 20</span>
+                    <div class="perm-btns">
+                        <button type="button" class="btn-perm-mini btn-perm-on" onclick="setTuttiPermessiModifica(true)">Tutti ON</button>
+                        <button type="button" class="btn-perm-mini btn-perm-off" onclick="setTuttiPermessiModifica(false)">Tutti OFF</button>
+                    </div>
+                </div>
+                <div class="perm-grid" id="edit-permessi-grid"></div>
+            </div>
             <div class="modal-actions">
                 <button type="submit" class="btn-primary">💾 Salva Modifiche</button>
                 <button type="button" class="btn-secondary" onclick="chiudiModale('editModal')">Annulla</button>
@@ -300,6 +475,14 @@ const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp 
     initData: ''
 };
 tg.expand();
+
+const MODULI = [
+    "Nuovo Nominativo", "Lista Contatti", "Scadenze", "Nuovo Rinnovo",
+    "Storico Rinnovi", "Saldo Rinnovi", "Calcoli", "Crediti",
+    "Resoconto", "Contabilità", "Evasioni", "Nota",
+    "Files", "Tabelle", "Sicurezza", "Rinnovi",
+    "Lista Rinnovi", "Nominativo", "Lista", "Report"
+];
 
 let items = [];
 
@@ -345,8 +528,10 @@ function estraiArray(raw) {
     return [];
 }
 
-function conteggioPermessiAttivi(obj) {
-    if (!obj || typeof obj !== 'object') return 0;
+function estraiMappaPermessi(obj) {
+    const mappa = {};
+    MODULI.forEach(m => { mappa[m] = false; });
+    if (!obj || typeof obj !== 'object') return mappa;
 
     let rawPerm = obj.permessi;
     if (!rawPerm || typeof rawPerm !== 'object') {
@@ -361,28 +546,78 @@ function conteggioPermessiAttivi(obj) {
     }
 
     if (rawPerm && typeof rawPerm === 'object' && !Array.isArray(rawPerm)) {
-        return Object.values(rawPerm).filter(Boolean).length;
+        MODULI.forEach(m => { mappa[m] = Boolean(rawPerm[m]); });
+        return mappa;
     }
     if (Array.isArray(rawPerm)) {
-        return rawPerm.length;
-    }
-    if (typeof obj.permessi_attivi === 'number') {
-        return obj.permessi_attivi;
+        rawPerm.forEach(m => {
+            if (Object.prototype.hasOwnProperty.call(mappa, m)) {
+                mappa[m] = true;
+            }
+        });
+        return mappa;
     }
 
-    const esclusi = new Set([
-        'id', 'user_id', 'telegram_id', 'password', 'nome', 'nominativo',
-        'descrizione', 'stato', 'note', 'informazioni',
-        'data_inizio', 'data_revoca', 'data_fine',
-        'data_inizio_validita', 'data_fine_validita'
-    ]);
-    let count = 0;
-    for (const [chiave, valore] of Object.entries(obj)) {
-        if (!esclusi.has(chiave) && typeof valore === 'boolean' && valore) {
-            count++;
+    MODULI.forEach(m => {
+        if (typeof obj[m] === 'boolean') {
+            mappa[m] = obj[m];
         }
+    });
+    return mappa;
+}
+
+function conteggioPermessiAttivi(obj) {
+    const mappa = estraiMappaPermessi(obj);
+    return Object.values(mappa).filter(Boolean).length;
+}
+
+function aggiornaContatorePermessiModifica() {
+    const boxes = document.querySelectorAll('#edit-permessi-grid input[type="checkbox"]');
+    const attivi = Array.from(boxes).filter(cb => cb.checked).length;
+    const el = document.getElementById('edit-perm-count');
+    if (el) {
+        el.textContent = `Permessi moduli: ${attivi} / ${MODULI.length}`;
     }
-    return count;
+}
+
+function renderPermessiModifica(mappaPermessi) {
+    const grid = document.getElementById('edit-permessi-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    MODULI.forEach(modulo => {
+        const checked = Boolean(mappaPermessi && mappaPermessi[modulo]);
+        const lbl = document.createElement('label');
+        lbl.className = 'perm-item';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.dataset.modulo = modulo;
+        cb.checked = checked;
+        cb.onchange = aggiornaContatorePermessiModifica;
+        const span = document.createElement('span');
+        span.textContent = modulo;
+        lbl.appendChild(cb);
+        lbl.appendChild(span);
+        grid.appendChild(lbl);
+    });
+    aggiornaContatorePermessiModifica();
+}
+
+function setTuttiPermessiModifica(attiva) {
+    document.querySelectorAll('#edit-permessi-grid input[type="checkbox"]').forEach(cb => {
+        cb.checked = Boolean(attiva);
+    });
+    aggiornaContatorePermessiModifica();
+}
+
+function raccogliPermessiModifica() {
+    const res = {};
+    MODULI.forEach(m => { res[m] = false; });
+    document.querySelectorAll('#edit-permessi-grid input[type="checkbox"]').forEach(cb => {
+        if (cb.dataset.modulo) {
+            res[cb.dataset.modulo] = Boolean(cb.checked);
+        }
+    });
+    return res;
 }
 
 function ordinaAlfabetico(lista) {
@@ -414,8 +649,9 @@ async function caricaLista() {
         for (const rec of candidati) {
             const nomePulito = String(nomeVoce(rec) || '').trim();
             if (!nomePulito || /^\d+$/.test(nomePulito)) continue;
-            const nPerm = conteggioPermessiAttivi(rec);
-            validi.push({ ...rec, _permessiCount: nPerm });
+            const mappaPerm = estraiMappaPermessi(rec);
+            const nPerm = Object.values(mappaPerm).filter(Boolean).length;
+            validi.push({ ...rec, permessi: mappaPerm, _permessiCount: nPerm });
         }
 
         items = ordinaAlfabetico(validi);
@@ -482,24 +718,73 @@ function trovaElemento(idEncoded) {
     return items.find((it, idx) => String(it.id ?? idx) === idStr);
 }
 
+function escapeHtml(val) {
+    return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function campoDettaglio(etichetta, valore, multiline = false) {
+    const testo = (valore !== undefined && valore !== null && String(valore).trim() !== '')
+        ? escapeHtml(valore)
+        : '-';
+    const clsExtra = multiline ? ' multiline' : '';
+    return `
+        <div class="detail-box-group">
+            <div class="detail-box-label">${escapeHtml(etichetta)}</div>
+            <div class="detail-field-box${clsExtra}">${testo}</div>
+        </div>
+    `;
+}
+
 function apriDettagli(idEncoded) {
     const it = trovaElemento(idEncoded);
     if (!it) return;
-    const v = (x) => (x !== undefined && x !== null && String(x).trim() !== '') ? x : '-';
     const dInizio = it.data_inizio || it.data_inizio_validita;
     const dFine = it.data_fine || it.data_fine_validita;
     const noteVal = it.note || it.informazioni || '-';
+    const mappaPerm = estraiMappaPermessi(it);
+    const permCount = it._permessiCount ?? Object.values(mappaPerm).filter(Boolean).length;
+
+    const permBoxesHtml = MODULI.map(m => {
+        const attivo = Boolean(mappaPerm[m]);
+        const cls = attivo ? 'on' : 'off';
+        const statoTxt = attivo ? 'ON' : 'OFF';
+        return `
+            <div class="detail-perm-box ${cls}">
+                <span>${escapeHtml(m)}</span>
+                <span class="perm-badge-state">${statoTxt}</span>
+            </div>
+        `;
+    }).join('');
 
     document.getElementById('detailContent').innerHTML = `
-        <div class="info-row"><div class="info-label">Nominativo:</div><div class="info-value">${v(nomeVoce(it))}</div></div>
-        <div class="info-row"><div class="info-label">ID Record:</div><div class="info-value">${v(it.id)}</div></div>
-        <div class="info-row"><div class="info-label">ID Telegram:</div><div class="info-value">${v(it.telegram_id || it.user_id)}</div></div>
-        <div class="info-row"><div class="info-label">Permessi Attivi:</div><div class="info-value">${v(it._permessiCount ?? conteggioPermessiAttivi(it))}</div></div>
-        <div class="info-row"><div class="info-label">Stato:</div><div class="info-value">${v(it.stato || 'attivo')}</div></div>
-        <div class="info-row"><div class="info-label">Inizio Validità:</div><div class="info-value">${v(dInizio)}</div></div>
-        <div class="info-row"><div class="info-label">Data Revoca:</div><div class="info-value">${v(it.data_revoca)}</div></div>
-        <div class="info-row"><div class="info-label">Fine Validità:</div><div class="info-value">${v(dFine)}</div></div>
-        <div class="info-row"><div class="info-label">Note / Dettagli:</div><div class="info-value">${v(noteVal)}</div></div>
+        ${campoDettaglio('Nominativo', nomeVoce(it))}
+        <div class="detail-grid-2">
+            ${campoDettaglio('ID Record', it.id)}
+            ${campoDettaglio('ID Telegram', it.telegram_id || it.user_id)}
+        </div>
+        <div class="detail-grid-2">
+            ${campoDettaglio('Password', it.password)}
+            ${campoDettaglio('Stato', it.stato || 'attivo')}
+        </div>
+        <div class="detail-grid-2">
+            ${campoDettaglio('Inizio Validità', dInizio)}
+            ${campoDettaglio('Data Revoca', it.data_revoca)}
+        </div>
+        <div class="detail-grid-2">
+            ${campoDettaglio('Fine Validità', dFine)}
+            ${campoDettaglio('Permessi Attivi', `${permCount} / ${MODULI.length}`)}
+        </div>
+        ${campoDettaglio('Note / Dettagli', noteVal, true)}
+        <div class="detail-perm-section">
+            <div class="detail-perm-head">
+                <span class="detail-perm-title">Permessi Moduli (${permCount} / ${MODULI.length})</span>
+            </div>
+            <div class="detail-perm-grid">${permBoxesHtml}</div>
+        </div>
     `;
     document.getElementById('detailModal').classList.add('active');
 }
@@ -516,6 +801,7 @@ function apriModifica(idEncoded) {
     document.getElementById('edit-revoca').value = it.data_revoca || '';
     document.getElementById('edit-fine').value = it.data_fine || it.data_fine_validita || '';
     document.getElementById('edit-note').value = it.note || it.informazioni || '';
+    renderPermessiModifica(estraiMappaPermessi(it));
     document.getElementById('editModal').classList.add('active');
 }
 
@@ -525,7 +811,7 @@ async function salvaModifica(event) {
     const idNum = idRaw ? parseInt(idRaw, 10) : null;
     const tgVal = document.getElementById('edit-tg').value.trim();
     const nomeVal = document.getElementById('edit-nome').value.trim();
-    const attuale = items.find(x => String(x.id) === String(idNum)) || {};
+    const permessiAggiornati = raccogliPermessiModifica();
 
     const dati = {
         id: idNum,
@@ -539,7 +825,7 @@ async function salvaModifica(event) {
         data_revoca: document.getElementById('edit-revoca').value || '',
         data_fine: document.getElementById('edit-fine').value || '',
         note: document.getElementById('edit-note').value.trim(),
-        permessi: attuale.permessi || attuale.permessi_json || {}
+        permessi: permessiAggiornati
     };
 
     try {
