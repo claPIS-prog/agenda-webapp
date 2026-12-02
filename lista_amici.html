@@ -415,12 +415,12 @@ const MODULI = [
     "Lista Rinnovi", "Nominativo", "Lista", "Report"
 ];
 
-const STORAGE_KEY_OVERRIDES = 'agendagest_amici_overrides_v2';
-const STORAGE_KEY_DELETED   = 'agendagest_amici_deleted_v2';
+const STORAGE_KEY_OVERRIDES = 'agendagest_amici_overrides_v5';
+const STORAGE_KEY_DELETED   = 'agendagest_amici_deleted_v5';
 
 let items = [];
 let localOverrides = caricaJsonStorage(STORAGE_KEY_OVERRIDES, {});
-let deletedTokens = caricaJsonStorage(STORAGE_KEY_DELETED, []);
+let deletedRecords = caricaJsonStorage(STORAGE_KEY_DELETED, []);
 
 function caricaJsonStorage(chiave, fallback) {
     try {
@@ -452,32 +452,56 @@ function nomeVoce(obj) {
     return obj.nominativo || obj.nome || obj.descrizione || '';
 }
 
-function tokenUnivocoRecord(obj) {
-    if (!obj || typeof obj !== 'object') return '';
+function chiaviIdentificative(obj) {
+    if (!obj || typeof obj !== 'object') return [];
+    const out = [];
     const idStr = (obj.id !== undefined && obj.id !== null) ? String(obj.id).trim() : '';
     const tgStr = String(obj.telegram_id || obj.user_id || '').trim();
     const nmStr = String(nomeVoce(obj) || '').trim().toLowerCase();
-    return `rec|id:${idStr}|tg:${tgStr}|nm:${nmStr}`;
+    if (idStr) out.push(`id:${idStr}`);
+    if (tgStr) out.push(`tg:${tgStr}`);
+    if (nmStr) out.push(`nm:${nmStr}`);
+    return out;
 }
 
 function isRecordCancellato(obj) {
-    const delSet = new Set(Array.isArray(deletedTokens) ? deletedTokens : []);
-    const tok = tokenUnivocoRecord(obj);
-    return Boolean(tok && delSet.has(tok));
+    if (!obj || typeof obj !== 'object') return false;
+    const idStr = (obj.id !== undefined && obj.id !== null) ? String(obj.id).trim() : '';
+    const tgStr = String(obj.telegram_id || obj.user_id || '').trim();
+    const nmStr = String(nomeVoce(obj) || '').trim().toLowerCase();
+    const arr = Array.isArray(deletedRecords) ? deletedRecords : [];
+
+    return arr.some(entry => {
+        if (!entry || typeof entry !== 'object') return false;
+        if (idStr && entry.id && entry.id === idStr) return true;
+        if (tgStr && entry.tg && entry.tg === tgStr) return true;
+        if (!idStr && !tgStr && nmStr && entry.nm && entry.nm === nmStr) return true;
+        return false;
+    });
 }
 
-function segnaCancellatoEsatto(obj) {
-    const delSet = new Set(Array.isArray(deletedTokens) ? deletedTokens : []);
-    const tok = tokenUnivocoRecord(obj);
-    if (tok) {
-        delSet.add(tok);
-        deletedTokens = Array.from(delSet);
-        salvaJsonStorage(STORAGE_KEY_DELETED, deletedTokens);
-        if (localOverrides && Object.prototype.hasOwnProperty.call(localOverrides, tok)) {
-            delete localOverrides[tok];
-            salvaJsonStorage(STORAGE_KEY_OVERRIDES, localOverrides);
-        }
+function segnaCancellato(obj) {
+    if (!obj || typeof obj !== 'object') return;
+    const idStr = (obj.id !== undefined && obj.id !== null) ? String(obj.id).trim() : '';
+    const tgStr = String(obj.telegram_id || obj.user_id || '').trim();
+    const nmStr = String(nomeVoce(obj) || '').trim().toLowerCase();
+    const arr = Array.isArray(deletedRecords) ? [...deletedRecords] : [];
+
+    const esiste = arr.some(e =>
+        e && e.id === idStr && e.tg === tgStr && e.nm === nmStr
+    );
+    if (!esiste) {
+        arr.push({ id: idStr, tg: tgStr, nm: nmStr });
+        deletedRecords = arr;
+        salvaJsonStorage(STORAGE_KEY_DELETED, deletedRecords);
     }
+
+    chiaviIdentificative(obj).forEach(k => {
+        if (localOverrides && Object.prototype.hasOwnProperty.call(localOverrides, k)) {
+            delete localOverrides[k];
+        }
+    });
+    salvaJsonStorage(STORAGE_KEY_OVERRIDES, localOverrides);
 }
 
 function avvisa(titolo, testo) {
@@ -562,18 +586,30 @@ function estraiMappaPermessi(obj) {
     return mappa;
 }
 
-function trovaOverrideEsatto(rec) {
+function salvaOverrideRecord(recordObj) {
+    if (!recordObj || typeof recordObj !== 'object') return;
+    const keys = chiaviIdentificative(recordObj);
+    keys.forEach(k => {
+        localOverrides[k] = recordObj;
+    });
+    salvaJsonStorage(STORAGE_KEY_OVERRIDES, localOverrides);
+}
+
+function trovaOverride(rec) {
     if (!localOverrides || typeof localOverrides !== 'object') return null;
-    const tok = tokenUnivocoRecord(rec);
-    return (tok && localOverrides[tok]) ? localOverrides[tok] : null;
+    for (const k of chiaviIdentificative(rec)) {
+        if (localOverrides[k]) return localOverrides[k];
+    }
+    return null;
 }
 
 function unisciConOverride(rec) {
-    const ov = trovaOverrideEsatto(rec);
+    const ov = trovaOverride(rec);
+    const permServer = estraiMappaPermessi(rec);
+    const countServer = Object.values(permServer).filter(Boolean).length;
+
     if (!ov) {
-        const mappaPerm = estraiMappaPermessi(rec);
-        const nPerm = Object.values(mappaPerm).filter(Boolean).length;
-        return { ...rec, permessi: mappaPerm, _permessiCount: nPerm };
+        return { ...rec, permessi: permServer, _permessiCount: countServer };
     }
 
     const merged = { ...rec };
@@ -583,20 +619,17 @@ function unisciConOverride(rec) {
         'data_fine', 'data_fine_validita', 'note', 'informazioni'
     ];
     campiSincronizzati.forEach(c => {
-        const valServer = merged[c];
         const valOv = ov[c];
         if (valOv !== undefined && valOv !== null && String(valOv).trim() !== '') {
-            if (valServer === undefined || valServer === null || String(valServer).trim() === '') {
-                merged[c] = valOv;
-            }
+            merged[c] = valOv;
         }
     });
 
-    const permServer = estraiMappaPermessi(rec);
-    const countServer = Object.values(permServer).filter(Boolean).length;
     const permOv = ov.permessi && typeof ov.permessi === 'object' ? estraiMappaPermessi(ov) : null;
+    const countOv = permOv ? Object.values(permOv).filter(Boolean).length : 0;
 
-    const permFinali = (countServer > 0 || !permOv) ? permServer : permOv;
+    // Se il server non ha permessi attivi (0) ma l'override salvato ne ha, mantieni quelli salvati
+    const permFinali = (countServer > 0 || !permOv || countOv === 0) ? permServer : permOv;
     const nPerm = Object.values(permFinali).filter(Boolean).length;
 
     return {
@@ -958,23 +991,16 @@ async function salvaModifica(event) {
     };
 
     const payload = normalizzaPerSalvataggio(originale, formDati);
+    const nPerm = Object.values(permessiAggiornati).filter(Boolean).length;
+    const recordAggiornato = { ...payload, permessi: permessiAggiornati, _permessiCount: nPerm };
 
     try {
         await inviaSalvataggio(payload);
+        salvaOverrideRecord(recordAggiornato);
 
-        const tok = tokenUnivocoRecord(payload);
-        if (tok) {
-            localOverrides[tok] = {
-                ...payload,
-                permessi: permessiAggiornati
-            };
-            salvaJsonStorage(STORAGE_KEY_OVERRIDES, localOverrides);
-        }
-
-        const nPerm = Object.values(permessiAggiornati).filter(Boolean).length;
         items = items.map((it, idx) => {
             if (String(it.id ?? idx) === String(idRaw)) {
-                return { ...it, ...payload, permessi: permessiAggiornati, _permessiCount: nPerm };
+                return { ...it, ...recordAggiornato };
             }
             return it;
         });
@@ -1002,8 +1028,8 @@ async function eseguiEliminazioneRecord(it, idxFallback = 0) {
         }
     }
 
-    segnaCancellatoEsatto(it);
-    items = items.filter((rec, idx) => tokenUnivocoRecord(rec) !== tokenUnivocoRecord(it) && String(rec.id ?? idx) !== String(idVal ?? idxFallback));
+    segnaCancellato(it);
+    items = items.filter((rec, idx) => String(rec.id ?? idx) !== String(idVal ?? idxFallback));
     renderLista();
     await caricaLista();
 }
