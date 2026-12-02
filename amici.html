@@ -31,6 +31,23 @@ body {
     gap: 8px;
 }
 .header h2 { font-size: 19px; font-weight: 700; }
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+.btn-lista-top {
+    background: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-text-color);
+    border: 1px solid #d4d4d8;
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
 .total-badge {
     background: var(--tg-theme-button-color); color: var(--tg-theme-button-text-color);
     padding: 5px 12px; border-radius: 14px; font-size: 13px; font-weight: 600;
@@ -117,7 +134,10 @@ input:checked + .slider:before { transform: translateX(22px); }
 
 <div class="header">
     <h2>👥 Amici, Gestione &amp; Permessi</h2>
-    <div class="total-badge" id="total-badge">Totale: 0</div>
+    <div class="header-right">
+        <button type="button" class="btn-lista-top" onclick="apriListaAmici()">📋 Lista Amici</button>
+        <div class="total-badge" id="total-badge">Totale: 0</div>
+    </div>
 </div>
 
 <div class="form-section">
@@ -202,6 +222,10 @@ function notifica(titolo, messaggio) {
     alert(`${titolo}\n${messaggio}`);
 }
 
+function apriListaAmici() {
+    window.location.href = '/lista_amici';
+}
+
 const ALL_MODULES = [
     "nominativo", "lista", "scadenze", "rinnovi", "storico_rinnovi",
     "saldo_rinnovi", "reseller", "procuratori", "server", "nota",
@@ -233,6 +257,7 @@ const MODULE_LABELS = {
 };
 
 let allFriends = [];
+let salvatiLocali = [];
 let allNominativi = [];
 let editingFriendId = null;
 let permessiCorrenti = {};
@@ -357,15 +382,31 @@ function popolaDropdown(valoreDaMantenere = '') {
     aggiornaContatore();
 }
 
+function unisciConSalvatiLocali(listaServer) {
+    const base = Array.isArray(listaServer) ? [...listaServer] : [];
+    salvatiLocali.forEach(loc => {
+        const nomeL = nomeRecord(loc).trim().toLowerCase();
+        const esiste = base.some(f =>
+            (loc.id && f.id && String(f.id) === String(loc.id)) ||
+            (loc.telegram_id && f.telegram_id && String(f.telegram_id) === String(loc.telegram_id)) ||
+            (nomeL && nomeRecord(f).trim().toLowerCase() === nomeL)
+        );
+        if (!esiste) base.push(loc);
+    });
+    return ordinaAlfabetico(base);
+}
+
 async function caricaListaAmici() {
     try {
         const res = await fetch(`/api/amici?nocache=${Date.now()}`);
         if (res.ok) {
             const data = await res.json();
-            allFriends = Array.isArray(data) ? ordinaAlfabetico(data) : [];
+            allFriends = unisciConSalvatiLocali(Array.isArray(data) ? data : []);
+        } else {
+            allFriends = unisciConSalvatiLocali([]);
         }
     } catch (_) {
-        allFriends = [];
+        allFriends = unisciConSalvatiLocali([]);
     }
     aggiornaContatore();
 }
@@ -450,6 +491,7 @@ async function salvaTutto() {
     const dataRevoca = document.getElementById('data-revoca').value || null;
     const dataFine = document.getElementById('data-fine').value || null;
     const note = document.getElementById('inp-note').value.trim();
+    const permessiSnapshot = { ...permessiCorrenti };
 
     try {
         const resAmico = await fetch('/api/salva_amico', {
@@ -480,7 +522,7 @@ async function salvaTutto() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     user_id: parseInt(targetUserId, 10),
-                    permessi: permessiCorrenti,
+                    permessi: permessiSnapshot,
                     data_inizio_validita: dataInizio,
                     data_revoca: dataRevoca,
                     data_fine_validita: dataFine
@@ -488,6 +530,28 @@ async function salvaTutto() {
             });
             if (!resPerm.ok) throw new Error(`Errore salvataggio permessi (HTTP ${resPerm.status})`);
         }
+
+        const recordSalvato = {
+            id: resData.id || targetUserId || Date.now(),
+            user_id: telegram_id ? parseInt(telegram_id, 10) : (targetUserId ? parseInt(targetUserId, 10) : null),
+            telegram_id: telegram_id ? parseInt(telegram_id, 10) : null,
+            password,
+            nome: nomeSelezionato,
+            nominativo: nomeSelezionato,
+            stato,
+            data_inizio_validita: dataInizio,
+            data_revoca: dataRevoca,
+            data_fine_validita: dataFine,
+            note,
+            permessi: permessiSnapshot
+        };
+
+        const idxLoc = salvatiLocali.findIndex(f =>
+            (recordSalvato.id && String(f.id) === String(recordSalvato.id)) ||
+            (nomeSelezionato && nomeRecord(f).trim().toLowerCase() === nomeSelezionato.trim().toLowerCase())
+        );
+        if (idxLoc >= 0) salvatiLocali[idxLoc] = recordSalvato;
+        else salvatiLocali.push(recordSalvato);
 
         annullaModifica();
         await caricaListaAmici();

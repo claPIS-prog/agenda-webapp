@@ -22,8 +22,6 @@ body {
     color: var(--tg-theme-text-color);
     -webkit-tap-highlight-color: transparent;
 }
-
-/* HEADER */
 .header {
     background-color: var(--tg-theme-bg-color);
     padding: 14px 15px;
@@ -52,8 +50,6 @@ body {
     font-size: 13px;
     font-weight: 600;
 }
-
-/* FILTRO RICERCA */
 .toolbar {
     background: var(--tg-theme-bg-color);
     padding: 12px 15px;
@@ -69,8 +65,6 @@ body {
     font-size: 15px;
     outline: none;
 }
-
-/* LISTA CARD */
 .list-container {
     padding: 12px 15px 28px;
     display: flex;
@@ -91,9 +85,27 @@ body {
     gap: 8px;
     margin-bottom: 6px;
 }
+.friend-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.record-counter {
+    background: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-link-color);
+    border: 1px solid #d4d4d8;
+    border-radius: 8px;
+    padding: 2px 7px;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
 .friend-name {
     font-size: 16px;
     font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .status-pill {
     font-size: 11px;
@@ -103,10 +115,10 @@ body {
     border-radius: 10px;
     background: #eafaf1;
     color: #1e8449;
+    flex-shrink: 0;
 }
 .status-pill.sospeso { background: #fef5e7; color: #b9770e; }
 .status-pill.revocato { background: #fdedec; color: #c0392b; }
-
 .friend-meta {
     font-size: 13px;
     color: var(--tg-theme-hint-color);
@@ -115,12 +127,7 @@ body {
     flex-wrap: wrap;
     gap: 10px;
 }
-
-/* BOTTONI GESTIONALI */
-.card-actions {
-    display: flex;
-    gap: 8px;
-}
+.card-actions { display: flex; gap: 8px; }
 .btn-act {
     flex: 1;
     padding: 8px 10px;
@@ -135,7 +142,6 @@ body {
 .btn-note { background: #0088cc; }
 .btn-edit { background: #f39c12; }
 .btn-del  { background: #e74c3c; }
-
 .empty-state {
     background: var(--tg-theme-bg-color);
     border-radius: 10px;
@@ -144,8 +150,6 @@ body {
     color: var(--tg-theme-hint-color);
     font-size: 14px;
 }
-
-/* MODALI */
 .modal-overlay {
     display: none; position: fixed; inset: 0;
     background: rgba(0,0,0,0.6); z-index: 200;
@@ -180,7 +184,6 @@ body {
 }
 .info-label { font-weight: 700; color: #555555; width: 130px; flex-shrink: 0; }
 .info-value { color: #222222; word-break: break-word; flex-grow: 1; }
-
 .form-group { margin-bottom: 12px; }
 .form-group label {
     display: block; font-size: 12px; font-weight: 700;
@@ -202,7 +205,6 @@ body {
     padding: 10px 14px; border: none; border-radius: 8px;
     background: #95a5a6; color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer;
 }
-
 #loading {
     position: fixed; inset: 0; background: rgba(255,255,255,0.85);
     display: flex; align-items: center; justify-content: center;
@@ -228,7 +230,6 @@ body {
 
 <div class="list-container" id="list-container"></div>
 
-<!-- MODALE NOTE / DETTAGLI -->
 <div class="modal-overlay" id="detailModal" onclick="chiudiOverlay(event, 'detailModal')">
     <div class="modal">
         <button type="button" class="close-modal" onclick="chiudiModale('detailModal')">×</button>
@@ -237,7 +238,6 @@ body {
     </div>
 </div>
 
-<!-- MODALE MODIFICA -->
 <div class="modal-overlay" id="editModal" onclick="chiudiOverlay(event, 'editModal')">
     <div class="modal">
         <button type="button" class="close-modal" onclick="chiudiModale('editModal')">×</button>
@@ -334,6 +334,42 @@ function estraiArray(raw) {
     return [];
 }
 
+function conteggioPermessiAttivi(obj) {
+    if (!obj || typeof obj !== 'object') return 0;
+    if (obj.permessi && typeof obj.permessi === 'object') {
+        return Object.values(obj.permessi).filter(Boolean).length;
+    }
+    if (Array.isArray(obj.permessi)) {
+        return obj.permessi.length;
+    }
+    if (typeof obj.permessi_attivi === 'number') {
+        return obj.permessi_attivi;
+    }
+    const esclusi = new Set(['id', 'user_id', 'telegram_id', 'password', 'nome', 'nominativo', 'descrizione', 'stato', 'note', 'informazioni', 'data_inizio_validita', 'data_revoca', 'data_fine_validita']);
+    let count = 0;
+    for (const [chiave, valore] of Object.entries(obj)) {
+        if (!esclusi.has(chiave) && typeof valore === 'boolean' && valore) {
+            count++;
+        }
+    }
+    return count;
+}
+
+async verificaPermessiDaEndpoint(record) {
+    const diretto = conteggioPermessiAttivi(record);
+    if (diretto > 0) return diretto;
+    const uid = record && (record.user_id || record.id);
+    if (!uid) return 0;
+    try {
+        const res = await fetch(`/api/permessi/${uid}?nocache=${Date.now()}`);
+        if (!res.ok) return 0;
+        const data = await res.json();
+        return conteggioPermessiAttivi(data);
+    } catch (_) {
+        return 0;
+    }
+}
+
 function ordinaAlfabetico(lista) {
     return [...lista].sort((a, b) =>
         String(nomeVoce(a) || `ID ${a.id}`).trim()
@@ -351,22 +387,23 @@ async function fetchJson(url) {
 async function caricaLista() {
     document.getElementById('loading').style.display = 'flex';
     try {
-        let lista = [];
+        let candidati = [];
         try {
             const rawAmici = await fetchJson('/api/amici');
-            lista = estraiArray(rawAmici);
+            candidati = estraiArray(rawAmici);
         } catch (_) {
-            lista = [];
+            candidati = [];
         }
 
-        if (lista.length === 0) {
-            try {
-                const rawNom = await fetchJson('/api/nominativi');
-                lista = estraiArray(rawNom);
-            } catch (_) {}
+        const conPermessi = [];
+        for (const rec of candidati) {
+            const nPerm = await conteggioPermessiAttivi(rec) || await verificaPermessiDaEndpoint(rec);
+            if (nPerm > 0) {
+                conPermessi.push({ ...rec, _permessiCount: nPerm });
+            }
         }
 
-        items = ordinaAlfabetico(lista);
+        items = ordinaAlfabetico(conPermessi);
         renderLista();
     } finally {
         document.getElementById('loading').style.display = 'none';
@@ -387,27 +424,33 @@ function renderLista() {
     const container = document.getElementById('list-container');
 
     if (filtrati.length === 0) {
-        container.innerHTML = '<div class="empty-state">Nessun record trovato nella lista.</div>';
+        container.innerHTML = '<div class="empty-state">Nessun amico con permessi abilitati.</div>';
         return;
     }
 
     container.innerHTML = '';
     filtrati.forEach((it, idx) => {
+        const numeroProgressivo = idx + 1;
         const idVal = it.id ?? idx;
         const nomeVal = nomeVoce(it) || `ID ${idVal}`;
         const statoVal = (it.stato || 'attivo').toLowerCase();
         const tgId = it.telegram_id || it.user_id || '-';
+        const permCount = it._permessiCount || conteggioPermessiAttivi(it);
 
         const card = document.createElement('div');
         card.className = 'friend-card';
         card.innerHTML = `
             <div class="friend-top">
-                <div class="friend-name">${nomeVal}</div>
+                <div class="friend-title-wrap">
+                    <span class="record-counter">#${numeroProgressivo}</span>
+                    <div class="friend-name">${nomeVal}</div>
+                </div>
                 <span class="status-pill ${statoVal}">${statoVal}</span>
             </div>
             <div class="friend-meta">
                 <span>ID Record: <strong>${idVal}</strong></span>
                 <span>ID Telegram: <strong>${tgId}</strong></span>
+                <span>Permessi: <strong>${permCount}</strong></span>
             </div>
             <div class="card-actions">
                 <button type="button" class="btn-act btn-note" onclick="apriDettagli('${encodeURIComponent(String(idVal))}')">📝 Note/Dettagli</button>
@@ -434,6 +477,7 @@ function apriDettagli(idEncoded) {
         <div class="info-row"><div class="info-label">Nominativo:</div><div class="info-value">${v(nomeVoce(it))}</div></div>
         <div class="info-row"><div class="info-label">ID Record:</div><div class="info-value">${v(it.id)}</div></div>
         <div class="info-row"><div class="info-label">ID Telegram:</div><div class="info-value">${v(it.telegram_id || it.user_id)}</div></div>
+        <div class="info-row"><div class="info-label">Permessi Attivi:</div><div class="info-value">${v(it._permessiCount || conteggioPermessiAttivi(it))}</div></div>
         <div class="info-row"><div class="info-label">Stato:</div><div class="info-value">${v(it.stato || 'attivo')}</div></div>
         <div class="info-row"><div class="info-label">Inizio Validità:</div><div class="info-value">${v(it.data_inizio_validita)}</div></div>
         <div class="info-row"><div class="info-label">Data Revoca:</div><div class="info-value">${v(it.data_revoca)}</div></div>
