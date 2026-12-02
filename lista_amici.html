@@ -1,4 +1,4 @@
-"""<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="UTF-8">
@@ -437,7 +437,7 @@ function avvisa(titolo, testo) {
             return;
         } catch (_) {}
     }
-    alert(`${titolo}\\n${testo}`);
+    alert(`${titolo}\n${testo}`);
 }
 
 function confermaAzione(testo, cb) {
@@ -597,7 +597,7 @@ async function caricaLista() {
         const validi = [];
         for (const rec of candidati) {
             const nomePulito = String(nomeVoce(rec) || '').trim();
-            if (!nomePulito || /^\\d+$/.test(nomePulito)) continue;
+            if (!nomePulito || /^\d+$/.test(nomePulito)) continue;
             const permMap = estraiMappaPermessi(rec);
             const nPerm = Object.values(permMap).filter(Boolean).length;
             validi.push({
@@ -767,7 +767,7 @@ function normalizzaPerSalvataggio(originale, formDati) {
     delete base._permessiCount;
 
     const tgClean = String(formDati.telegram_id || '').trim();
-    const tgNum = /^-?\\d+$/.test(tgClean) ? Number(tgClean) : (tgClean || null);
+    const tgNum = /^-?\d+$/.test(tgClean) ? Number(tgClean) : (tgClean || null);
     const nomeClean = String(formDati.nominativo || formDati.nome || '').trim();
 
     const payload = {
@@ -800,22 +800,11 @@ function normalizzaPerSalvataggio(originale, formDati) {
 
 async function inviaSalvataggio(payload) {
     const headers = apiHeaders();
-    const id = payload.id;
-
-    let res;
-    if (id !== null && id !== undefined && String(id).trim() !== '') {
-        res = await fetch(`/api/amici/${encodeURIComponent(String(id))}`, {
-            method: 'PUT',
-            headers,
-            body: JSON.stringify({ dati: payload, ...payload })
-        });
-    } else {
-        res = await fetch('/api/amici', {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ dati: payload, ...payload })
-        });
-    }
+    const res = await fetch('/api/amici', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ dati: payload, ...payload })
+    });
 
     if (!res.ok) {
         const errTxt = await res.text().catch(() => '');
@@ -872,10 +861,17 @@ async function eseguiEliminazioneRecord(it, idxFallback = 0) {
     if (idVal === undefined || idVal === null || String(idVal).trim() === '') {
         throw new Error('ID record mancante');
     }
-    const r = await fetch(`/api/amici/${encodeURIComponent(String(idVal))}`, {
+    let r = await fetch(`/api/amici/${encodeURIComponent(String(idVal))}`, {
         method: 'DELETE',
         headers: apiHeaders()
     });
+    if (r.status === 405) {
+        r = await fetch('/api/amici/delete', {
+            method: 'POST',
+            headers: apiHeaders(),
+            body: JSON.stringify({ id: idVal })
+        });
+    }
     if (!r.ok) {
         const errTxt = await r.text().catch(() => '');
         throw new Error(`HTTP ${r.status}${errTxt ? ': ' + errTxt.slice(0, 140) : ''}`);
@@ -927,12 +923,3 @@ caricaLista();
 </script>
 </body>
 </html>
-"""
-
-with open("amici_corretto.py", "w", encoding="utf-8") as f:
-    f.write(amici_py_code.lstrip())
-
-with open("lista_amici_corretto.html", "w", encoding="utf-8") as f:
-    f.write(lista_amici_html_code.lstrip())
-
-print("OK: salvati amici_corretto.py e lista_amici_corretto.html")
