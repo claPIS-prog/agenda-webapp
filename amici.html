@@ -309,7 +309,12 @@ input:checked + .slider:before { transform: translateX(22px); }
 </div>
 
 <script>
-const tg = window.Telegram.WebApp;
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : {
+    expand: () => {},
+    themeParams: {},
+    showPopup: ({ title, message }) => alert(`${title || ''}\n${message || ''}`),
+    showConfirm: (msg, cb) => cb(confirm(msg))
+};
 tg.expand();
 
 document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
@@ -507,6 +512,9 @@ function nominativoHaPermessi(nom) {
     if (amicoMatch) {
         if (permessiPerNominativoId[String(amicoMatch.id)]) return true;
         if (amicoMatch.telegram_id && permessiPerNominativoId[String(amicoMatch.telegram_id)]) return true;
+        if (amicoMatch.stato === 'attivo' || amicoMatch.telegram_id || amicoMatch.password || amicoMatch.note) {
+            return true;
+        }
     }
     return false;
 }
@@ -518,9 +526,11 @@ function popolaDropdownNominativi(valoreDaMantenere = '') {
         b.nominativo || b.nome || `ID ${b.id}`
     ));
 
-    const filtrati = mostraTuttiNominativi
-        ? ordinati
-        : ordinati.filter(n => nominativoHaPermessi(n));
+    let filtrati = ordinati;
+    if (!mostraTuttiNominativi) {
+        const conPermessi = ordinati.filter(n => nominativoHaPermessi(n));
+        filtrati = conPermessi.length > 0 ? conPermessi : ordinati;
+    }
 
     select.innerHTML = '<option value="">-- Cerca e seleziona --</option>';
     filtrati.forEach(n => {
@@ -546,23 +556,27 @@ function attivaModalitaAggiungi() {
 }
 
 async function init() {
+    renderModuli();
     try {
-        const resNom = await fetch('/api/nominativi?nocache=' + Date.now());
-        if (!resNom.ok) throw new Error('Errore caricamento nominativi');
-        allNominativi = await resNom.json();
-        allNominativi.sort((a, b) => confrontaAlfabetico(
-            a.nominativo || a.nome || `ID ${a.id}`,
-            b.nominativo || b.nome || `ID ${b.id}`
-        ));
+        try {
+            const resNom = await fetch('/api/nominativi?nocache=' + Date.now());
+            if (resNom.ok) {
+                allNominativi = await resNom.json();
+                allNominativi.sort((a, b) => confrontaAlfabetico(
+                    a.nominativo || a.nome || `ID ${a.id}`,
+                    b.nominativo || b.nome || `ID ${b.id}`
+                ));
+            }
+        } catch (e) {
+            allNominativi = [];
+        }
 
         await caricaListaAmici();
         await mappaPermessiNominativi();
         popolaDropdownNominativi('');
-        renderModuli();
         aggiornaStatoBottoni();
+    } finally {
         document.getElementById('loading').style.display = 'none';
-    } catch (e) {
-        document.getElementById('loading').innerHTML = `Errore: ${e.message}`;
     }
 }
 
@@ -717,6 +731,7 @@ async function caricaListaAmici() {
         ));
         document.getElementById('total-badge').textContent = 'Totale: ' + allFriends.length;
     } catch (e) {
+        allFriends = [];
         document.getElementById('total-badge').textContent = 'Totale: 0';
     }
 }
