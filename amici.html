@@ -302,9 +302,20 @@ let editingFriendId = null;
 let permessiCorrenti = {};
 let mostraTuttiNominativi = false;
 
+function confrontaAlfabetico(a, b) {
+    return String(a || '').trim().localeCompare(String(b || '').trim(), 'it', { sensitivity: 'base' });
+}
+
 function nomeRecord(obj) {
     if (!obj || typeof obj !== 'object') return '';
     return obj.nominativo || obj.nome || obj.descrizione || '';
+}
+
+function ordinaAlfabetico(lista) {
+    return [...lista].sort((a, b) => confrontaAlfabetico(
+        nomeRecord(a) || `ID ${a.id}`,
+        nomeRecord(b) || `ID ${b.id}`
+    ));
 }
 
 function aggiornaRiepilogoPermessi() {
@@ -416,16 +427,16 @@ async function caricaPermessiPerUtente(userId) {
 }
 
 function aggiornaContatore() {
-    const count = mostraTuttiNominativi ? allNominativi.length : allFriends.length;
-    document.getElementById('total-badge').textContent = 'Totale: ' + count;
+    document.getElementById('total-badge').textContent = 'Totale: ' + allFriends.length;
 }
 
 function popolaDropdown(valoreDaMantenere = '') {
     const select = document.getElementById('sel-nominativo');
     const sorgente = (mostraTuttiNominativi || allFriends.length === 0) ? allNominativi : allFriends;
+    const ordinati = ordinaAlfabetico(sorgente);
 
     select.innerHTML = '<option value="">-- Cerca e seleziona --</option>';
-    sorgente.forEach(item => {
+    ordinati.forEach(item => {
         const opt = document.createElement('option');
         opt.value = item.id;
         opt.textContent = nomeRecord(item) || `ID ${item.id}`;
@@ -452,7 +463,7 @@ async function caricaListaAmici() {
         const res = await fetch(`/api/amici?nocache=${Date.now()}`);
         if (res.ok) {
             const data = await res.json();
-            allFriends = Array.isArray(data) ? data : [];
+            allFriends = Array.isArray(data) ? ordinaAlfabetico(data) : [];
         }
     } catch (_) {
         allFriends = [];
@@ -466,7 +477,7 @@ async function init() {
         const resNom = await fetch(`/api/nominativi?nocache=${Date.now()}`);
         if (resNom.ok) {
             const dataNom = await resNom.json();
-            allNominativi = Array.isArray(dataNom) ? dataNom : [];
+            allNominativi = Array.isArray(dataNom) ? ordinaAlfabetico(dataNom) : [];
         }
         await caricaListaAmici();
         popolaDropdown('');
