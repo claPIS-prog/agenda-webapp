@@ -259,7 +259,7 @@ function updatePermessiCount() {
     document.getElementById('permessi-count').textContent = `Moduli abilitati: ${count} / ${MODULI.length}`;
 }
 
-// ✅ Carica i NOMINATIVI dalla tabella nominativi (per il dropdown "Cerca e seleziona")
+// Carica i NOMINATIVI dalla tabella nominativi (per il dropdown "Cerca e seleziona")
 async function caricaNominativi() {
     try {
         const res = await fetch('/api/nominativi?nocache=' + Date.now());
@@ -279,7 +279,7 @@ async function caricaNominativi() {
     }
 }
 
-// ✅ Carica la LISTA AMICI (per il bottone "Lista Amici" e contatore)
+// Carica la LISTA AMICI (per il bottone "Lista Amici" e contatore)
 async function caricaAmici() {
     try {
         const res = await fetch('/api/amici?nocache=' + Date.now());
@@ -294,7 +294,7 @@ async function caricaAmici() {
     }
 }
 
-// ✅ Quando si seleziona un nominativo dal dropdown, auto-compila il campo "Nominativo / Nome"
+// Quando si seleziona un nominativo dal dropdown, auto-compila il campo "Nominativo / Nome"
 function selezionaNominativo() {
     const nome = document.getElementById('sel-nominativo').value;
     if (nome) {
@@ -309,10 +309,16 @@ async function salvaAmico() {
         return;
     }
     
+    const telegramId = document.getElementById('f-telegram-id').value.trim();
+    if (!telegramId) {
+        alert('ID Telegram è obbligatorio');
+        return;
+    }
+    
     const dati = {
         id: currentAmicoId || null,
         nome: nominativo,
-        telegram_id: document.getElementById('f-telegram-id').value.trim(),
+        telegram_id: telegramId,
         password: document.getElementById('f-password').value.trim(),
         stato: document.getElementById('f-stato').value,
         data_inizio: document.getElementById('f-data-inizio').value,
@@ -322,6 +328,8 @@ async function salvaAmico() {
         permessi: {...permessiState}
     };
     
+    console.log('Dati da inviare:', dati);
+    
     try {
         const res = await fetch('/api/amici', {
             method: 'POST',
@@ -329,22 +337,28 @@ async function salvaAmico() {
             body: JSON.stringify({dati})
         });
         
-        if (!res.ok) throw new Error('Errore salvataggio');
+        if (!res.ok) {
+            const errText = await res.text();
+            throw new Error('Errore salvataggio: ' + errText);
+        }
         
         const result = await res.json();
+        console.log('Risultato salvataggio:', result);
+        
         if (!currentAmicoId) currentAmicoId = result.id;
         
         alert('✅ Salvato con successo!');
         await caricaAmici();
     } catch (e) {
+        console.error('Errore:', e);
         alert('❌ Errore: ' + e.message);
     }
 }
 
 // Inizializzazione
 initPermessi();
-caricaNominativi();  // ✅ Carica i nominativi nel dropdown
-caricaAmici();       // ✅ Carica la lista amici per il contatore
+caricaNominativi();
+caricaAmici();
 </script>
 </body>
 </html>
