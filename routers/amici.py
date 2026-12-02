@@ -1,13 +1,32 @@
-from datetime import datetime
-import os
+import json
 from pathlib import Path
-from typing import Optional
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from db import db_conn, get_current_user
 
 BASE_DIR = Path(__file__).resolve().parent
 router = APIRouter()
+
+
+def _parse_permessi(raw_val) -> dict:
+    if isinstance(raw_val, dict):
+        return raw_val
+    if isinstance(raw_val, str) and raw_val.strip():
+        try:
+            parsed = json.loads(raw_val)
+            return parsed if isinstance(parsed, dict) else {}
+        except Exception:
+            return {}
+    return {}
+
+
+def _estrai_id(row) -> int | None:
+    if not row:
+        return None
+    if isinstance(row, dict):
+        val = row.get("id")
+        return int(val) if val is not None else None
+    return int(row[0]) if row[0] is not None else None
 
 
 @router.get("/amici.html")
@@ -26,7 +45,6 @@ def lista_amici(request: Request):
     try:
         conn = db_conn()
         with conn.cursor() as cur:
-            # Verifica se la tabella esiste
             cur.execute(
                 """
                 SELECT EXISTS (
@@ -36,31 +54,39 @@ def lista_amici(request: Request):
                 """
             )
             row = cur.fetchone()
-            tab_exists = False
-            if row:
-                if isinstance(row, dict):
-                    tab_exists = bool(row.get("esiste"))
-                else:
-                    tab_exists = bool(row[0])
+            tab_exists = bool(row.get("esiste")) if isinstance(row, dict) else bool(row and row[0])
 
             if not tab_exists:
                 return []
 
-            # Leggi tutti gli amici
             cur.execute(
                 """
-                SELECT id, nome, telegram_id, password, stato, 
+                SELECT id, nome, telegram_id, password, stato,
                        data_inizio, data_revoca, data_fine, note, permessi_json
-                FROM amici ORDER BY id DESC
+                FROM amici
+                WHERE COALESCE(TRIM(nome), '') <> '72'
+                ORDER BY nome ASC, id DESC;
                 """
             )
             rows = cur.fetchall() or []
-            
+
             risultato = []
             for r in rows:
                 if isinstance(r, dict):
                     record = dict(r)
+                    raw_perm = record.get("permessi_json")
+                    permessi = _parse_permessi(raw_perm)
+                    record["nome"] = record.get("nome") or ""
+                    record["telegram_id"] = record.get("telegram_id") or ""
+                    record["password"] = record.get("password") or ""
+                    record["stato"] = record.get("stato") or "Attivo"
+                    record["data_inizio"] = str(record["data_inizio"])[:10] if record.get("data_inizio") else ""
+                    record["data_revoca"] = str(record["data_revoca"])[:10] if record.get("data_revoca") else ""
+                    record["data_fine"] = str(record["data_fine"])[:10] if record.get("data_fine") else ""
+                    record["note"] = record.get("note") or ""
                 else:
+                    raw_perm = r[9]
+                    permessi = _parse_permessi(raw_perm)
                     record = {
                         "id": r[0],
                         "nome": r[1] or "",
@@ -71,21 +97,14 @@ def lista_amici(request: Request):
                         "data_revoca": str(r[6])[:10] if r[6] else "",
                         "data_fine": str(r[7])[:10] if r[7] else "",
                         "note": r[8] or "",
-                        "permessi_json": r[9] or "{}",
                     }
-                
-                # Normalizza permessi
-                import json
-                try:
-                    permessi = json.loads(record.get("permessi_json") or "{}")
-                except Exception:
-                    permessi = {}
-                
+
                 record["permessi"] = permessi
+                record["permessi_json"] = permessi
                 risultato.append(record)
-            
+
             return risultato
-            
+
     except HTTPException:
         raise
     except Exception as exc:
@@ -105,10 +124,13 @@ def lista_amici(request: Request):
 async def salva_amico(payload: dict, request: Request):
     """Salva o aggiorna un amico."""
     get_current_user(request)
-    
+
     dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else payload
-    
+
     nome = str(dati.get("nome") or "").strip()
+    if not nome or nome == "72":
+        raise HTTPException(status_code=400, detail="Nome amico non valido.")
+
     telegram_id = str(dati.get("telegram_id") or "").strip()
     password = str(dati.get("password") or "").strip()
     stato = str(dati.get("stato") or "Attivo").strip()
@@ -116,18 +138,16 @@ async def salva_amico(payload: dict, request: Request):
     data_revoca = str(dati.get("data_revoca") or "").strip()
     data_fine = str(dati.get("data_fine") or "").strip()
     note = str(dati.get("note") or "").strip()
-    permessi = dati.get("permessi") or {}
-    
-    import json
+    permessi = _parse_permessi(dati.get("permessi"))
     permessi_json = json.dumps(permessi)
-    
-    amico_id = dati.get("id")
-    
+
+    raw_id = dati.get("id")
+    amico_id = int(raw_id) if str(raw_id or "").isdigit() and int(raw_id) > 0 else None
+
     conn = None
     try:
         conn = db_conn()
         with conn.cursor() as cur:
-            # Assicurati che la tabella esista
             cur.execute(
                 """
                 CREATE TABLE IF NOT EXISTS amici (
@@ -145,9 +165,17 @@ async def salva_amico(payload: dict, request: Request):
                 );
                 """
             )
-            
-            if amico_id and int(amico_id) > 0:
-                # Aggiorna esistente
+
+            # Se non arriva un id valido, cerca se esiste già un amico con lo stesso nome
+            if amico_id is None:
+                cur.execute(
+                    "SELECT id FROM amici WHERE LOWER(TRIM(nome)) = LOWER(%s) ORDER BY id ASC LIMIT 1;",
+                    (nome,),
+                )
+                esistente = cur.fetchone()
+                amico_id = _estrai_id(esistente)
+
+            if amico_id is not None:
                 cur.execute(
                     """
                     UPDATE amici SET
@@ -159,38 +187,59 @@ async def salva_amico(payload: dict, request: Request):
                         data_revoca = %s,
                         data_fine = %s,
                         note = %s,
-                        permessi_json = %s
+                        permessi_json = %s::jsonb
                     WHERE id = %s
                     RETURNING id;
                     """,
-                    (nome, telegram_id, password, stato, 
-                     data_inizio or None, data_revoca or None, data_fine or None,
-                     note, permessi_json, int(amico_id)),
+                    (
+                        nome,
+                        telegram_id,
+                        password,
+                        stato,
+                        data_inizio or None,
+                        data_revoca or None,
+                        data_fine or None,
+                        note,
+                        permessi_json,
+                        amico_id,
+                    ),
                 )
             else:
-                # Inserisci nuovo
                 cur.execute(
                     """
                     INSERT INTO amici (
                         nome, telegram_id, password, stato,
                         data_inizio, data_revoca, data_fine, note, permessi_json
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
                     RETURNING id;
                     """,
-                    (nome, telegram_id, password, stato,
-                     data_inizio or None, data_revoca or None, data_fine or None,
-                     note, permessi_json),
+                    (
+                        nome,
+                        telegram_id,
+                        password,
+                        stato,
+                        data_inizio or None,
+                        data_revoca or None,
+                        data_fine or None,
+                        note,
+                        permessi_json,
+                    ),
                 )
-            
+
             row = cur.fetchone()
-            nuovo_id = row[0] if row else None
-        
+            nuovo_id = _estrai_id(row) or amico_id
+
         conn.commit()
-        return {"ok": True, "id": nuovo_id}
-        
+        return {"ok": True, "id": nuovo_id, "permessi": permessi}
+
     except HTTPException:
         raise
     except Exception as exc:
+        if conn is not None:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
         raise HTTPException(
             status_code=500,
             detail=f"Errore salvataggio amico: {exc}",
@@ -216,10 +265,15 @@ def elimina_amico(amico_id: int, request: Request):
             if not eliminato:
                 raise HTTPException(status_code=404, detail="Amico non trovato.")
         conn.commit()
-        return {"ok": True, "id": eliminato[0]}
+        return {"ok": True, "id": _estrai_id(eliminato)}
     except HTTPException:
         raise
     except Exception as exc:
+        if conn is not None:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
         raise HTTPException(
             status_code=500,
             detail=f"Errore eliminazione amico: {exc}",
