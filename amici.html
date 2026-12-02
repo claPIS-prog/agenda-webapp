@@ -106,7 +106,6 @@ body {
 }
 .btn-save:active { background: #4a6f98; }
 
-/* Modale Lista Amici (aperto solo su click del bottone Lista Amici) */
 .modal-overlay {
     display: none;
     position: fixed;
@@ -199,10 +198,6 @@ body {
     color: #1e8449;
     white-space: nowrap;
 }
-.amico-badge.zero {
-    background: #eceff1;
-    color: #607d8b;
-}
 
 #loading {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0;
@@ -294,17 +289,16 @@ body {
     <button type="button" class="btn-save" onclick="salvaAmico()">💾 Salva Amico, Gestione & Permessi</button>
 </div>
 
-<!-- Modale Lista Amici: aperto solo cliccando sul bottone "Lista Amici" in alto -->
 <div id="modal-lista-amici" class="modal-overlay" onclick="chiudiOverlayLista(event)">
     <div class="modal-box">
         <div class="modal-top">
-            <h3>📋 Lista Amici</h3>
+            <h3>📋 Lista Amici (con permessi)</h3>
             <div style="display:flex; gap:6px;">
                 <button type="button" class="btn-mini" onclick="caricaLista()">🔄 Aggiorna</button>
                 <button type="button" class="btn-mini close" onclick="chiudiListaAmici()">✕ Chiudi</button>
             </div>
         </div>
-        <input type="search" id="filtro-lista-amici" class="lista-search" placeholder="Filtra nominativo..." oninput="renderListaAmici()">
+        <input type="search" id="filtro-lista-amici" class="lista-search" placeholder="Filtra nominativo con permessi..." oninput="renderListaAmici()">
         <div id="lista-amici-contenuto" class="amici-list-items"></div>
     </div>
 </div>
@@ -312,7 +306,8 @@ body {
 <script>
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : {
     expand: () => {},
-    themeParams: {}
+    themeParams: {},
+    initData: ''
 };
 tg.expand();
 
@@ -334,10 +329,20 @@ let currentAmicoId = null;
 let currentNome = '';
 let permessiState = {};
 
+function apiHeaders() {
+    const h = { 'Content-Type': 'application/json' };
+    if (tg && tg.initData) {
+        h['X-Telegram-Init-Data'] = tg.initData;
+    }
+    return h;
+}
+
 function nomeRecord(a) {
     if (!a || typeof a !== 'object') return '';
-    const v = a.nominativo ?? a.nome ?? a.descrizione ?? '';
-    return String(v).trim();
+    const v = a.nominativo ?? a.nome ?? '';
+    const pulito = String(v).trim();
+    if (!pulito || /^\d+$/.test(pulito)) return '';
+    return pulito;
 }
 
 function ordinaAlfabetico(lista) {
@@ -421,8 +426,8 @@ async function caricaLista() {
     document.getElementById('loading').style.display = 'flex';
     try {
         const [resNom, resAmici] = await Promise.all([
-            fetch('/api/nominativi?nocache=' + Date.now()).then(r => r.ok ? r.json() : []),
-            fetch('/api/amici?nocache=' + Date.now()).then(r => r.ok ? r.json() : [])
+            fetch('/api/nominativi?nocache=' + Date.now(), { headers: apiHeaders() }).then(r => r.ok ? r.json() : []),
+            fetch('/api/amici?nocache=' + Date.now(), { headers: apiHeaders() }).then(r => r.ok ? r.json() : [])
         ]);
 
         const nominativi = Array.isArray(resNom) ? resNom : (resNom.items || resNom.data || []);
@@ -446,16 +451,16 @@ async function caricaLista() {
 
             const match = salvatiPerNome.get(chiave) || {};
             combinati.push({
-                id: match.id ?? nom.id ?? null,
+                id: match.id ?? null,
                 nominativo: nomePulito,
                 nome: nomePulito,
                 telegram_id: match.telegram_id ?? nom.telegram_id ?? '',
                 password: match.password ?? nom.password ?? '',
-                stato: match.stato || nom.stato || 'Attivo',
+                stato: match.stato || 'Attivo',
                 data_inizio: match.data_inizio || '',
                 data_revoca: match.data_revoca || '',
                 data_fine: match.data_fine || '',
-                note: match.note || nom.note || '',
+                note: match.note || '',
                 permessi: estraiPermessiRecord(match)
             });
         });
@@ -495,6 +500,7 @@ async function caricaLista() {
             select.appendChild(opt);
             if (prevKey && nomeRecord(a).toLowerCase() === prevKey) {
                 select.value = String(idx);
+                currentAmicoId = a.id || null;
             }
         });
 
@@ -564,7 +570,7 @@ async function salvaAmico() {
     }
 
     const dati = {
-        id: currentAmicoId || null,
+        id: currentAmicoId || (selezionato ? selezionato.id : null) || null,
         nome: nome,
         nominativo: nome,
         telegram_id: telegramId,
@@ -580,33 +586,26 @@ async function salvaAmico() {
     try {
         const res = await fetch('/api/amici', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: apiHeaders(),
             body: JSON.stringify({dati})
         });
 
-        if (!res.ok) throw new Error('Errore salvataggio');
-
-        const result = await res.json();
-        if (!currentAmicoId && result.id) currentAmicoId = result.id;
-
-        if (selezionato) {
-            selezionato.id = currentAmicoId || selezionato.id;
-            selezionato.telegram_id = dati.telegram_id;
-            selezionato.password = dati.password;
-            selezionato.stato = dati.stato;
-            selezionato.data_inizio = dati.data_inizio;
-            selezionato.data_revoca = dati.data_revoca;
-            selezionato.data_fine = dati.data_fine;
-            selezionato.note = dati.note;
-            selezionato.permessi = {...permessiState};
+        if (!res.ok) {
+            const errText = await res.text().catch(() => '');
+            throw new Error(errText || `HTTP ${res.status}`);
         }
 
-        aggiornaTotalePermessi();
-        renderListaAmici();
-        alert('✅ Salvato con successo!');
+        const result = await res.json();
+        if (!result || result.ok === false) {
+            throw new Error('Risposta di salvataggio non valida');
+        }
+        if (result.id) currentAmicoId = result.id;
+        currentNome = nome;
+
         await caricaLista();
+        alert('✅ Salvato con successo!');
     } catch (e) {
-        alert('❌ Errore: ' + e.message);
+        alert('❌ Errore salvataggio: ' + e.message);
     }
 }
 
@@ -638,25 +637,24 @@ function renderListaAmici() {
     const q = (document.getElementById('filtro-lista-amici')?.value || '').trim().toLowerCase();
 
     const righe = amiciList
-        .map((a, idx) => ({ a, idx }))
-        .filter(({ a }) => !q || nomeRecord(a).toLowerCase().includes(q));
+        .map((a, idx) => ({ a, idx, nPerm: contaPermessiAttivi(a) }))
+        .filter(({ a, nPerm }) => nPerm > 0 && (!q || nomeRecord(a).toLowerCase().includes(q)));
 
     if (!righe.length) {
-        box.innerHTML = '<div class="amico-sub">Nessun nominativo trovato.</div>';
+        box.innerHTML = '<div class="amico-sub">Nessun nominativo con permessi attivi.</div>';
         return;
     }
 
-    box.innerHTML = righe.map(({ a, idx }) => {
-        const nPerm = contaPermessiAttivi(a);
-        const badgeClass = nPerm > 0 ? 'amico-badge' : 'amico-badge zero';
+    box.innerHTML = righe.map(({ a, idx, nPerm }) => {
+        const nome = nomeRecord(a);
         return `
             <div class="amico-row">
                 <div>
-                    <div class="amico-nome">${nomeRecord(a)}</div>
+                    <div class="amico-nome">${nome}</div>
                     <div class="amico-sub">Stato: ${a.stato || 'Attivo'} · TG: ${a.telegram_id || '-'}</div>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <span class="${badgeClass}">${nPerm} permessi</span>
+                    <span class="amico-badge">${nPerm} permessi</span>
                     <button type="button" class="btn-mini" onclick="selezionaDaLista(${idx})">Seleziona</button>
                 </div>
             </div>
@@ -664,7 +662,6 @@ function renderListaAmici() {
     }).join('');
 }
 
-// Inizializzazione
 initPermessi();
 caricaLista();
 </script>
