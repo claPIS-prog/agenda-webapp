@@ -179,7 +179,6 @@ body {
     color: #888888; cursor: pointer;
 }
 
-/* Stile Dettagli a schede/box incassati (ispirato a Lista Contatti -> Dettagli) */
 .detail-box-group {
     margin-bottom: 10px;
 }
@@ -805,44 +804,137 @@ function apriModifica(idEncoded) {
     document.getElementById('editModal').classList.add('active');
 }
 
+function normalizzaPerSalvataggio(originale, formDati) {
+    const base = (originale && typeof originale === 'object') ? { ...originale } : {};
+    delete base._permessiCount;
+
+    const tgClean = String(formDati.telegram_id || '').trim();
+    const tgNum = /^-?\d+$/.test(tgClean) ? Number(tgClean) : (tgClean || null);
+    const nomeClean = String(formDati.nominativo || formDati.nome || '').trim();
+
+    const payload = {
+        ...base,
+        id: formDati.id,
+        user_id: tgNum,
+        telegram_id: tgClean,
+        password: String(formDati.password || ''),
+        nome: nomeClean,
+        nominativo: nomeClean,
+        stato: String(formDati.stato || 'attivo'),
+        data_inizio: String(formDati.data_inizio || ''),
+        data_inizio_validita: String(formDati.data_inizio || ''),
+        data_revoca: String(formDati.data_revoca || ''),
+        data_fine: String(formDati.data_fine || ''),
+        data_fine_validita: String(formDati.data_fine || ''),
+        note: String(formDati.note || ''),
+        informazioni: String(formDati.note || ''),
+        permessi: formDati.permessi
+    };
+
+    MODULI.forEach(m => {
+        if (Object.prototype.hasOwnProperty.call(payload, m)) {
+            payload[m] = Boolean(formDati.permessi[m]);
+        }
+    });
+
+    return payload;
+}
+
+async function inviaSalvataggio(payload) {
+    const headers = apiHeaders();
+    const id = payload.id;
+
+    // 1) Tentativo standard su /api/amici con { dati: payload } e fallback payload diretto
+    const tentativi = [];
+    if (id !== null && id !== undefined && String(id) !== '') {
+        tentativi.push({
+            url: `/api/amici/${encodeURIComponent(String(id))}`,
+            method: 'PUT',
+            body: JSON.stringify({ dati: payload, ...payload })
+        });
+        tentativi.push({
+            url: `/api/amici/${encodeURIComponent(String(id))}`,
+            method: 'PATCH',
+            body: JSON.stringify({ dati: payload, ...payload })
+        });
+    }
+    tentativi.push({
+        url: '/api/amici',
+        method: 'POST',
+        body: JSON.stringify({ dati: payload, ...payload })
+    });
+
+    let ultimoErrore = null;
+    for (const t of tentativi) {
+        try {
+            const res = await fetch(t.url, {
+                method: t.method,
+                headers,
+                body: t.body
+            });
+            if (res.ok) {
+                let json = null;
+                try { json = await res.json(); } catch (_) {}
+                if (json && typeof json === 'object' && (json.ok === false || json.success === false || json.error)) {
+                    throw new Error(json.error || json.message || 'Errore restituito dal server');
+                }
+                return json;
+            }
+            const errTxt = await res.text().catch(() => '');
+            ultimoErrore = new Error(`HTTP ${res.status}${errTxt ? ': ' + errTxt.slice(0, 120) : ''}`);
+        } catch (err) {
+            ultimoErrore = err;
+        }
+    }
+
+    throw ultimoErrore || new Error('Impossibile salvare le modifiche');
+}
+
 async function salvaModifica(event) {
     event.preventDefault();
     const idRaw = document.getElementById('edit-id').value;
-    const idNum = idRaw ? parseInt(idRaw, 10) : null;
+    const idNum = (idRaw !== '' && idRaw !== null && idRaw !== undefined) ? (Number.isNaN(Number(idRaw)) ? idRaw : Number(idRaw)) : null;
+    const originale = items.find((it, idx) => String(it.id ?? idx) === String(idRaw)) || null;
+
     const tgVal = document.getElementById('edit-tg').value.trim();
     const nomeVal = document.getElementById('edit-nome').value.trim();
     const permessiAggiornati = raccogliPermessiModifica();
 
-    const dati = {
+    const formDati = {
         id: idNum,
-        user_id: tgVal || null,
         telegram_id: tgVal,
-        password: document.getElementById('edit-pass').value.trim(),
+        password: document.getElementById('edit-pass').value,
         nome: nomeVal,
         nominativo: nomeVal,
         stato: document.getElementById('edit-stato').value,
         data_inizio: document.getElementById('edit-inizio').value || '',
         data_revoca: document.getElementById('edit-revoca').value || '',
         data_fine: document.getElementById('edit-fine').value || '',
-        note: document.getElementById('edit-note').value.trim(),
+        note: document.getElementById('edit-note').value,
         permessi: permessiAggiornati
     };
 
+    const payload = normalizzaPerSalvataggio(originale, formDati);
+
     try {
-        const res = await fetch('/api/amici', {
-            method: 'POST',
-            headers: apiHeaders(),
-            body: JSON.stringify({ dati })
+        await inviaSalvataggio(payload);
+
+        // Aggiorna subito la voce in memoria così l'UI riflette immediatamente i campi salvati
+        const nPerm = Object.values(permessiAggiornati).filter(Boolean).length;
+        items = items.map((it, idx) => {
+            if (String(it.id ?? idx) === String(idRaw)) {
+                return { ...it, ...payload, permessi: permessiAggiornati, _permessiCount: nPerm };
+            }
+            return it;
         });
-        if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-        }
+        items = ordinaAlfabetico(items);
+        renderLista();
 
         chiudiModale('editModal');
         await caricaLista();
         avvisa('✅ Aggiornato', 'Modifiche salvate.');
     } catch (e) {
-        avvisa('❌ Errore', e.message);
+        avvisa('❌ Errore', e && e.message ? e.message : 'Salvataggio non riuscito');
     }
 }
 
