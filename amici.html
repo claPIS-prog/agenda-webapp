@@ -292,13 +292,13 @@ body {
 <div id="modal-lista-amici" class="modal-overlay" onclick="chiudiOverlayLista(event)">
     <div class="modal-box">
         <div class="modal-top">
-            <h3>📋 Lista Amici (con permessi)</h3>
+            <h3>📋 Lista Amici</h3>
             <div style="display:flex; gap:6px;">
                 <button type="button" class="btn-mini" onclick="caricaLista()">🔄 Aggiorna</button>
                 <button type="button" class="btn-mini close" onclick="chiudiListaAmici()">✕ Chiudi</button>
             </div>
         </div>
-        <input type="search" id="filtro-lista-amici" class="lista-search" placeholder="Filtra nominativo con permessi..." oninput="renderListaAmici()">
+        <input type="search" id="filtro-lista-amici" class="lista-search" placeholder="Filtra nominativo..." oninput="renderListaAmici()">
         <div id="lista-amici-contenuto" class="amici-list-items"></div>
     </div>
 </div>
@@ -325,6 +325,7 @@ const MODULI = [
 ];
 
 let amiciList = [];
+let amiciSalvatiList = [];
 let currentAmicoId = null;
 let currentNome = '';
 let permessiState = {};
@@ -421,8 +422,7 @@ function updatePermessiCount() {
 }
 
 function aggiornaTotalePermessi() {
-    const conPermessi = amiciList.filter(a => contaPermessiAttivi(a) > 0);
-    document.getElementById('btn-totale').textContent = `Totale: ${conPermessi.length}`;
+    document.getElementById('btn-totale').textContent = `Totale: ${amiciSalvatiList.length}`;
 }
 
 async function caricaLista() {
@@ -436,11 +436,21 @@ async function caricaLista() {
         const nominativi = Array.isArray(resNom) ? resNom : (resNom.items || resNom.data || []);
         const salvati = Array.isArray(resAmici) ? resAmici : (resAmici.items || resAmici.data || []);
 
+        const salvatiPuliti = [];
         const salvatiPerNome = new Map();
         salvati.forEach(s => {
-            const n = nomeRecord(s).toLowerCase();
-            if (n) salvatiPerNome.set(n, s);
+            const nomePulito = nomeRecord(s);
+            if (!nomePulito) return;
+            const recPulito = {
+                ...s,
+                nominativo: nomePulito,
+                nome: nomePulito,
+                permessi: estraiPermessiRecord(s)
+            };
+            salvatiPuliti.push(recPulito);
+            salvatiPerNome.set(nomePulito.toLowerCase(), recPulito);
         });
+        amiciSalvatiList = ordinaAlfabetico(salvatiPuliti);
 
         const combinati = [];
         const visti = new Set();
@@ -468,26 +478,13 @@ async function caricaLista() {
             });
         });
 
-        salvati.forEach(s => {
+        amiciSalvatiList.forEach(s => {
             const nomePulito = nomeRecord(s);
             if (!nomePulito) return;
             const chiave = nomePulito.toLowerCase();
             if (visti.has(chiave)) return;
             visti.add(chiave);
-
-            combinati.push({
-                id: s.id ?? null,
-                nominativo: nomePulito,
-                nome: nomePulito,
-                telegram_id: s.telegram_id || '',
-                password: s.password || '',
-                stato: s.stato || 'Attivo',
-                data_inizio: s.data_inizio || '',
-                data_revoca: s.data_revoca || '',
-                data_fine: s.data_fine || '',
-                note: s.note || '',
-                permessi: estraiPermessiRecord(s)
-            });
+            combinati.push(s);
         });
 
         amiciList = ordinaAlfabetico(combinati);
@@ -639,12 +636,15 @@ function renderListaAmici() {
     if (!box) return;
     const q = (document.getElementById('filtro-lista-amici')?.value || '').trim().toLowerCase();
 
-    const righe = amiciList
-        .map((a, idx) => ({ a, idx, nPerm: contaPermessiAttivi(a) }))
-        .filter(({ a, nPerm }) => nPerm > 0 && (!q || nomeRecord(a).toLowerCase().includes(q)));
+    const righe = amiciSalvatiList
+        .map(a => {
+            const mainIdx = amiciList.findIndex(x => nomeRecord(x).toLowerCase() === nomeRecord(a).toLowerCase());
+            return { a, idx: mainIdx >= 0 ? mainIdx : 0, nPerm: contaPermessiAttivi(a) };
+        })
+        .filter(({ a }) => !q || nomeRecord(a).toLowerCase().includes(q));
 
     if (!righe.length) {
-        box.innerHTML = '<div class="amico-sub">Nessun nominativo con permessi attivi.</div>';
+        box.innerHTML = '<div class="amico-sub">Nessun amico salvato.</div>';
         return;
     }
 
