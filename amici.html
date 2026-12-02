@@ -169,6 +169,16 @@ input:checked + .slider:before { transform: translateX(22px); }
     cursor: pointer; margin-top: 8px; display: none;
 }
 
+.status-banner {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: none;
+}
+.status-banner.ok { display: block; background: #e8f8f0; color: #1e8449; border: 1px solid #a9dfbf; }
+.status-banner.err { display: block; background: #fdedec; color: #c0392b; border: 1px solid #f5b7b1; }
+
 /* MODALE NOTE / DETTAGLI */
 .modal-overlay {
     display: none; position: fixed; inset: 0;
@@ -297,6 +307,7 @@ input:checked + .slider:before { transform: translateX(22px); }
 
     <button type="button" class="btn-save" id="btn-save" onclick="salvaTutto()" disabled>💾 Salva Amico, Gestione &amp; Permessi</button>
     <button type="button" class="btn-cancel" id="btn-cancel" onclick="annullaModifica()">✖ Annulla Modifica</button>
+    <div class="status-banner" id="status-banner"></div>
 </div>
 
 <!-- MODALE NOTE / DETTAGLI -->
@@ -311,11 +322,34 @@ input:checked + .slider:before { transform: translateX(22px); }
 <script>
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : {
     expand: () => {},
-    themeParams: {},
-    showPopup: ({ title, message }) => alert(`${title || ''}\n${message || ''}`),
-    showConfirm: (msg, cb) => cb(confirm(msg))
+    themeParams: {}
 };
 tg.expand();
+
+function notificaUtente(titolo, messaggio, isErrore = false) {
+    const banner = document.getElementById('status-banner');
+    if (banner) {
+        banner.className = 'status-banner ' + (isErrore ? 'err' : 'ok');
+        banner.textContent = `${titolo}: ${messaggio}`;
+    }
+    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.showPopup === 'function') {
+        try {
+            window.Telegram.WebApp.showPopup({ title: titolo, message: messaggio, buttons: [{ type: 'ok' }] });
+            return;
+        } catch (_) {}
+    }
+    alert(`${titolo}\n${messaggio}`);
+}
+
+function chiediConferma(messaggio, cb) {
+    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.showConfirm === 'function') {
+        try {
+            window.Telegram.WebApp.showConfirm(messaggio, cb);
+            return;
+        } catch (_) {}
+    }
+    cb(confirm(messaggio));
+}
 
 document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
 document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#000000');
@@ -689,6 +723,24 @@ async function leggiErroreRisposta(res, fallbackMsg) {
     }
 }
 
+async function inviaConFallback(urls, payload) {
+    let ultimoErrore = null;
+    for (const url of urls) {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (res.ok) return res;
+        if (res.status === 404 || res.status === 405) {
+            ultimoErrore = await leggiErroreRisposta(res, `Rotta ${url} non disponibile`);
+            continue;
+        }
+        throw new Error(await leggiErroreRisposta(res, 'Errore salvataggio'));
+    }
+    throw new Error(ultimoErrore || 'Nessuna rotta di salvataggio trovata');
+}
+
 async function salvaTutto() {
     const btn = document.getElementById('btn-save');
     const testoOriginale = btn.textContent;
@@ -713,7 +765,7 @@ async function salvaTutto() {
     if (!nomeFinale && !telegram_id && !editingFriendId) {
         btn.disabled = false;
         btn.textContent = testoOriginale;
-        tg.showPopup({ title: '⚠️ Attenzione', message: 'Seleziona un nominativo o inserisci un ID prima di salvare.' });
+        notificaUtente('⚠️ Attenzione', 'Seleziona un nominativo o inserisci un ID prima di salvare.', true);
         return;
     }
 
@@ -736,16 +788,7 @@ async function salvaTutto() {
             informazioni: note
         };
 
-        const resAmico = await fetch('/api/salva_amico', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payloadAmico)
-        });
-        if (!resAmico.ok) {
-            const msgErr = await leggiErroreRisposta(resAmico, 'Errore salvataggio amico/gestione');
-            throw new Error(msgErr);
-        }
-
+        const resAmico = await inviaConFallback(['/api/salva_amico', '/api/amici'], payloadAmico);
         const resData = await resAmico.json().catch(() => ({}));
         const targetUserId = editingFriendId || resData.id || resData.user_id || select.value || tgNumerico;
 
@@ -758,14 +801,12 @@ async function salvaTutto() {
                 data_revoca: dataRevoca,
                 data_fine_validita: dataFine
             };
-            const resPerm = await fetch('/api/salva_permessi', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payloadPerm)
-            });
-            if (!resPerm.ok && resPerm.status !== 405 && resPerm.status !== 404) {
-                const msgErrPerm = await leggiErroreRisposta(resPerm, 'Errore salvataggio lista permessi');
-                throw new Error(msgErrPerm);
+            try {
+                await inviaConFallback(['/api/salva_permessi', '/api/permessi'], payloadPerm);
+            } catch (ePerm) {
+                if (!String(ePerm.message || '').includes('non disponibile')) {
+                    throw ePerm;
+                }
             }
             if (haPermessiAttivi(permessiCorrenti)) {
                 utentiConPermessiSalvati.add(String(targetUserId));
@@ -780,11 +821,11 @@ async function salvaTutto() {
         annullaModifica();
         await caricaListaAmici();
         popolaDropdownNominativi('');
-        tg.showPopup({ title: '✅ Fatto', message: 'Amico, gestione e permessi salvati.' });
+        notificaUtente('✅ Fatto', 'Amico, gestione e permessi salvati.', false);
     } catch (e) {
         btn.disabled = false;
         btn.textContent = testoOriginale;
-        tg.showPopup({ title: '❌ Errore', message: e.message });
+        notificaUtente('❌ Errore', e && e.message ? e.message : String(e), true);
     }
 }
 
@@ -870,7 +911,7 @@ function chiudiInfoOverlay(event) {
 async function abilitaModifica() {
     const amico = trovaAmicoCorrente();
     if (!amico) {
-        tg.showPopup({ title: 'ℹ️ Info', message: 'Seleziona un nominativo o un amico da modificare.' });
+        notificaUtente('ℹ️ Info', 'Seleziona un nominativo o un amico da modificare.', false);
         return;
     }
     editingFriendId = amico.id;
@@ -893,11 +934,11 @@ async function abilitaModifica() {
 async function cancellaRecord() {
     const amico = trovaAmicoCorrente();
     if (!amico || !amico.id) {
-        tg.showPopup({ title: 'ℹ️ Info', message: 'Nessun record salvato selezionato da cancellare.' });
+        notificaUtente('ℹ️ Info', 'Nessun record salvato selezionato da cancellare.', false);
         return;
     }
     const nome = amico.nome || amico.nominativo || amico.id;
-    tg.showConfirm(`Eliminare il record "${nome}"?`, async (ok) => {
+    chiediConferma(`Eliminare il record "${nome}"?`, async (ok) => {
         if (!ok) return;
         try {
             const res = await fetch(`/api/amici/${amico.id}`, { method: 'DELETE' });
@@ -909,9 +950,9 @@ async function cancellaRecord() {
             annullaModifica();
             await caricaListaAmici();
             popolaDropdownNominativi('');
-            tg.showPopup({ title: '✅ Eliminato', message: 'Record cancellato.' });
+            notificaUtente('✅ Eliminato', 'Record cancellato.', false);
         } catch (e) {
-            tg.showPopup({ title: '❌ Errore', message: e.message });
+            notificaUtente('❌ Errore', e.message, true);
         }
     });
 }
