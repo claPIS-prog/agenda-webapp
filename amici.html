@@ -222,11 +222,17 @@ body {
 <div class="container" id="form-principale">
     <div class="section-title">AMICO</div>
 
-    <div class="form-group full" style="margin-bottom: 10px;">
-        <label>Cerca e seleziona</label>
-        <select id="sel-amico" onchange="selezionaAmico()">
-            <option value="">-- Cerca e seleziona --</option>
-        </select>
+    <div class="form-row">
+        <div class="form-group">
+            <label>Cerca e seleziona</label>
+            <select id="sel-amico" onchange="selezionaAmico()">
+                <option value="">-- Cerca e seleziona --</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Nominativo / Nome</label>
+            <input type="text" id="f-nominativo" placeholder="Nome e cognome">
+        </div>
     </div>
 
     <div class="form-row">
@@ -464,16 +470,18 @@ async function caricaLista() {
 
             const match = salvatiPerNome.get(chiave) || {};
             combinati.push({
-                id: match.id ?? null,
+                ...nom,
+                ...match,
+                id: match.id ?? nom.id ?? null,
                 nominativo: nomePulito,
                 nome: nomePulito,
-                telegram_id: match.telegram_id || nom.telegram_id || '',
+                telegram_id: match.telegram_id || match.user_id || nom.telegram_id || nom.user_id || '',
                 password: match.password || nom.password || '',
                 stato: match.stato || 'Attivo',
-                data_inizio: match.data_inizio || '',
-                data_revoca: match.data_revoca || '',
-                data_fine: match.data_fine || '',
-                note: match.note || '',
+                data_inizio: (match.data_inizio || match.data_inizio_validita || '').slice(0, 10),
+                data_revoca: (match.data_revoca || '').slice(0, 10),
+                data_fine: (match.data_fine || match.data_fine_validita || '').slice(0, 10),
+                note: match.note || match.informazioni || '',
                 permessi: estraiPermessiRecord(match)
             });
         });
@@ -526,13 +534,14 @@ function selezionaAmico() {
 
     currentAmicoId = amico.id || null;
     currentNome = nomeRecord(amico);
-    document.getElementById('f-telegram-id').value = amico.telegram_id || '';
+    document.getElementById('f-nominativo').value = currentNome;
+    document.getElementById('f-telegram-id').value = amico.telegram_id || amico.user_id || '';
     document.getElementById('f-password').value = amico.password || '';
     document.getElementById('f-stato').value = amico.stato || 'Attivo';
-    document.getElementById('f-data-inizio').value = amico.data_inizio || '';
-    document.getElementById('f-data-revoca').value = amico.data_revoca || '';
-    document.getElementById('f-data-fine').value = amico.data_fine || '';
-    document.getElementById('f-note').value = amico.note || '';
+    document.getElementById('f-data-inizio').value = (amico.data_inizio || amico.data_inizio_validita || '').slice(0, 10);
+    document.getElementById('f-data-revoca').value = (amico.data_revoca || '').slice(0, 10);
+    document.getElementById('f-data-fine').value = (amico.data_fine || amico.data_fine_validita || '').slice(0, 10);
+    document.getElementById('f-note').value = amico.note || amico.informazioni || '';
 
     const permessi = estraiPermessiRecord(amico);
     MODULI.forEach(modulo => {
@@ -548,6 +557,7 @@ function selezionaAmico() {
 function resetForm() {
     currentAmicoId = null;
     currentNome = '';
+    document.getElementById('f-nominativo').value = '';
     document.getElementById('f-telegram-id').value = '';
     document.getElementById('f-password').value = '';
     document.getElementById('f-stato').value = 'Attivo';
@@ -561,11 +571,12 @@ function resetForm() {
 async function salvaAmico() {
     const idxStr = document.getElementById('sel-amico').value;
     const selezionato = idxStr !== '' ? amiciList[Number(idxStr)] : null;
-    const nome = nomeRecord(selezionato) || currentNome;
+    const inputNome = (document.getElementById('f-nominativo')?.value || '').trim();
+    const nome = inputNome || nomeRecord(selezionato) || currentNome;
     const telegramId = document.getElementById('f-telegram-id').value.trim();
 
     if (!nome && !telegramId) {
-        alert('Seleziona un nominativo o inserisci ID Telegram');
+        alert('Seleziona o inserisci un nominativo o ID Telegram');
         return;
     }
 
@@ -574,12 +585,16 @@ async function salvaAmico() {
         nome: nome,
         nominativo: nome,
         telegram_id: telegramId,
-        password: document.getElementById('f-password').value.trim(),
+        user_id: telegramId,
+        password: document.getElementById('f-password').value,
         stato: document.getElementById('f-stato').value,
-        data_inizio: document.getElementById('f-data-inizio').value,
-        data_revoca: document.getElementById('f-data-revoca').value,
-        data_fine: document.getElementById('f-data-fine').value,
-        note: document.getElementById('f-note').value.trim(),
+        data_inizio: document.getElementById('f-data-inizio').value || null,
+        data_inizio_validita: document.getElementById('f-data-inizio').value || null,
+        data_revoca: document.getElementById('f-data-revoca').value || null,
+        data_fine: document.getElementById('f-data-fine').value || null,
+        data_fine_validita: document.getElementById('f-data-fine').value || null,
+        note: document.getElementById('f-note').value,
+        informazioni: document.getElementById('f-note').value,
         permessi: { ...permessiState }
     };
 
