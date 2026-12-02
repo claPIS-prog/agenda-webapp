@@ -53,7 +53,7 @@ def pagina_lista_amici():
 
 @router.get("/api/amici")
 def lista_amici(request: Request):
-    """Restituisce la lista completa degli amici con permessi."""
+    """Restituisce la lista completa degli amici."""
     get_current_user(request)
     conn = None
     try:
