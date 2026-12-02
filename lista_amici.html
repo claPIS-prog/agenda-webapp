@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lista Amici</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+    --tg-theme-bg-color: #ffffff;
+    --tg-theme-text-color: #000000;
+    --tg-theme-hint-color: #999999;
+    --tg-theme-link-color: #2481cc;
+    --tg-theme-button-color: #2481cc;
+    --tg-theme-button-text-color: #ffffff;
+    --tg-theme-secondary-bg-color: #f4f4f5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-text-color);
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* HEADER */
+.header {
+    background-color: var(--tg-theme-bg-color);
+    padding: 14px 15px;
+    border-bottom: 1px solid #e0e0e0;
+    position: sticky; top: 0; z-index: 100;
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 8px;
+}
+.header h2 { font-size: 19px; font-weight: 700; }
+.header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.btn-refresh {
+    background: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-text-color);
+    border: 1px solid #dcdce0;
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.total-badge {
+    background: var(--tg-theme-button-color);
+    color: var(--tg-theme-button-text-color);
+    padding: 5px 12px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* FILTRO RICERCA */
+.toolbar {
+    background: var(--tg-theme-bg-color);
+    padding: 12px 15px;
+    border-bottom: 1px solid #efeff4;
+}
+.search-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+    background: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-text-color);
+    font-size: 15px;
+    outline: none;
+}
+
+/* LISTA CARD */
+.list-container {
+    padding: 12px 15px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.friend-card {
+    background: var(--tg-theme-bg-color);
+    border-radius: 10px;
+    padding: 12px 14px;
+    border: 1px solid #e8e8ed;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.friend-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.friend-name {
+    font-size: 16px;
+    font-weight: 700;
+}
+.status-pill {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 10px;
+    background: #eafaf1;
+    color: #1e8449;
+}
+.status-pill.sospeso { background: #fef5e7; color: #b9770e; }
+.status-pill.revocato { background: #fdedec; color: #c0392b; }
+
+.friend-meta {
+    font-size: 13px;
+    color: var(--tg-theme-hint-color);
+    margin-bottom: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* BOTTONI GESTIONALI */
+.card-actions {
+    display: flex;
+    gap: 8px;
+}
+.btn-act {
+    flex: 1;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #ffffff;
+    white-space: nowrap;
+}
+.btn-note { background: #0088cc; }
+.btn-edit { background: #f39c12; }
+.btn-del  { background: #e74c3c; }
+
+.empty-state {
+    background: var(--tg-theme-bg-color);
+    border-radius: 10px;
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--tg-theme-hint-color);
+    font-size: 14px;
+}
+
+/* MODALI */
+.modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6); z-index: 200;
+    align-items: center; justify-content: center;
+    padding: 15px;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+    background: #ffffff; color: #333333;
+    border-radius: 12px; padding: 22px;
+    width: 100%; max-width: 460px; max-height: 86vh;
+    overflow-y: auto; position: relative;
+}
+.modal h3 {
+    text-align: center;
+    border-bottom: 2px solid #f0f0f0;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    font-size: 18px;
+}
+.close-modal {
+    position: absolute; top: 14px; right: 16px;
+    background: none; border: none; font-size: 24px;
+    color: #888888; cursor: pointer;
+}
+.info-row {
+    display: flex;
+    border-bottom: 1px solid #f2f2f2;
+    padding: 6px 0;
+    font-size: 14px;
+    gap: 8px;
+}
+.info-label { font-weight: 700; color: #555555; width: 130px; flex-shrink: 0; }
+.info-value { color: #222222; word-break: break-word; flex-grow: 1; }
+
+.form-group { margin-bottom: 12px; }
+.form-group label {
+    display: block; font-size: 12px; font-weight: 700;
+    color: #555555; margin-bottom: 4px; text-transform: uppercase;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal input, .modal select, .modal textarea {
+    width: 100%; padding: 9px 10px; border-radius: 8px;
+    border: 1px solid #dcdcdc; background: #f8f8fa;
+    color: #222222; font-size: 14px; font-family: inherit;
+}
+.modal textarea { min-height: 70px; resize: vertical; }
+.modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+.btn-primary {
+    flex: 1; padding: 10px; border: none; border-radius: 8px;
+    background: #27ae60; color: #ffffff; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.btn-secondary {
+    padding: 10px 14px; border: none; border-radius: 8px;
+    background: #95a5a6; color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+
+#loading {
+    position: fixed; inset: 0; background: rgba(255,255,255,0.85);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; font-weight: 700; color: var(--tg-theme-link-color);
+}
+</style>
+</head>
+<body>
+
+<div id="loading">⏳ Caricamento...</div>
+
+<div class="header">
+    <h2>📋 Lista Amici</h2>
+    <div class="header-right">
+        <button type="button" class="btn-refresh" onclick="caricaLista()">🔄 Aggiorna</button>
+        <div class="total-badge" id="total-badge">Totale: 0</div>
+    </div>
+</div>
+
+<div class="toolbar">
+    <input type="search" id="inp-search" class="search-input" placeholder="Cerca per nominativo o ID Telegram..." oninput="renderLista()">
+</div>
+
+<div class="list-container" id="list-container"></div>
+
+<!-- MODALE NOTE / DETTAGLI -->
+<div class="modal-overlay" id="detailModal" onclick="chiudiOverlay(event, 'detailModal')">
+    <div class="modal">
+        <button type="button" class="close-modal" onclick="chiudiModale('detailModal')">×</button>
+        <h3>📝 Note / Dettagli</h3>
+        <div id="detailContent"></div>
+    </div>
+</div>
+
+<!-- MODALE MODIFICA -->
+<div class="modal-overlay" id="editModal" onclick="chiudiOverlay(event, 'editModal')">
+    <div class="modal">
+        <button type="button" class="close-modal" onclick="chiudiModale('editModal')">×</button>
+        <h3>✏️ Modifica Amico</h3>
+        <form onsubmit="salvaModifica(event)">
+            <input type="hidden" id="edit-id">
+            <div class="form-group">
+                <label for="edit-nome">Nominativo</label>
+                <input type="text" id="edit-nome" required>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="edit-tg">ID Telegram</label>
+                    <input type="number" id="edit-tg">
+                </div>
+                <div class="form-group">
+                    <label for="edit-pass">Password</label>
+                    <input type="text" id="edit-pass">
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="edit-stato">Stato</label>
+                    <select id="edit-stato">
+                        <option value="attivo">Attivo</option>
+                        <option value="sospeso">Sospeso</option>
+                        <option value="revocato">Revocato</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="edit-inizio">Inizio Validità</label>
+                    <input type="date" id="edit-inizio">
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="edit-revoca">Data Revoca</label>
+                    <input type="date" id="edit-revoca">
+                </div>
+                <div class="form-group">
+                    <label for="edit-fine">Fine Validità</label>
+                    <input type="date" id="edit-fine">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="edit-note">Note / Dettagli</label>
+                <textarea id="edit-note"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="submit" class="btn-primary">💾 Salva Modifiche</button>
+                <button type="button" class="btn-secondary" onclick="chiudiModale('editModal')">Annulla</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : { expand: () => {} };
+tg.expand();
+
+let items = [];
+
+function avvisa(titolo, testo) {
+    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.showPopup === 'function') {
+        try {
+            window.Telegram.WebApp.showPopup({ title: titolo, message: testo, buttons: [{ type: 'ok' }] });
+            return;
+        } catch (_) {}
+    }
+    alert(`${titolo}\n${testo}`);
+}
+
+function confermaAzione(testo, cb) {
+    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.showConfirm === 'function') {
+        try {
+            window.Telegram.WebApp.showConfirm(testo, cb);
+            return;
+        } catch (_) {}
+    }
+    cb(confirm(testo));
+}
+
+function nomeVoce(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    return obj.nominativo || obj.nome || obj.descrizione || '';
+}
+
+function estraiArray(raw) {
+    if (Array.isArray(raw)) return raw;
+    if (!raw || typeof raw !== 'object') return [];
+    for (const k of ['items', 'data', 'amici', 'nominativi', 'results', 'rows']) {
+        if (Array.isArray(raw[k])) return raw[k];
+    }
+    return [];
+}
+
+function ordinaAlfabetico(lista) {
+    return [...lista].sort((a, b) =>
+        String(nomeVoce(a) || `ID ${a.id}`).trim()
+            .localeCompare(String(nomeVoce(b) || `ID ${b.id}`).trim(), 'it', { sensitivity: 'base' })
+    );
+}
+
+async function fetchJson(url) {
+    const sep = url.includes('?') ? '&' : '?';
+    const res = await fetch(`${url}${sep}nocache=${Date.now()}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+}
+
+async function caricaLista() {
+    document.getElementById('loading').style.display = 'flex';
+    try {
+        let lista = [];
+        try {
+            const rawAmici = await fetchJson('/api/amici');
+            lista = estraiArray(rawAmici);
+        } catch (_) {
+            lista = [];
+        }
+
+        if (lista.length === 0) {
+            try {
+                const rawNom = await fetchJson('/api/nominativi');
+                lista = estraiArray(rawNom);
+            } catch (_) {}
+        }
+
+        items = ordinaAlfabetico(lista);
+        renderLista();
+    } finally {
+        document.getElementById('loading').style.display = 'none';
+    }
+}
+
+function renderLista() {
+    const q = (document.getElementById('inp-search').value || '').trim().toLowerCase();
+    const filtrati = q
+        ? items.filter(it =>
+            nomeVoce(it).toLowerCase().includes(q) ||
+            String(it.id || '').toLowerCase().includes(q) ||
+            String(it.telegram_id || it.user_id || '').toLowerCase().includes(q)
+          )
+        : items;
+
+    document.getElementById('total-badge').textContent = `Totale: ${filtrati.length}`;
+    const container = document.getElementById('list-container');
+
+    if (filtrati.length === 0) {
+        container.innerHTML = '<div class="empty-state">Nessun record trovato nella lista.</div>';
+        return;
+    }
+
+    container.innerHTML = '';
+    filtrati.forEach((it, idx) => {
+        const idVal = it.id ?? idx;
+        const nomeVal = nomeVoce(it) || `ID ${idVal}`;
+        const statoVal = (it.stato || 'attivo').toLowerCase();
+        const tgId = it.telegram_id || it.user_id || '-';
+
+        const card = document.createElement('div');
+        card.className = 'friend-card';
+        card.innerHTML = `
+            <div class="friend-top">
+                <div class="friend-name">${nomeVal}</div>
+                <span class="status-pill ${statoVal}">${statoVal}</span>
+            </div>
+            <div class="friend-meta">
+                <span>ID Record: <strong>${idVal}</strong></span>
+                <span>ID Telegram: <strong>${tgId}</strong></span>
+            </div>
+            <div class="card-actions">
+                <button type="button" class="btn-act btn-note" onclick="apriDettagli('${encodeURIComponent(String(idVal))}')">📝 Note/Dettagli</button>
+                <button type="button" class="btn-act btn-edit" onclick="apriModifica('${encodeURIComponent(String(idVal))}')">✏️ Modifica</button>
+                <button type="button" class="btn-act btn-del" onclick="eliminaElemento('${encodeURIComponent(String(idVal))}')">🗑️ Cancellazione</button>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+function trovaElemento(idEncoded) {
+    const idStr = decodeURIComponent(idEncoded);
+    return items.find((it, idx) => String(it.id ?? idx) === idStr);
+}
+
+function apriDettagli(idEncoded) {
+    const it = trovaElemento(idEncoded);
+    if (!it) return;
+    const v = (x) => (x !== undefined && x !== null && String(x).trim() !== '') ? x : '-';
+    const noteVal = it.note || it.informazioni || '-';
+
+    document.getElementById('detailContent').innerHTML = `
+        <div class="info-row"><div class="info-label">Nominativo:</div><div class="info-value">${v(nomeVoce(it))}</div></div>
+        <div class="info-row"><div class="info-label">ID Record:</div><div class="info-value">${v(it.id)}</div></div>
+        <div class="info-row"><div class="info-label">ID Telegram:</div><div class="info-value">${v(it.telegram_id || it.user_id)}</div></div>
+        <div class="info-row"><div class="info-label">Stato:</div><div class="info-value">${v(it.stato || 'attivo')}</div></div>
+        <div class="info-row"><div class="info-label">Inizio Validità:</div><div class="info-value">${v(it.data_inizio_validita)}</div></div>
+        <div class="info-row"><div class="info-label">Data Revoca:</div><div class="info-value">${v(it.data_revoca)}</div></div>
+        <div class="info-row"><div class="info-label">Fine Validità:</div><div class="info-value">${v(it.data_fine_validita)}</div></div>
+        <div class="info-row"><div class="info-label">Note / Dettagli:</div><div class="info-value">${v(noteVal)}</div></div>
+    `;
+    document.getElementById('detailModal').classList.add('active');
+}
+
+function apriModifica(idEncoded) {
+    const it = trovaElemento(idEncoded);
+    if (!it) return;
+    document.getElementById('edit-id').value = it.id ?? '';
+    document.getElementById('edit-nome').value = nomeVoce(it);
+    document.getElementById('edit-tg').value = it.telegram_id || it.user_id || '';
+    document.getElementById('edit-pass').value = it.password || '';
+    document.getElementById('edit-stato').value = (it.stato || 'attivo').toLowerCase();
+    document.getElementById('edit-inizio').value = it.data_inizio_validita || '';
+    document.getElementById('edit-revoca').value = it.data_revoca || '';
+    document.getElementById('edit-fine').value = it.data_fine_validita || '';
+    document.getElementById('edit-note').value = it.note || it.informazioni || '';
+    document.getElementById('editModal').classList.add('active');
+}
+
+async function salvaModifica(event) {
+    event.preventDefault();
+    const idRaw = document.getElementById('edit-id').value;
+    const idNum = idRaw ? parseInt(idRaw, 10) : null;
+    const tgRaw = document.getElementById('edit-tg').value.trim();
+    const tgNum = tgRaw ? parseInt(tgRaw, 10) : null;
+    const nomeVal = document.getElementById('edit-nome').value.trim();
+
+    const payload = {
+        id: idNum,
+        user_id: tgNum,
+        telegram_id: tgNum,
+        password: document.getElementById('edit-pass').value.trim(),
+        nome: nomeVal,
+        nominativo: nomeVal,
+        stato: document.getElementById('edit-stato').value,
+        data_inizio_validita: document.getElementById('edit-inizio').value || null,
+        data_revoca: document.getElementById('edit-revoca').value || null,
+        data_fine_validita: document.getElementById('edit-fine').value || null,
+        note: document.getElementById('edit-note').value.trim(),
+        informazioni: document.getElementById('edit-note').value.trim()
+    };
+
+    try {
+        let res = null;
+        for (const [url, method] of [
+            ['/api/salva_amico', 'POST'],
+            [idNum ? `/api/amici/${idNum}` : '/api/amici', idNum ? 'PUT' : 'POST'],
+            ['/api/amici', 'POST']
+        ]) {
+            const r = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (r.ok) { res = r; break; }
+            if (r.status !== 404 && r.status !== 405) {
+                throw new Error(`HTTP ${r.status}`);
+            }
+        }
+        if (!res) throw new Error('Nessuna rotta di aggiornamento disponibile');
+
+        chiudiModale('editModal');
+        await caricaLista();
+        avvisa('✅ Aggiornato', 'Modifiche salvate.');
+    } catch (e) {
+        avvisa('❌ Errore', e.message);
+    }
+}
+
+function eliminaElemento(idEncoded) {
+    const it = trovaElemento(idEncoded);
+    if (!it || !it.id) return;
+    const etichetta = nomeVoce(it) || it.id;
+    confermaAzione(`Eliminare "${etichetta}"?`, async (ok) => {
+        if (!ok) return;
+        try {
+            let okDel = false;
+            for (const url of [`/api/amici/${it.id}`, `/api/nominativi/${it.id}`]) {
+                const r = await fetch(url, { method: 'DELETE' });
+                if (r.ok) { okDel = true; break; }
+                if (r.status !== 404 && r.status !== 405) {
+                    throw new Error(`HTTP ${r.status}`);
+                }
+            }
+            if (!okDel) throw new Error('Cancellazione non supportata sul server');
+
+            await caricaLista();
+            avvisa('✅ Eliminato', 'Record cancellato.');
+        } catch (e) {
+            avvisa('❌ Errore', e.message);
+        }
+    });
+}
+
+function chiudiModale(id) {
+    document.getElementById(id).classList.remove('active');
+}
+
+function chiudiOverlay(event, id) {
+    if (event.target && event.target.id === id) chiudiModale(id);
+}
+
+caricaLista();
+</script>
+</body>
+</html>
