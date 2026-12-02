@@ -338,7 +338,6 @@ function notificaUtente(titolo, messaggio, isErrore = false) {
             return;
         } catch (_) {}
     }
-    alert(`${titolo}\n${messaggio}`);
 }
 
 function chiediConferma(messaggio, cb) {
@@ -397,6 +396,20 @@ let nomiConPermessiSalvati = new Set();
 
 function confrontaAlfabetico(a, b) {
     return String(a || '').trim().localeCompare(String(b || '').trim(), 'it', { sensitivity: 'base' });
+}
+
+function estraiLista(raw) {
+    if (Array.isArray(raw)) return raw;
+    if (!raw || typeof raw !== 'object') return [];
+    for (const k of ['items', 'data', 'nominativi', 'amici', 'records', 'rows', 'results']) {
+        if (Array.isArray(raw[k])) return raw[k];
+    }
+    return [];
+}
+
+function nomeRecord(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    return obj.nominativo || obj.nome || obj.descrizione || obj.full_name || obj.username || '';
 }
 
 function estraiMappaPermessi(data) {
@@ -472,13 +485,13 @@ function trovaAmicoCorrente() {
     const select = document.getElementById('sel-nominativo');
     if (select && select.value) {
         const nomeSel = select.options[select.selectedIndex].text.trim().toLowerCase();
-        const byNome = allFriends.find(f => (f.nome || f.nominativo || '').trim().toLowerCase() === nomeSel);
+        const byNome = allFriends.find(f => nomeRecord(f).trim().toLowerCase() === nomeSel);
         if (byNome) return byNome;
         const nomObj = allNominativi.find(n => String(n.id) === String(select.value) || String(n.user_id) === String(select.value));
         if (nomObj) {
             return {
                 id: nomObj.id || nomObj.user_id,
-                nome: nomObj.nominativo || nomObj.nome,
+                nome: nomeRecord(nomObj),
                 telegram_id: nomObj.user_id || nomObj.telegram_id || '',
                 password: nomObj.password || '',
                 note: nomObj.informazioni || nomObj.note || '',
@@ -549,11 +562,11 @@ function nominativoHaPermessi(nom) {
     if (nom.telegram_id && utentiConPermessiSalvati.has(String(nom.telegram_id))) return true;
     if (haPermessiAttivi(estraiMappaPermessi(nom))) return true;
 
-    const nomeNom = (nom.nominativo || nom.nome || '').trim().toLowerCase();
+    const nomeNom = nomeRecord(nom).trim().toLowerCase();
     if (nomeNom && nomiConPermessiSalvati.has(nomeNom)) return true;
 
     const amicoMatch = allFriends.find(
-        f => (f.nome || f.nominativo || '').trim().toLowerCase() === nomeNom ||
+        f => nomeRecord(f).trim().toLowerCase() === nomeNom ||
              String(f.id) === idStr ||
              (nom.user_id && String(f.user_id) === String(nom.user_id)) ||
              (f.telegram_id && (String(f.telegram_id) === idStr || (nom.user_id && String(f.telegram_id) === String(nom.user_id))))
@@ -578,11 +591,12 @@ function aggiornaContatoreTotale() {
 function popolaDropdownNominativi(valoreDaMantenere = '') {
     const select = document.getElementById('sel-nominativo');
     const ordinati = [...allNominativi].sort((a, b) => confrontaAlfabetico(
-        a.nominativo || a.nome || `ID ${a.id}`,
-        b.nominativo || b.nome || `ID ${b.id}`
+        nomeRecord(a) || `ID ${a.id}`,
+        nomeRecord(b) || `ID ${b.id}`
     ));
 
-    const filtrati = mostraTuttiNominativi
+    const nessunFiltroAttivo = allFriends.length === 0 && utentiConPermessiSalvati.size === 0 && nomiConPermessiSalvati.size === 0;
+    const filtrati = (mostraTuttiNominativi || nessunFiltroAttivo)
         ? ordinati
         : ordinati.filter(n => nominativoHaPermessi(n));
 
@@ -590,7 +604,7 @@ function popolaDropdownNominativi(valoreDaMantenere = '') {
     filtrati.forEach(n => {
         const opt = document.createElement('option');
         opt.value = n.id;
-        opt.textContent = n.nominativo || n.nome || `ID ${n.id}`;
+        opt.textContent = nomeRecord(n) || `ID ${n.id}`;
         select.appendChild(opt);
     });
 
@@ -611,23 +625,28 @@ function attivaModalitaAggiungi() {
     document.getElementById('sel-nominativo').focus();
 }
 
+async function fetchJsonConFallback(urls) {
+    for (const url of urls) {
+        try {
+            const sep = url.includes('?') ? '&' : '?';
+            const res = await fetch(`${url}${sep}nocache=${Date.now()}`);
+            if (res.ok) return await res.json();
+        } catch (_) {}
+    }
+    return null;
+}
+
 async function init() {
     renderModuli();
     try {
-        try {
-            const resNom = await fetch('/api/nominativi?nocache=' + Date.now());
-            if (resNom.ok) {
-                const rawNom = await resNom.json();
-                allNominativi = Array.isArray(rawNom) ? rawNom : (rawNom.items || rawNom.data || []);
-                allNominativi.sort((a, b) => confrontaAlfabetico(
-                    a.nominativo || a.nome || `ID ${a.id}`,
-                    b.nominativo || b.nome || `ID ${b.id}`
-                ));
-            }
-        } catch (e) {
-            allNominativi = [];
+        const rawNom = await fetchJsonConFallback(['/api/nominativi', '/nominativi']);
+        if (rawNom !== null) {
+            allNominativi = estraiLista(rawNom);
+            allNominativi.sort((a, b) => confrontaAlfabetico(
+                nomeRecord(a) || `ID ${a.id}`,
+                nomeRecord(b) || `ID ${b.id}`
+            ));
         }
-
         await caricaListaAmici();
         popolaDropdownNominativi('');
         aggiornaStatoBottoni();
@@ -658,7 +677,7 @@ async function caricaDatiAmico() {
     const nomeSelezionato = select.options[select.selectedIndex].text;
 
     const esistente = allFriends.find(
-        f => (f.nome || f.nominativo || '').trim().toLowerCase() === nomeSelezionato.trim().toLowerCase() ||
+        f => nomeRecord(f).trim().toLowerCase() === nomeSelezionato.trim().toLowerCase() ||
              String(f.id) === String(id) ||
              (f.user_id && String(f.user_id) === String(id)) ||
              (f.telegram_id && String(f.telegram_id) === String(id))
@@ -731,12 +750,12 @@ async function inviaConFallback(urls, payload) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
-        if (res.ok) return res;
+        if (res.ok) return { res, url };
         if (res.status === 404 || res.status === 405) {
             ultimoErrore = await leggiErroreRisposta(res, `Rotta ${url} non disponibile`);
             continue;
         }
-        throw new Error(await leggiErroreRisposta(res, 'Errore salvataggio'));
+        throw new Error(await leggiErroreRisposta(res, `Errore su ${url}`));
     }
     throw new Error(ultimoErrore || 'Nessuna rotta di salvataggio trovata');
 }
@@ -760,7 +779,7 @@ async function salvaTutto() {
     const vecchioRecord = editingFriendId
         ? allFriends.find(f => Number(f.id) === Number(editingFriendId) || Number(f.user_id) === Number(editingFriendId))
         : null;
-    const nomeFinale = nomeSelezionato || (vecchioRecord ? (vecchioRecord.nome || vecchioRecord.nominativo || '') : '');
+    const nomeFinale = nomeSelezionato || (vecchioRecord ? nomeRecord(vecchioRecord) : '');
 
     if (!nomeFinale && !telegram_id && !editingFriendId) {
         btn.disabled = false;
@@ -788,10 +807,11 @@ async function salvaTutto() {
             informazioni: note
         };
 
-        const resAmico = await inviaConFallback(['/api/salva_amico', '/api/amici'], payloadAmico);
+        const { res: resAmico, url: urlAmico } = await inviaConFallback(['/api/salva_amico', '/api/amici', '/salva_amico', '/amici'], payloadAmico);
         const resData = await resAmico.json().catch(() => ({}));
         const targetUserId = editingFriendId || resData.id || resData.user_id || select.value || tgNumerico;
 
+        let esitoPerm = 'non inviato';
         if (targetUserId) {
             const payloadPerm = {
                 user_id: parseInt(targetUserId, 10),
@@ -802,11 +822,13 @@ async function salvaTutto() {
                 data_fine_validita: dataFine
             };
             try {
-                await inviaConFallback(['/api/salva_permessi', '/api/permessi'], payloadPerm);
+                const { res: resPerm, url: urlPerm } = await inviaConFallback(['/api/salva_permessi', '/api/permessi', '/salva_permessi', '/permessi'], payloadPerm);
+                esitoPerm = `${urlPerm} (HTTP ${resPerm.status})`;
             } catch (ePerm) {
                 if (!String(ePerm.message || '').includes('non disponibile')) {
                     throw ePerm;
                 }
+                esitoPerm = ePerm.message;
             }
             if (haPermessiAttivi(permessiCorrenti)) {
                 utentiConPermessiSalvati.add(String(targetUserId));
@@ -821,7 +843,7 @@ async function salvaTutto() {
         annullaModifica();
         await caricaListaAmici();
         popolaDropdownNominativi('');
-        notificaUtente('✅ Fatto', 'Amico, gestione e permessi salvati.', false);
+        notificaUtente('✅ Salvato', `${urlAmico} (HTTP ${resAmico.status}) · ${esitoPerm}`, false);
     } catch (e) {
         btn.disabled = false;
         btn.textContent = testoOriginale;
@@ -830,17 +852,15 @@ async function salvaTutto() {
 }
 
 async function caricaListaAmici() {
-    try {
-        const res = await fetch('/api/amici?nocache=' + Date.now());
-        if (!res.ok) throw new Error('Errore lista');
-        const rawFriends = await res.json();
-        allFriends = Array.isArray(rawFriends) ? rawFriends : (rawFriends.items || rawFriends.data || []);
+    const rawFriends = await fetchJsonConFallback(['/api/amici', '/amici']);
+    if (rawFriends !== null) {
+        allFriends = estraiLista(rawFriends);
         allFriends.sort((a, b) => confrontaAlfabetico(
-            a.nome || a.nominativo || 'Sconosciuto',
-            b.nome || b.nominativo || 'Sconosciuto'
+            nomeRecord(a) || 'Sconosciuto',
+            nomeRecord(b) || 'Sconosciuto'
         ));
         allFriends.forEach(f => {
-            const nomeF = (f.nome || f.nominativo || '').trim().toLowerCase();
+            const nomeF = nomeRecord(f).trim().toLowerCase();
             if (haPermessiAttivi(estraiMappaPermessi(f))) {
                 if (f.id !== undefined && f.id !== null) utentiConPermessiSalvati.add(String(f.id));
                 if (f.user_id !== undefined && f.user_id !== null) utentiConPermessiSalvati.add(String(f.user_id));
@@ -848,18 +868,17 @@ async function caricaListaAmici() {
                 if (nomeF) nomiConPermessiSalvati.add(nomeF);
             }
         });
-        aggiornaContatoreTotale();
-    } catch (e) {
+    } else {
         allFriends = [];
-        aggiornaContatoreTotale();
     }
+    aggiornaContatoreTotale();
 }
 
 async function apriNoteDettagli() {
     const amico = trovaAmicoCorrente();
     const select = document.getElementById('sel-nominativo');
     const nomeSel = select.value ? select.options[select.selectedIndex].text : '';
-    const nomeVisibile = (amico && (amico.nome || amico.nominativo)) || nomeSel || '-';
+    const nomeVisibile = (amico && nomeRecord(amico)) || nomeSel || '-';
     const idRecord = amico ? amico.id : (select.value || '-');
     const statoVal = document.getElementById('sel-stato').value || 'attivo';
     const tgIdVal = document.getElementById('inp-id').value.trim() || '-';
@@ -937,7 +956,7 @@ async function cancellaRecord() {
         notificaUtente('ℹ️ Info', 'Nessun record salvato selezionato da cancellare.', false);
         return;
     }
-    const nome = amico.nome || amico.nominativo || amico.id;
+    const nome = nomeRecord(amico) || amico.id;
     chiediConferma(`Eliminare il record "${nome}"?`, async (ok) => {
         if (!ok) return;
         try {
