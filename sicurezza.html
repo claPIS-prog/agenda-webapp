@@ -6,482 +6,158 @@
 <title>Sicurezza</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+:root {
+    --tg-theme-bg-color: #ffffff;
+    --tg-theme-text-color: #000000;
+    --tg-theme-hint-color: #999999;
+    --tg-theme-link-color: #2481cc;
+    --tg-theme-button-color: #2481cc;
+    --tg-theme-button-text-color: #ffffff;
+    --tg-theme-secondary-bg-color: #f4f4f5;
+}
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f4f4f5; color: #333; padding: 20px 15px; }
-.container { max-width: 560px; margin: 0 auto; }
-.header { text-align: center; margin-bottom: 20px; }
-.header .icon { font-size: 36px; margin-bottom: 8px; }
-.header h2 { font-size: 22px; font-weight: 700; color: #2c3e50; margin-bottom: 4px; }
-.header .subtitle { font-size: 14px; color: #888; }
-.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px; }
-.grid-btn {
-    background: white; border: 1px solid #e0e0e0; border-radius: 12px;
-    padding: 18px 8px; cursor: pointer; display: flex; flex-direction: column;
-    align-items: center; gap: 6px; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-text-color);
+    padding: 16px;
+    -webkit-tap-highlight-color: transparent;
 }
-.grid-btn:active { transform: scale(0.97); background: #f0f0f0; }
-.grid-btn .btn-icon { font-size: 28px; }
-.grid-btn .btn-label { font-size: 12px; font-weight: 600; color: #333; text-align: center; }
-.btn-close { width: 100%; padding: 14px; background: #e0e0e0; color: #555; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 10px; }
-.btn-close:active { background: #d0d0d0; }
-.section { display: none; padding: 15px 0; }
-.section.active { display: block; }
-.btn-back { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; background: white; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 15px; }
-.btn-back:active { background: #f0f0f0; }
-.form-group { margin-bottom: 12px; }
-label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px; color: #555; }
-select, input[type="date"] {
-    width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; background: white; color: #222;
+.card {
+    background: var(--tg-theme-bg-color);
+    border-radius: 14px;
+    padding: 20px 16px;
+    max-width: 480px;
+    margin: 0 auto;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
 }
-.date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.module-list { margin-top: 20px; }
-.module-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 8px; background: white; }
-.module-name { font-size: 14px; font-weight: 500; }
-.toggle { position: relative; width: 50px; height: 26px; display: inline-block; }
-.toggle input { opacity: 0; width: 0; height: 0; }
-.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 26px; }
-.slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
-input:checked + .slider { background-color: #27ae60; }
-input:checked + .slider:before { transform: translateX(24px); }
-.btn-save { width: 100%; padding: 13px; background: #27ae60; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px; }
-.btn-save:disabled { background: #95a5a6; cursor: not-allowed; }
-.error-msg { background: #e74c3c; color: white; padding: 10px; border-radius: 8px; margin-top: 10px; display: none; text-align: center; }
-.success-msg { background: #27ae60; color: white; padding: 10px; border-radius: 8px; margin-top: 10px; display: none; text-align: center; }
-.list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.list-title { font-size: 18px; font-weight: 700; color: #2c3e50; }
-.total-badge { background: #3498db; color: white; padding: 4px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; }
-.search-box { position: relative; margin-bottom: 12px; }
-.search-box input { width: 100%; padding: 10px 10px 10px 35px; border-radius: 10px; border: 1px solid #e0e0e0; background: white; font-size: 15px; outline: none; }
-.search-box .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #888; font-size: 14px; pointer-events: none; }
-.list-item { background: white; padding: 10px 12px; border-bottom: 1px solid #efeff4; display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.list-item:first-child { border-top-left-radius: 10px; border-top-right-radius: 10px; }
-.list-item:last-child { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; border-bottom: none; }
-.list-item .number { font-weight: 700; font-size: 15px; color: #888; min-width: 22px; text-align: right; flex-shrink: 0; }
-.list-item .info { flex-grow: 1; overflow: hidden; }
-.list-item .name { font-weight: 600; font-size: 15px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.list-item .subtitle { font-size: 12px; color: #666; line-height: 1.35; }
-.list-item .modules { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
-.list-item .module-tag { font-size: 10px; padding: 2px 6px; border-radius: 8px; background: #e3f2fd; color: #1565c0; font-weight: 500; }
-.list-item .actions { display: flex; gap: 6px; flex-shrink: 0; }
-.btn-action { width: 32px; height: 32px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
-.btn-action:active { transform: scale(0.92); }
-.btn-info { background: #0088cc; color: white; }
-.btn-edit { background: #f39c12; color: white; }
-.btn-delete { background: #e74c3c; color: white; }
-.empty-state { text-align: center; padding: 30px 20px; color: #999; background: white; border-radius: 12px; border: 1px solid #e0e0e0; }
-.modal-overlay {
-    display: none; position: fixed; inset: 0;
-    background: rgba(0,0,0,0.6); z-index: 200;
-    align-items: center; justify-content: center;
-    backdrop-filter: blur(2px); padding: 15px;
+.header {
+    text-align: center;
+    margin-bottom: 18px;
 }
-.modal-overlay.active { display: flex; }
-.modal {
-    background: #ffffff; color: #333333;
-    border-radius: 12px; padding: 25px;
-    width: 100%; max-width: 480px; max-height: 85vh;
-    overflow-y: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-    position: relative;
+.lock-icon {
+    font-size: 32px;
+    margin-bottom: 6px;
 }
-.modal h3 {
-    margin-top: 0; text-align: center; color: #333333;
-    border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; margin-bottom: 15px;
-    font-size: 18px;
+.header h2 {
+    font-size: 20px;
+    font-weight: 700;
 }
-.info-grid { display: grid; grid-template-columns: 1fr; gap: 8px; font-size: 14px; }
-.info-row { display: flex; border-bottom: 1px solid #f0f0f0; padding-bottom: 6px; }
-.info-label { font-weight: bold; color: #555555; width: 145px; flex-shrink: 0; }
-.info-value { color: #222222; word-break: break-word; flex-grow: 1; }
-.info-section-title {
-    font-size: 12px; color: #0088cc; font-weight: bold;
-    text-transform: uppercase; margin-top: 12px; margin-bottom: 6px;
-    border-bottom: 1px solid #e0e0e0; padding-bottom: 2px;
+.header p {
+    font-size: 13px;
+    color: var(--tg-theme-hint-color);
+    margin-top: 2px;
 }
-.info-section-title:first-child { margin-top: 0; }
-.close-modal {
-    position: absolute; top: 15px; right: 15px;
-    background: none; border: none; font-size: 24px;
-    color: #999999; cursor: pointer; line-height: 1;
+.menu-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.menu-btn {
+    background: var(--tg-theme-secondary-bg-color);
+    border: 1px solid #e2e2e7;
+    border-radius: 10px;
+    padding: 18px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    color: var(--tg-theme-text-color);
+    font-size: 14px;
+    font-weight: 600;
+    transition: transform 0.1s ease, background-color 0.15s ease;
+}
+.menu-btn:hover {
+    background: #eaeaf0;
+}
+.menu-btn:active {
+    transform: scale(0.98);
+}
+.menu-btn .icon {
+    font-size: 22px;
+    line-height: 1;
+}
+.btn-close {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: #e5e5ea;
+    color: #1c1c1e;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.btn-close:hover {
+    background: #d8d8de;
 }
 </style>
 </head>
 <body>
-<div class="container">
-    <div id="menu-principale">
-        <div class="header">
-            <div class="icon">🔐</div>
-            <h2>Sicurezza</h2>
-            <div class="subtitle">Gestione permessi e accessi</div>
-        </div>
-        <div class="grid">
-            <button type="button" class="grid-btn" onclick="apriSezione('gestione')">
-                <span class="btn-icon">⚙️</span>
-                <span class="btn-label">Gestione</span>
-            </button>
-            <button type="button" class="grid-btn" onclick="apriSezione('lista')">
-                <span class="btn-icon">📋</span>
-                <span class="btn-label">Lista Permessi</span>
-            </button>
-            <button type="button" class="grid-btn" onclick="apriIngressi()">
-                <span class="btn-icon">🚪</span>
-                <span class="btn-label">Ingressi</span>
-            </button>
-            <button type="button" class="grid-btn" onclick="apriAmici()">
-                <span class="btn-icon">👥</span>
-                <span class="btn-label">Amici</span>
-            </button>
-        </div>
-        <button type="button" class="btn-close" onclick="chiudi()">🚪 Chiudi</button>
+
+<div class="card">
+    <div class="header">
+        <div class="lock-icon">🔒</div>
+        <h2>Sicurezza</h2>
+        <p>Gestione permessi e accessi</p>
     </div>
 
-    <div id="section-gestione" class="section">
-        <button type="button" class="btn-back" onclick="tornaMenu()">← Indietro</button>
-        <div class="form-group">
-            <label for="utente-select">Seleziona Nominativo:</label>
-            <select id="utente-select" onchange="caricaPermessi()">
-                <option value="">-- Seleziona --</option>
-            </select>
-        </div>
-        <div class="date-row">
-            <div class="form-group">
-                <label for="data-inizio">Data Inizio Validità</label>
-                <input type="date" id="data-inizio">
-            </div>
-            <div class="form-group">
-                <label for="data-revoca">Data Revoca</label>
-                <input type="date" id="data-revoca">
-            </div>
-        </div>
-        <div class="form-group">
-            <label for="data-fine">Data Fine Validità</label>
-            <input type="date" id="data-fine">
-        </div>
-        <div class="module-list" id="module-list"></div>
-        <button type="button" class="btn-save" id="btn-save" onclick="salvaPermessi()" disabled>💾 Salva Permessi</button>
-        <div class="error-msg" id="error-msg"></div>
-        <div class="success-msg" id="success-msg"></div>
+    <div class="menu-grid">
+        <button type="button" class="menu-btn" onclick="apriSezione('ingressi')">
+            <span class="icon">🔑</span>
+            <span>Ingressi</span>
+        </button>
+
+        <button type="button" class="menu-btn" onclick="apriSezione('amici')">
+            <span class="icon">👤</span>
+            <span>Amici</span>
+        </button>
+
+        <button type="button" class="menu-btn" onclick="apriSezione('lista_amici')">
+            <span class="icon">📋</span>
+            <span>Lista Amici</span>
+        </button>
     </div>
 
-    <div id="section-lista" class="section">
-        <button type="button" class="btn-back" onclick="tornaMenu()">← Indietro</button>
-        <div class="list-header">
-            <div class="list-title">📋 Lista Permessi</div>
-            <div class="total-badge" id="total-badge">Totale: 0</div>
-        </div>
-        <div class="search-box">
-            <span class="search-icon">🔍</span>
-            <input type="text" id="searchInput" placeholder="Cerca nominativo...">
-        </div>
-        <div id="listContainer"></div>
-    </div>
-</div>
-
-<div class="modal-overlay" id="infoModal" onclick="chiudiInfoOverlay(event)">
-    <div class="modal">
-        <button type="button" class="close-modal" onclick="chiudiInfoPermesso()">×</button>
-        <h3>ℹ️ Dettagli Permessi</h3>
-        <div id="infoContent"></div>
-    </div>
+    <button type="button" class="btn-close" onclick="chiudiWebApp()">✖ Chiudi</button>
 </div>
 
 <script>
-const tg = window.Telegram.WebApp;
-tg.expand();
-const ALL_MODULES = [
-    "nominativo", "lista", "scadenze", "rinnovi", "storico_rinnovi",
-    "saldo_rinnovi", "reseller", "procuratori", "server", "nota",
-    "credenziali", "permessi", "dispositivi", "sistemi_op", "buffett",
-    "pagamenti", "operatori_it", "tabelle", "crediti", "calcoli", "ingressi"
-];
-const MODULE_LABELS = {
-    "nominativo": "📝 Nominativo", "lista": "📋 Lista",
-    "scadenze": "⏰ Scadenze", "rinnovi": "🔄 Rinnovi",
-    "storico_rinnovi": "📜 Storico", "saldo_rinnovi": "💰 Saldo",
-    "reseller": "🏢 Reseller", "procuratori": "👥 Procuratori",
-    "server": "🖥️ Server", "nota": "💬 Note",
-    "credenziali": "🔑 Credenziali", "permessi": "🔐 Permessi",
-    "dispositivi": "📱 Dispositivi", "sistemi_op": "⚙️ Sistemi",
-    "buffett": "🍽️ Buffett", "pagamenti": "💳 Pagamenti",
-    "operatori_it": "📡 Operatori", "tabelle": "🗂️ Tabelle",
-    "crediti": "💎 Crediti", "calcoli": "📊 Calcoli",
-    "ingressi": "🚪 Ingressi"
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : {
+    expand: () => {},
+    close: () => {},
+    themeParams: {}
 };
-let permessiCorrenti = {};
-let listaPermessi = [];
+tg.expand();
 
-function apriSezione(tab) {
-    document.getElementById('menu-principale').style.display = 'none';
-    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-    if (tab === 'gestione') {
-        document.getElementById('section-gestione').classList.add('active');
-        if (document.getElementById('utente-select').options.length <= 1) caricaUtenti();
-    } else {
-        document.getElementById('section-lista').classList.add('active');
-        caricaLista();
-    }
+document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
+document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#000000');
+document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
+document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.themeParams.secondary_bg_color || '#f4f4f5');
+
+const ROTTE = {
+    ingressi: '/ingressi',
+    amici: '/amici',
+    lista_amici: '/lista_amici'
+};
+
+function apriSezione(chiave) {
+    const url = ROTTE[chiave];
+    if (!url) return;
+    window.location.href = url;
 }
 
-function apriIngressi() {
-    window.location.href = 'ingressi.html?t=' + Date.now();
-}
-
-function apriAmici() {
-    window.location.href = 'amici.html?t=' + Date.now();
-}
-
-function tornaMenu() {
-    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-    document.getElementById('menu-principale').style.display = 'block';
-}
-
-function chiudi() { tg.close(); }
-
-async function caricaUtenti() {
-    try {
-        const res = await fetch('/api/amici?nocache=' + Date.now());
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const utenti = await res.json();
-        const select = document.getElementById('utente-select');
-        select.innerHTML = '<option value="">-- Seleziona --</option>';
-        utenti.forEach(u => {
-            const opt = document.createElement('option');
-            opt.value = u.id;
-            opt.textContent = u.nome || ('ID: ' + u.id);
-            select.appendChild(opt);
-        });
-    } catch (e) { showError('Errore: ' + e.message); }
-}
-
-async function caricaPermessi() {
-    const userId = document.getElementById('utente-select').value;
-    if (!userId) {
-        document.getElementById('btn-save').disabled = true;
-        document.getElementById('module-list').innerHTML = '';
-        return;
-    }
-    try {
-        const res = await fetch(`/api/permessi/${userId}?nocache=` + Date.now());
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        permessiCorrenti = (data && typeof data.permessi === 'object' && data.permessi !== null)
-            ? data.permessi
-            : (data || {});
-        if (data && data.date) {
-            document.getElementById('data-inizio').value = data.date.data_inizio_validita || '';
-            document.getElementById('data-revoca').value = data.date.data_revoca || '';
-            document.getElementById('data-fine').value = data.date.data_fine_validita || '';
-        }
-        renderModuli();
-        document.getElementById('btn-save').disabled = false;
-        hideMessages();
-    } catch (e) { showError('Errore: ' + e.message); }
-}
-
-function renderModuli() {
-    const container = document.getElementById('module-list');
-    container.innerHTML = '';
-    ALL_MODULES.forEach(mod => {
-        const item = document.createElement('div');
-        item.className = 'module-item';
-        const label = document.createElement('span');
-        label.className = 'module-name';
-        label.textContent = MODULE_LABELS[mod] || mod;
-        const toggle = document.createElement('label');
-        toggle.className = 'toggle';
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.checked = Boolean(permessiCorrenti[mod]);
-        checkbox.onchange = (e) => { permessiCorrenti[mod] = e.target.checked; };
-        const slider = document.createElement('span');
-        slider.className = 'slider';
-        toggle.appendChild(checkbox);
-        toggle.appendChild(slider);
-        item.appendChild(label);
-        item.appendChild(toggle);
-        container.appendChild(item);
-    });
-}
-
-async function salvaPermessi() {
-    const userId = document.getElementById('utente-select').value;
-    if (!userId) { showError('Seleziona un nominativo'); return; }
-    const btn = document.getElementById('btn-save');
-    btn.disabled = true;
-    btn.textContent = '⏳ Salvataggio...';
-    try {
-        const payload = {
-            user_id: parseInt(userId),
-            permessi: permessiCorrenti,
-            data_inizio_validita: document.getElementById('data-inizio').value || null,
-            data_revoca: document.getElementById('data-revoca').value || null,
-            data_fine_validita: document.getElementById('data-fine').value || null
-        };
-        const res = await fetch('/api/salva_permessi', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-        if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.detail || 'HTTP ' + res.status);
-        }
-        showSuccess('✅ Permessi salvati!');
-        setTimeout(() => hideMessages(), 3000);
-    } catch (e) { showError('❌ ' + e.message); }
-    finally {
-        btn.disabled = false;
-        btn.textContent = '💾 Salva Permessi';
-    }
-}
-
-async function caricaLista() {
-    try {
-        const res = await fetch('/api/lista_permessi?nocache=' + Date.now());
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        listaPermessi = await res.json();
-        document.getElementById('total-badge').textContent = 'Totale: ' + listaPermessi.length;
-        renderLista(listaPermessi);
-    } catch (e) {
-        document.getElementById('listContainer').innerHTML = `<div class="empty-state">Errore: ${e.message}</div>`;
-    }
-}
-
-function getModuliAttiviLista(item) {
-    if (Array.isArray(item.moduli_lista)) return item.moduli_lista;
-    if (Array.isArray(item.moduli_attivi)) return item.moduli_attivi;
-    if (item.permessi && typeof item.permessi === 'object') {
-        return Object.entries(item.permessi).filter(([, attivo]) => Boolean(attivo)).map(([mod]) => mod);
-    }
-    return [];
-}
-
-function getConteggioModuliAttivi(item, moduliLista) {
-    if (typeof item.moduli_attivi === 'number') return item.moduli_attivi;
-    if (typeof item.totale_moduli_attivi === 'number') return item.totale_moduli_attivi;
-    return moduliLista.length;
-}
-
-function renderLista(items) {
-    const container = document.getElementById('listContainer');
-    container.innerHTML = '';
-    if (items.length === 0) {
-        container.innerHTML = '<div class="empty-state">Nessun nominativo ha permessi configurati.</div>';
-        return;
-    }
-    items.forEach((item, index) => {
-        const div = document.createElement('div');
-        div.className = 'list-item';
-        const moduli = getModuliAttiviLista(item);
-        const moduliLabels = moduli.map(m => MODULE_LABELS[m] || m);
-        const countAttivi = getConteggioModuliAttivi(item, moduli);
-        const subtitle = `${countAttivi} moduli attivi`;
-        const nomeSicuro = (item.nome || 'Sconosciuto').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        div.innerHTML = `
-            <div class="number">${index + 1}</div>
-            <div class="info">
-                <div class="name">${item.nome || 'Sconosciuto'}</div>
-                <div class="subtitle">${subtitle}</div>
-                ${moduliLabels.length > 0 ? `
-                    <div class="modules">
-                        ${moduliLabels.slice(0, 5).map(m => `<span class="module-tag">${m}</span>`).join('')}
-                        ${moduliLabels.length > 5 ? `<span class="module-tag">+${moduliLabels.length - 5}</span>` : ''}
-                    </div>
-                ` : ''}
-            </div>
-            <div class="actions">
-                <button type="button" class="btn-action btn-info" onclick="event.stopPropagation(); apriInfoPermesso(${item.id})" title="Dettagli">ℹ️</button>
-                <button type="button" class="btn-action btn-edit" onclick="event.stopPropagation(); modificaPermessi(${item.id}, '${nomeSicuro}')" title="Modifica">✏️</button>
-                <button type="button" class="btn-action btn-delete" onclick="event.stopPropagation(); eliminaPermessi(${item.id}, '${nomeSicuro}')" title="Elimina">🗑️</button>
-            </div>
-        `;
-        container.appendChild(div);
-    });
-}
-
-function apriInfoPermesso(id) {
-    const item = listaPermessi.find(u => Number(u.id) === Number(id));
-    if (!item) return;
-
-    const moduli = getModuliAttiviLista(item);
-    const countAttivi = getConteggioModuliAttivi(item, moduli);
-    const moduliTesto = moduli.length > 0 ? moduli.map(m => MODULE_LABELS[m] || m).join(', ') : 'Nessun modulo attivo';
-    const v = (val) => (val !== undefined && val !== null && String(val).trim() !== '') ? val : '-';
-
-    let html = '<div class="info-grid">';
-    html += '<div class="info-section-title">Generale</div>';
-    html += `<div class="info-row"><div class="info-label">Nominativo:</div><div class="info-value">${v(item.nome)}</div></div>`;
-    html += `<div class="info-row"><div class="info-label">ID Telegram:</div><div class="info-value">${v(item.telegram_id)}</div></div>`;
-    html += '<div class="info-section-title">Permessi & Moduli</div>';
-    html += `<div class="info-row"><div class="info-label">Moduli Attivi:</div><div class="info-value">${countAttivi}</div></div>`;
-    html += `<div class="info-row"><div class="info-label">Elenco Moduli:</div><div class="info-value">${v(moduliTesto)}</div></div>`;
-    html += '<div class="info-section-title">Note / Informazioni</div>';
-    html += `<div class="info-row" style="flex-direction:column;"><div class="info-label" style="width:100%;margin-bottom:4px;">Note:</div><div class="info-value" style="background:#f9f9f9;padding:8px;border-radius:4px;">${v(item.note)}</div></div>`;
-    html += '</div>';
-
-    document.getElementById('infoContent').innerHTML = html;
-    document.getElementById('infoModal').classList.add('active');
-}
-
-function chiudiInfoPermesso() {
-    document.getElementById('infoModal').classList.remove('active');
-}
-
-function chiudiInfoOverlay(event) {
-    if (event.target && event.target.id === 'infoModal') {
-        chiudiInfoPermesso();
-    }
-}
-
-async function modificaPermessi(userId, nome) {
-    tornaMenu();
-    apriSezione('gestione');
-    const select = document.getElementById('utente-select');
-    select.value = userId;
-    await caricaPermessi();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    tg.showPopup({ title: '✏️ Modifica Permessi', message: `Stai modificando i permessi di:\n${nome}` });
-}
-
-function eliminaPermessi(userId, nome) {
-    tg.showConfirm(`Eliminare tutti i permessi di:\n${nome}?`, async (ok) => {
-        if (!ok) return;
+function chiudiWebApp() {
+    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.close === 'function') {
         try {
-            const res = await fetch(`/api/permessi/${userId}`, { method: 'DELETE' });
-            if (!res.ok) {
-                const err = await res.json().catch(() => ({}));
-                throw new Error(err.detail || 'HTTP ' + res.status);
-            }
-            await caricaLista();
-            tg.showPopup({ title: '✅ Eliminato', message: `Permessi di ${nome} rimossi.` });
-        } catch (e) {
-            tg.showPopup({ title: '❌ Errore', message: e.message });
-        }
-    });
-}
-
-document.getElementById('searchInput').addEventListener('input', (e) => {
-    const term = e.target.value.toLowerCase();
-    const filtered = listaPermessi.filter(item => (item.nome && item.nome.toLowerCase().includes(term)));
-    renderLista(filtered);
-});
-
-function showError(msg) {
-    const el = document.getElementById('error-msg');
-    el.textContent = msg;
-    el.style.display = 'block';
-    document.getElementById('success-msg').style.display = 'none';
-}
-
-function showSuccess(msg) {
-    const el = document.getElementById('success-msg');
-    el.textContent = msg;
-    el.style.display = 'block';
-    document.getElementById('error-msg').style.display = 'none';
-}
-
-function hideMessages() {
-    document.getElementById('error-msg').style.display = 'none';
-    document.getElementById('success-msg').style.display = 'none';
+            window.Telegram.WebApp.close();
+            return;
+        } catch (_) {}
+    }
+    window.close();
 }
 </script>
 </body>
