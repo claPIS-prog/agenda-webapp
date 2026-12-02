@@ -117,7 +117,7 @@ body {
 <div class="header">
     <h2>👥 Amici, Gestione & Permessi</h2>
     <div class="header-actions">
-        <button class="btn-header btn-lista" onclick="caricaLista()">📋 Lista Amici</button>
+        <button class="btn-header btn-lista" onclick="caricaAmici()">📋 Lista Amici</button>
         <button class="btn-header btn-totale" id="btn-totale">Totale: 0</button>
     </div>
 </div>
@@ -127,8 +127,8 @@ body {
     
     <div class="form-row">
         <div class="form-group">
-            <label>Cerca e seleziona</label>
-            <select id="sel-amico" onchange="selezionaAmico()">
+            <label>Cerca e seleziona (da Nominativi)</label>
+            <select id="sel-nominativo" onchange="selezionaNominativo()">
                 <option value="">-- Cerca e seleziona --</option>
             </select>
         </div>
@@ -217,6 +217,7 @@ const MODULI = [
 ];
 
 let amiciList = [];
+let nominativiList = [];
 let currentAmicoId = null;
 let permessiState = {};
 
@@ -258,21 +259,32 @@ function updatePermessiCount() {
     document.getElementById('permessi-count').textContent = `Moduli abilitati: ${count} / ${MODULI.length}`;
 }
 
-async function caricaLista() {
+// ✅ Carica i NOMINATIVI dalla tabella nominativi (per il dropdown "Cerca e seleziona")
+async function caricaNominativi() {
     try {
-        const res = await fetch('/api/amici?nocache=' + Date.now());
-        if (!res.ok) throw new Error('Errore caricamento');
-        amiciList = await res.json();
+        const res = await fetch('/api/nominativi?nocache=' + Date.now());
+        if (!res.ok) throw new Error('Errore caricamento nominativi');
+        nominativiList = await res.json();
         
-        const select = document.getElementById('sel-amico');
+        const select = document.getElementById('sel-nominativo');
         select.innerHTML = '<option value="">-- Cerca e seleziona --</option>';
-        amiciList.forEach(a => {
+        nominativiList.forEach(n => {
             const opt = document.createElement('option');
-            opt.value = a.id;
-            opt.textContent = a.nome || a.telegram_id || `ID:${a.id}`;
+            opt.value = n.nominativo || '';
+            opt.textContent = n.nominativo || 'N/D';
             select.appendChild(opt);
         });
-        
+    } catch (e) {
+        console.error('Errore caricamento nominativi:', e);
+    }
+}
+
+// ✅ Carica la LISTA AMICI (per il bottone "Lista Amici" e contatore)
+async function caricaAmici() {
+    try {
+        const res = await fetch('/api/amici?nocache=' + Date.now());
+        if (!res.ok) throw new Error('Errore caricamento amici');
+        amiciList = await res.json();
         document.getElementById('btn-totale').textContent = `Totale: ${amiciList.length}`;
         document.getElementById('loading').style.display = 'none';
     } catch (e) {
@@ -282,49 +294,12 @@ async function caricaLista() {
     }
 }
 
-function selezionaAmico() {
-    const id = document.getElementById('sel-amico').value;
-    if (!id) {
-        resetForm();
-        return;
+// ✅ Quando si seleziona un nominativo dal dropdown, auto-compila il campo "Nominativo / Nome"
+function selezionaNominativo() {
+    const nome = document.getElementById('sel-nominativo').value;
+    if (nome) {
+        document.getElementById('f-nominativo').value = nome;
     }
-    
-    const amico = amiciList.find(a => a.id == id);
-    if (!amico) return;
-    
-    currentAmicoId = amico.id;
-    document.getElementById('f-nominativo').value = amico.nome || '';
-    document.getElementById('f-telegram-id').value = amico.telegram_id || '';
-    document.getElementById('f-password').value = amico.password || '';
-    document.getElementById('f-stato').value = amico.stato || 'Attivo';
-    document.getElementById('f-data-inizio').value = amico.data_inizio || '';
-    document.getElementById('f-data-revoca').value = amico.data_revoca || '';
-    document.getElementById('f-data-fine').value = amico.data_fine || '';
-    document.getElementById('f-note').value = amico.note || '';
-    
-    // Ripristina permessi
-    const permessi = amico.permessi || {};
-    MODULI.forEach(modulo => {
-        permessiState[modulo] = !!permessi[modulo];
-    });
-    document.querySelectorAll('.toggle').forEach(el => {
-        const modulo = el.dataset.modulo;
-        el.classList.toggle('active', permessiState[modulo]);
-    });
-    updatePermessiCount();
-}
-
-function resetForm() {
-    currentAmicoId = null;
-    document.getElementById('f-nominativo').value = '';
-    document.getElementById('f-telegram-id').value = '';
-    document.getElementById('f-password').value = '';
-    document.getElementById('f-stato').value = 'Attivo';
-    document.getElementById('f-data-inizio').value = '';
-    document.getElementById('f-data-revoca').value = '';
-    document.getElementById('f-data-fine').value = '';
-    document.getElementById('f-note').value = '';
-    toggleAllPermessi(false);
 }
 
 async function salvaAmico() {
@@ -360,7 +335,7 @@ async function salvaAmico() {
         if (!currentAmicoId) currentAmicoId = result.id;
         
         alert('✅ Salvato con successo!');
-        await caricaLista();
+        await caricaAmici();
     } catch (e) {
         alert('❌ Errore: ' + e.message);
     }
@@ -368,7 +343,8 @@ async function salvaAmico() {
 
 // Inizializzazione
 initPermessi();
-caricaLista();
+caricaNominativi();  // ✅ Carica i nominativi nel dropdown
+caricaAmici();       // ✅ Carica la lista amici per il contatore
 </script>
 </body>
 </html>
