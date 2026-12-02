@@ -254,7 +254,7 @@ function updatePermessiCount() {
 
 async function caricaLista() {
     try {
-        const res = await fetch('/api/amici?nocache=' + Date.now());
+        const res = await fetch('/api/nominativi?nocache=' + Date.now());
         if (!res.ok) throw new Error('Errore caricamento');
         amiciList = await res.json();
         
@@ -263,7 +263,7 @@ async function caricaLista() {
         amiciList.forEach(a => {
             const opt = document.createElement('option');
             opt.value = a.id;
-            opt.textContent = a.nome || a.telegram_id || `ID:${a.id}`;
+            opt.textContent = a.nominativo || a.nome || `ID:${a.id}`;
             select.appendChild(opt);
         });
         
