@@ -301,6 +301,16 @@ async def aggiorna_amico(amico_id: int, payload: dict, request: Request):
     return await salva_amico({"dati": dati}, request)
 
 
+@router.post("/api/amici/delete")
+async def elimina_amico_post(payload: dict, request: Request):
+    """Fallback POST per eliminare un amico se DELETE non è consentito."""
+    dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else payload
+    raw_id = dati.get("id")
+    if raw_id is None or str(raw_id).strip() == "":
+        raise HTTPException(status_code=400, detail="ID amico mancante.")
+    return elimina_amico(int(str(raw_id).strip()), request)
+
+
 @router.delete("/api/amici/{amico_id}")
 def elimina_amico(amico_id: int, request: Request):
     """Elimina un amico."""
