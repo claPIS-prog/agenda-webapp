@@ -1,4 +1,4 @@
-"""import json
+import json
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -37,7 +37,7 @@ def _data_str(val) -> str:
 
 def _ensure_schema(cur) -> None:
     cur.execute(
-        \"\"\"
+        """
         CREATE TABLE IF NOT EXISTS amici (
             id SERIAL PRIMARY KEY,
             nome TEXT DEFAULT '',
@@ -51,7 +51,7 @@ def _ensure_schema(cur) -> None:
             permessi_json JSONB DEFAULT '{}'::jsonb,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
-        \"\"\"
+        """
     )
     cur.execute("ALTER TABLE amici ADD COLUMN IF NOT EXISTS telegram_id TEXT DEFAULT '';")
     cur.execute("ALTER TABLE amici ADD COLUMN IF NOT EXISTS password TEXT DEFAULT '';")
@@ -81,7 +81,7 @@ def pagina_lista_amici():
 
 @router.get("/api/amici")
 def lista_amici(request: Request):
-    \"\"\"Restituisce la lista completa degli amici.\"\"\"
+    """Restituisce la lista completa degli amici."""
     get_current_user(request)
     conn = None
     try:
@@ -90,13 +90,13 @@ def lista_amici(request: Request):
             _ensure_schema(cur)
 
             cur.execute(
-                \"\"\"
+                """
                 SELECT id, nome, telegram_id, password, stato,
                        data_inizio, data_revoca, data_fine, note, permessi_json
                 FROM amici
                 WHERE COALESCE(TRIM(nome), '') <> '72'
                 ORDER BY nome ASC, id DESC;
-                \"\"\"
+                """
             )
             rows = cur.fetchall() or []
             conn.commit()
@@ -167,7 +167,7 @@ def lista_amici(request: Request):
 
 @router.post("/api/amici")
 async def salva_amico(payload: dict, request: Request):
-    \"\"\"Salva o aggiorna un amico.\"\"\"
+    """Salva o aggiorna un amico."""
     get_current_user(request)
 
     dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else payload
@@ -218,7 +218,7 @@ async def salva_amico(payload: dict, request: Request):
 
             if amico_id is not None:
                 cur.execute(
-                    \"\"\"
+                    """
                     UPDATE amici SET
                         nome = %s,
                         telegram_id = %s,
@@ -231,7 +231,7 @@ async def salva_amico(payload: dict, request: Request):
                         permessi_json = %s::jsonb
                     WHERE id = %s
                     RETURNING id;
-                    \"\"\",
+                    """,
                     (
                         nome,
                         telegram_id,
@@ -247,13 +247,13 @@ async def salva_amico(payload: dict, request: Request):
                 )
             else:
                 cur.execute(
-                    \"\"\"
+                    """
                     INSERT INTO amici (
                         nome, telegram_id, password, stato,
                         data_inizio, data_revoca, data_fine, note, permessi_json
                     ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
                     RETURNING id;
-                    \"\"\",
+                    """,
                     (
                         nome,
                         telegram_id,
@@ -293,9 +293,9 @@ async def salva_amico(payload: dict, request: Request):
                 pass
 
 
-@router.put("/api/amici/{amico_id}")
+@router.api_route("/api/amici/{amico_id}", methods=["PUT", "PATCH", "POST"])
 async def aggiorna_amico(amico_id: int, payload: dict, request: Request):
-    \"\"\"Aggiorna un amico esistente tramite ID.\"\"\"
+    """Aggiorna un amico esistente tramite ID (supporta PUT, PATCH e POST)."""
     dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else dict(payload)
     dati["id"] = amico_id
     return await salva_amico({"dati": dati}, request)
@@ -303,7 +303,7 @@ async def aggiorna_amico(amico_id: int, payload: dict, request: Request):
 
 @router.delete("/api/amici/{amico_id}")
 def elimina_amico(amico_id: int, request: Request):
-    \"\"\"Elimina un amico.\"\"\"
+    """Elimina un amico."""
     get_current_user(request)
     conn = None
     try:
@@ -334,4 +334,3 @@ def elimina_amico(amico_id: int, request: Request):
                 conn.close()
             except Exception:
                 pass
-"""
