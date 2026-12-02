@@ -19,7 +19,7 @@
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background-color: var(--tg-theme-secondary-bg-color);
-    margin: 0; padding: 0; color: var(--tg-theme-text-color);
+    margin: 0; padding: 0 0 32px; color: var(--tg-theme-text-color);
 }
 .header {
     background-color: var(--tg-theme-bg-color);
@@ -29,7 +29,7 @@ body {
 }
 .header h2 { font-size: 20px; font-weight: 700; color: var(--tg-theme-text-color); }
 .header-actions {
-    display: flex; gap: 8px; justify-content: center; margin-top: 8px;
+    display: flex; gap: 8px; justify-content: center; margin-top: 8px; flex-wrap: wrap;
 }
 .btn-header {
     padding: 6px 12px; border-radius: 16px; border: none;
@@ -44,6 +44,9 @@ body {
 }
 .form-row {
     display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;
+}
+@media (max-width: 520px) {
+    .form-row { grid-template-columns: 1fr; }
 }
 .form-group { display: flex; flex-direction: column; }
 .form-group.full { grid-column: 1 / -1; }
@@ -68,7 +71,7 @@ body {
 }
 .permessi-header {
     display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: 12px; gap: 8px; flex-wrap: wrap;
 }
 .permessi-header h4 { font-size: 14px; font-weight: 700; color: #5a7fa8; }
 .permessi-actions { display: flex; gap: 6px; }
@@ -102,6 +105,97 @@ body {
     font-weight: 600; cursor: pointer; margin-top: 15px;
 }
 .btn-save:active { background: #4a6f98; }
+
+/* Pannello / Form Lista Amici interno */
+.lista-amici-panel {
+    display: none;
+    background: var(--tg-theme-bg-color);
+    border: 1px solid #d0d7de;
+    border-radius: 12px;
+    padding: 15px;
+    margin-top: 16px;
+}
+.lista-amici-panel.open {
+    display: block;
+}
+.lista-amici-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+.lista-amici-top h3 {
+    font-size: 15px;
+    color: #5a7fa8;
+}
+.btn-mini {
+    padding: 5px 10px;
+    border: none;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #ffffff;
+    background: #5a7fa8;
+}
+.btn-mini.close {
+    background: #95a5a6;
+}
+.lista-search {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+    background: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-text-color);
+    font-size: 14px;
+    margin-bottom: 10px;
+    outline: none;
+}
+.amici-list-items {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 340px;
+    overflow-y: auto;
+}
+.amico-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: var(--tg-theme-secondary-bg-color);
+    border: 1px solid #e5e7eb;
+}
+.amico-info {
+    min-width: 0;
+}
+.amico-nome {
+    font-size: 14px;
+    font-weight: 700;
+}
+.amico-sub {
+    font-size: 12px;
+    color: var(--tg-theme-hint-color);
+}
+.amico-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 10px;
+    background: #eafaf1;
+    color: #1e8449;
+    white-space: nowrap;
+}
+.amico-badge.zero {
+    background: #eceff1;
+    color: #607d8b;
+}
+
 #loading {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0;
     background: rgba(255,255,255,0.9); display: flex;
@@ -117,8 +211,8 @@ body {
 <div class="header">
     <h2>👥 Amici, Gestione & Permessi</h2>
     <div class="header-actions">
-        <button class="btn-header btn-lista" onclick="caricaLista()">📋 Lista Amici</button>
-        <button class="btn-header btn-totale" id="btn-totale">Totale: 0</button>
+        <button type="button" class="btn-header btn-lista" onclick="apriFormListaAmici()">📋 Lista Amici</button>
+        <button type="button" class="btn-header btn-totale" id="btn-totale" onclick="apriFormListaAmici()">Totale: 0</button>
     </div>
 </div>
 
@@ -177,8 +271,8 @@ body {
         <div class="permessi-header">
             <h4 id="permessi-count">Moduli abilitati: 0 / 20</h4>
             <div class="permessi-actions">
-                <button class="btn-permesso btn-all-on" onclick="toggleAllPermessi(true)">Tutti ON</button>
-                <button class="btn-permesso btn-all-off" onclick="toggleAllPermessi(false)">Tutti OFF</button>
+                <button type="button" class="btn-permesso btn-all-on" onclick="toggleAllPermessi(true)">Tutti ON</button>
+                <button type="button" class="btn-permesso btn-all-off" onclick="toggleAllPermessi(false)">Tutti OFF</button>
             </div>
         </div>
         <div id="permessi-list"></div>
@@ -189,11 +283,27 @@ body {
         <textarea id="f-note" rows="3" placeholder="Note o dettagli sull'amico..."></textarea>
     </div>
 
-    <button class="btn-save" onclick="salvaAmico()">💾 Salva Amico, Gestione & Permessi</button>
+    <button type="button" class="btn-save" onclick="salvaAmico()">💾 Salva Amico, Gestione & Permessi</button>
+
+    <!-- Form / Modulo Lista Amici -->
+    <div id="form-lista-amici" class="lista-amici-panel">
+        <div class="lista-amici-top">
+            <h3>📋 Lista Amici</h3>
+            <div style="display:flex; gap:6px;">
+                <button type="button" class="btn-mini" onclick="caricaLista()">🔄 Aggiorna</button>
+                <button type="button" class="btn-mini close" onclick="chiudiFormListaAmici()">✕ Chiudi</button>
+            </div>
+        </div>
+        <input type="search" id="filtro-lista-amici" class="lista-search" placeholder="Filtra nominativo..." oninput="renderFormListaAmici()">
+        <div id="lista-amici-contenuto" class="amici-list-items"></div>
+    </div>
 </div>
 
 <script>
-const tg = window.Telegram.WebApp;
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : {
+    expand: () => {},
+    themeParams: {}
+};
 tg.expand();
 
 document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
@@ -212,7 +322,39 @@ const MODULI = [
 
 let amiciList = [];
 let currentAmicoId = null;
+let currentNome = '';
 let permessiState = {};
+
+function nomeRecord(a) {
+    return String((a && (a.nominativo || a.nome || a.descrizione)) || '').trim();
+}
+
+function ordinaAlfabetico(lista) {
+    return [...lista].sort((a, b) =>
+        nomeRecord(a).localeCompare(nomeRecord(b), 'it', { sensitivity: 'base', numeric: true })
+    );
+}
+
+function estraiPermessiRecord(rec) {
+    if (!rec || typeof rec !== 'object') return {};
+    if (rec.permessi && typeof rec.permessi === 'object') {
+        return rec.permessi;
+    }
+    if (rec.permessi_json) {
+        if (typeof rec.permessi_json === 'object') return rec.permessi_json;
+        try {
+            return JSON.parse(rec.permessi_json) || {};
+        } catch (_) {
+            return {};
+        }
+    }
+    return {};
+}
+
+function contaPermessiAttivi(rec) {
+    const p = estraiPermessiRecord(rec);
+    return Object.values(p).filter(Boolean).length;
+}
 
 function initPermessi() {
     const container = document.getElementById('permessi-list');
@@ -252,41 +394,112 @@ function updatePermessiCount() {
     document.getElementById('permessi-count').textContent = `Moduli abilitati: ${count} / ${MODULI.length}`;
 }
 
+function aggiornaTotalePermessi() {
+    const conPermessi = amiciList.filter(a => contaPermessiAttivi(a) > 0);
+    document.getElementById('btn-totale').textContent = `Totale: ${conPermessi.length}`;
+}
+
 async function caricaLista() {
+    document.getElementById('loading').style.display = 'flex';
     try {
-        const res = await fetch('/api/nominativi?nocache=' + Date.now());
-        if (!res.ok) throw new Error('Errore caricamento');
-        amiciList = await res.json();
-        
-        const select = document.getElementById('sel-amico');
-        select.innerHTML = '<option value="">-- Cerca e seleziona --</option>';
-        amiciList.forEach(a => {
-            const opt = document.createElement('option');
-            opt.value = a.id;
-            opt.textContent = a.nominativo || a.nome || `ID:${a.id}`;
-            select.appendChild(opt);
+        const [resNom, resAmici] = await Promise.all([
+            fetch('/api/nominativi?nocache=' + Date.now()).then(r => r.ok ? r.json() : []),
+            fetch('/api/amici?nocache=' + Date.now()).then(r => r.ok ? r.json() : [])
+        ]);
+
+        const nominativi = Array.isArray(resNom) ? resNom : (resNom.items || resNom.data || []);
+        const salvati = Array.isArray(resAmici) ? resAmici : (resAmici.items || resAmici.data || []);
+
+        const salvatiPerNome = new Map();
+        salvati.forEach(s => {
+            const n = nomeRecord(s).toLowerCase();
+            if (n) salvatiPerNome.set(n, s);
         });
-        
-        document.getElementById('btn-totale').textContent = `Totale: ${amiciList.length}`;
-        document.getElementById('loading').style.display = 'none';
+
+        const combinati = [];
+        const visti = new Set();
+
+        nominativi.forEach(nom => {
+            const nomePulito = nomeRecord(nom);
+            if (!nomePulito) return;
+            const chiave = nomePulito.toLowerCase();
+            visti.add(chiave);
+            const match = salvatiPerNome.get(chiave) || {};
+            combinati.push({
+                id: match.id ?? nom.id ?? null,
+                nominativo: nomePulito,
+                nome: nomePulito,
+                telegram_id: match.telegram_id ?? nom.telegram_id ?? '',
+                password: match.password ?? nom.password ?? '',
+                stato: match.stato || nom.stato || 'Attivo',
+                data_inizio: match.data_inizio || '',
+                data_revoca: match.data_revoca || '',
+                data_fine: match.data_fine || '',
+                note: match.note || nom.note || '',
+                permessi: estraiPermessiRecord(match)
+            });
+        });
+
+        salvati.forEach(s => {
+            const nomePulito = nomeRecord(s);
+            if (!nomePulito) return;
+            const chiave = nomePulito.toLowerCase();
+            if (!visti.has(chiave)) {
+                visti.add(chiave);
+                combinati.push({
+                    id: s.id ?? null,
+                    nominativo: nomePulito,
+                    nome: nomePulito,
+                    telegram_id: s.telegram_id || '',
+                    password: s.password || '',
+                    stato: s.stato || 'Attivo',
+                    data_inizio: s.data_inizio || '',
+                    data_revoca: s.data_revoca || '',
+                    data_fine: s.data_fine || '',
+                    note: s.note || '',
+                    permessi: estraiPermessiRecord(s)
+                });
+            }
+        });
+
+        amiciList = ordinaAlfabetico(combinati);
+
+        const select = document.getElementById('sel-amico');
+        const prevKey = currentNome.toLowerCase();
+        select.innerHTML = '<option value="">-- Cerca e seleziona --</option>';
+
+        amiciList.forEach((a, idx) => {
+            const opt = document.createElement('option');
+            opt.value = String(idx);
+            opt.textContent = nomeRecord(a) || `ID:${a.id ?? idx}`;
+            select.appendChild(opt);
+            if (prevKey && nomeRecord(a).toLowerCase() === prevKey) {
+                select.value = String(idx);
+            }
+        });
+
+        aggiornaTotalePermessi();
+        renderFormListaAmici();
     } catch (e) {
         console.error(e);
-        document.getElementById('loading').style.display = 'none';
         alert('Errore: ' + e.message);
+    } finally {
+        document.getElementById('loading').style.display = 'none';
     }
 }
 
 function selezionaAmico() {
-    const id = document.getElementById('sel-amico').value;
-    if (!id) {
+    const idxStr = document.getElementById('sel-amico').value;
+    if (idxStr === '') {
         resetForm();
         return;
     }
-    
-    const amico = amiciList.find(a => a.id == id);
+
+    const amico = amiciList[Number(idxStr)];
     if (!amico) return;
-    
-    currentAmicoId = amico.id;
+
+    currentAmicoId = amico.id || null;
+    currentNome = nomeRecord(amico);
     document.getElementById('f-telegram-id').value = amico.telegram_id || '';
     document.getElementById('f-password').value = amico.password || '';
     document.getElementById('f-stato').value = amico.stato || 'Attivo';
@@ -294,9 +507,8 @@ function selezionaAmico() {
     document.getElementById('f-data-revoca').value = amico.data_revoca || '';
     document.getElementById('f-data-fine').value = amico.data_fine || '';
     document.getElementById('f-note').value = amico.note || '';
-    
-    // Ripristina permessi
-    const permessi = amico.permessi || {};
+
+    const permessi = estraiPermessiRecord(amico);
     MODULI.forEach(modulo => {
         permessiState[modulo] = !!permessi[modulo];
     });
@@ -309,6 +521,7 @@ function selezionaAmico() {
 
 function resetForm() {
     currentAmicoId = null;
+    currentNome = '';
     document.getElementById('f-telegram-id').value = '';
     document.getElementById('f-password').value = '';
     document.getElementById('f-stato').value = 'Attivo';
@@ -320,14 +533,20 @@ function resetForm() {
 }
 
 async function salvaAmico() {
+    const idxStr = document.getElementById('sel-amico').value;
+    const selezionato = idxStr !== '' ? amiciList[Number(idxStr)] : null;
+    const nome = nomeRecord(selezionato) || currentNome;
     const telegramId = document.getElementById('f-telegram-id').value.trim();
-    if (!telegramId) {
-        alert('ID Telegram è obbligatorio');
+
+    if (!nome && !telegramId) {
+        alert('Seleziona un nominativo o inserisci ID Telegram');
         return;
     }
-    
+
     const dati = {
         id: currentAmicoId || null,
+        nome: nome,
+        nominativo: nome,
         telegram_id: telegramId,
         password: document.getElementById('f-password').value.trim(),
         stato: document.getElementById('f-stato').value,
@@ -337,24 +556,74 @@ async function salvaAmico() {
         note: document.getElementById('f-note').value.trim(),
         permessi: {...permessiState}
     };
-    
+
     try {
         const res = await fetch('/api/amici', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({dati})
         });
-        
+
         if (!res.ok) throw new Error('Errore salvataggio');
-        
+
         const result = await res.json();
-        if (!currentAmicoId) currentAmicoId = result.id;
-        
+        if (!currentAmicoId && result.id) currentAmicoId = result.id;
+
         alert('✅ Salvato con successo!');
         await caricaLista();
     } catch (e) {
         alert('❌ Errore: ' + e.message);
     }
+}
+
+function apriFormListaAmici() {
+    const panel = document.getElementById('form-lista-amici');
+    panel.classList.add('open');
+    renderFormListaAmici();
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function chiudiFormListaAmici() {
+    document.getElementById('form-lista-amici').classList.remove('open');
+}
+
+function selezionaDaLista(idx) {
+    const select = document.getElementById('sel-amico');
+    select.value = String(idx);
+    selezionaAmico();
+    select.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function renderFormListaAmici() {
+    const box = document.getElementById('lista-amici-contenuto');
+    if (!box) return;
+    const q = (document.getElementById('filtro-lista-amici')?.value || '').trim().toLowerCase();
+
+    const righe = amiciList
+        .map((a, idx) => ({ a, idx }))
+        .filter(({ a }) => !q || nomeRecord(a).toLowerCase().includes(q));
+
+    if (!righe.length) {
+        box.innerHTML = '<div class="amico-sub">Nessun nominativo trovato.</div>';
+        return;
+    }
+
+    box.innerHTML = righe.map(({ a, idx }) => {
+        const nPerm = contaPermessiAttivi(a);
+        const badgeClass = nPerm > 0 ? 'amico-badge' : 'amico-badge zero';
+        return `
+            <div class="amico-row">
+                <div class="amico-info">
+                    <div class="amico-nome">${nomeRecord(a)}</div>
+                    <div class="amico-sub">Stato: ${a.stato || 'Attivo'} · TG: ${a.telegram_id || '-'}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span class="${badgeClass}">${nPerm} permessi</span>
+                    <button type="button" class="btn-mini" onclick="selezionaDaLista(${idx})">Seleziona</button>
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
 // Inizializzazione
