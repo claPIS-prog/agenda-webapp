@@ -167,7 +167,7 @@ def lista_amici(request: Request):
 
 @router.post("/api/amici")
 async def salva_amico(payload: dict, request: Request):
-    """Salva o aggiorna un amico."""
+    """Aggiorna rigorosamente il record con ID indicato o inserisce un nuovo record se l'ID non esiste."""
     get_current_user(request)
 
     dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else payload
@@ -203,20 +203,7 @@ async def salva_amico(payload: dict, request: Request):
             _ensure_schema(cur)
 
             if amico_id is not None:
-                cur.execute("SELECT id FROM amici WHERE id = %s;", (amico_id,))
-                esistente_id = cur.fetchone()
-                if not _estrai_id(esistente_id):
-                    amico_id = None
-
-            if amico_id is None:
-                cur.execute(
-                    "SELECT id FROM amici WHERE LOWER(TRIM(nome)) = LOWER(%s) ORDER BY id ASC LIMIT 1;",
-                    (nome,),
-                )
-                esistente = cur.fetchone()
-                amico_id = _estrai_id(esistente)
-
-            if amico_id is not None:
+                # Aggiorna ESCLUSIVAMENTE il record con questo ID (mai fare fallback sul nome!)
                 cur.execute(
                     """
                     UPDATE amici SET
@@ -245,6 +232,14 @@ async def salva_amico(payload: dict, request: Request):
                         amico_id,
                     ),
                 )
+                row = cur.fetchone()
+                aggiornato_id = _estrai_id(row)
+                if aggiornato_id is None:
+                    raise HTTPException(
+                        status_code=404,
+                        detail=f"Record con ID {amico_id} non trovato su database.",
+                    )
+                nuovo_id = aggiornato_id
             else:
                 cur.execute(
                     """
@@ -266,9 +261,8 @@ async def salva_amico(payload: dict, request: Request):
                         permessi_json,
                     ),
                 )
-
-            row = cur.fetchone()
-            nuovo_id = _estrai_id(row) or amico_id
+                row = cur.fetchone()
+                nuovo_id = _estrai_id(row)
 
         conn.commit()
         return {"ok": True, "id": nuovo_id, "permessi": permessi}
