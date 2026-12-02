@@ -29,11 +29,25 @@ def _estrai_id(row) -> int | None:
     return int(row[0]) if row[0] is not None else None
 
 
+def _data_str(val) -> str:
+    if not val:
+        return ""
+    return str(val)[:10]
+
+
 @router.get("/amici.html")
 def pagina_amici():
     percorso = BASE_DIR / "amici.html"
     if not percorso.exists():
         raise HTTPException(status_code=404, detail="amici.html non trovato.")
+    return FileResponse(percorso)
+
+
+@router.get("/lista_amici.html")
+def pagina_lista_amici():
+    percorso = BASE_DIR / "lista_amici.html"
+    if not percorso.exists():
+        raise HTTPException(status_code=404, detail="lista_amici.html non trovato.")
     return FileResponse(percorso)
 
 
@@ -76,31 +90,42 @@ def lista_amici(request: Request):
                     record = dict(r)
                     raw_perm = record.get("permessi_json")
                     permessi = _parse_permessi(raw_perm)
+                    d_inizio = _data_str(record.get("data_inizio"))
+                    d_revoca = _data_str(record.get("data_revoca"))
+                    d_fine = _data_str(record.get("data_fine"))
                     record["nome"] = record.get("nome") or ""
                     record["telegram_id"] = record.get("telegram_id") or ""
                     record["password"] = record.get("password") or ""
                     record["stato"] = record.get("stato") or "Attivo"
-                    record["data_inizio"] = str(record["data_inizio"])[:10] if record.get("data_inizio") else ""
-                    record["data_revoca"] = str(record["data_revoca"])[:10] if record.get("data_revoca") else ""
-                    record["data_fine"] = str(record["data_fine"])[:10] if record.get("data_fine") else ""
+                    record["data_inizio"] = d_inizio
+                    record["data_revoca"] = d_revoca
+                    record["data_fine"] = d_fine
+                    record["data_inizio_validita"] = d_inizio
+                    record["data_fine_validita"] = d_fine
                     record["note"] = record.get("note") or ""
                 else:
                     raw_perm = r[9]
                     permessi = _parse_permessi(raw_perm)
+                    d_inizio = _data_str(r[5])
+                    d_revoca = _data_str(r[6])
+                    d_fine = _data_str(r[7])
                     record = {
                         "id": r[0],
                         "nome": r[1] or "",
                         "telegram_id": r[2] or "",
                         "password": r[3] or "",
                         "stato": r[4] or "Attivo",
-                        "data_inizio": str(r[5])[:10] if r[5] else "",
-                        "data_revoca": str(r[6])[:10] if r[6] else "",
-                        "data_fine": str(r[7])[:10] if r[7] else "",
+                        "data_inizio": d_inizio,
+                        "data_revoca": d_revoca,
+                        "data_fine": d_fine,
+                        "data_inizio_validita": d_inizio,
+                        "data_fine_validita": d_fine,
                         "note": r[8] or "",
                     }
 
                 record["permessi"] = permessi
                 record["permessi_json"] = permessi
+                record["permessi_attivi"] = sum(1 for v in permessi.values() if bool(v))
                 risultato.append(record)
 
             return risultato
@@ -127,17 +152,17 @@ async def salva_amico(payload: dict, request: Request):
 
     dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else payload
 
-    nome = str(dati.get("nome") or "").strip()
+    nome = str(dati.get("nome") or dati.get("nominativo") or "").strip()
     if not nome or nome == "72":
         raise HTTPException(status_code=400, detail="Nome amico non valido.")
 
-    telegram_id = str(dati.get("telegram_id") or "").strip()
+    telegram_id = str(dati.get("telegram_id") or dati.get("user_id") or "").strip()
     password = str(dati.get("password") or "").strip()
     stato = str(dati.get("stato") or "Attivo").strip()
-    data_inizio = str(dati.get("data_inizio") or "").strip()
+    data_inizio = str(dati.get("data_inizio") or dati.get("data_inizio_validita") or "").strip()
     data_revoca = str(dati.get("data_revoca") or "").strip()
-    data_fine = str(dati.get("data_fine") or "").strip()
-    note = str(dati.get("note") or "").strip()
+    data_fine = str(dati.get("data_fine") or dati.get("data_fine_validita") or "").strip()
+    note = str(dati.get("note") or dati.get("informazioni") or "").strip()
     permessi = _parse_permessi(dati.get("permessi"))
     permessi_json = json.dumps(permessi)
 
@@ -166,7 +191,6 @@ async def salva_amico(payload: dict, request: Request):
                 """
             )
 
-            # Se non arriva un id valido, cerca se esiste già un amico con lo stesso nome
             if amico_id is None:
                 cur.execute(
                     "SELECT id FROM amici WHERE LOWER(TRIM(nome)) = LOWER(%s) ORDER BY id ASC LIMIT 1;",
@@ -250,6 +274,14 @@ async def salva_amico(payload: dict, request: Request):
                 conn.close()
             except Exception:
                 pass
+
+
+@router.put("/api/amici/{amico_id}")
+async def aggiorna_amico(amico_id: int, payload: dict, request: Request):
+    """Aggiorna un amico esistente tramite ID."""
+    dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else dict(payload)
+    dati["id"] = amico_id
+    return await salva_amico({"dati": dati}, request)
 
 
 @router.delete("/api/amici/{amico_id}")
