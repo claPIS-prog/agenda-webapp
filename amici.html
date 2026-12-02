@@ -121,6 +121,18 @@ input:checked + .slider:before { transform: translateX(22px); }
     cursor: pointer; margin-top: 8px; display: none;
 }
 
+/* INTESTAZIONE LISTA GESTIONE */
+.list-section-header {
+    background-color: var(--tg-theme-bg-color);
+    padding: 12px 15px;
+    border-top: 1px solid #e0e0e0;
+    border-bottom: 1px solid #efeff4;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--tg-theme-link-color);
+}
+
 /* LISTA (Layout Lista Contatti) */
 .list-container { padding-bottom: 20px; }
 .item {
@@ -276,7 +288,12 @@ input:checked + .slider:before { transform: translateX(22px); }
     <button type="button" class="btn-cancel" id="btn-cancel" onclick="annullaModifica()">✖ Annulla Modifica</button>
 </div>
 
-<!-- LISTA (Layout Lista Contatti) -->
+<!-- LISTA GESTIONE (Layout Lista Contatti) -->
+<div class="list-section-header">Lista Gestione</div>
+<div id="gestioneListContainer" class="list-container"></div>
+
+<!-- LISTA AMICI (Layout Lista Contatti) -->
+<div class="list-section-header">Lista Amici</div>
 <div id="listContainer" class="list-container"></div>
 
 <!-- MODALE DETTAGLI (Stile Lista Contatti) -->
@@ -331,6 +348,10 @@ let allFriends = [];
 let allNominativi = [];
 let editingFriendId = null;
 let permessiCorrenti = {};
+
+function confrontaAlfabetico(a, b) {
+    return String(a || '').trim().localeCompare(String(b || '').trim(), 'it', { sensitivity: 'base' });
+}
 
 function aggiornaRiepilogoPermessi() {
     const attivi = Object.values(permessiCorrenti).filter(Boolean).length;
@@ -427,6 +448,10 @@ async function init() {
         const resNom = await fetch('/api/nominativi?nocache=' + Date.now());
         if (!resNom.ok) throw new Error('Errore caricamento nominativi');
         allNominativi = await resNom.json();
+        allNominativi.sort((a, b) => confrontaAlfabetico(
+            a.nominativo || a.nome || `ID ${a.id}`,
+            b.nominativo || b.nome || `ID ${b.id}`
+        ));
 
         const select = document.getElementById('sel-nominativo');
         select.innerHTML = '<option value="">-- Cerca e seleziona --</option>';
@@ -585,12 +610,51 @@ async function caricaListaAmici() {
         const res = await fetch('/api/amici?nocache=' + Date.now());
         if (!res.ok) throw new Error('Errore lista');
         allFriends = await res.json();
+        allFriends.sort((a, b) => confrontaAlfabetico(
+            a.nome || a.nominativo || 'Sconosciuto',
+            b.nome || b.nominativo || 'Sconosciuto'
+        ));
 
         document.getElementById('total-badge').textContent = 'Totale: ' + allFriends.length;
+        renderGestioneList(allFriends);
         renderList(allFriends);
     } catch (e) {
+        document.getElementById('gestioneListContainer').innerHTML = `<div class="empty-state">Errore: ${e.message}</div>`;
         document.getElementById('listContainer').innerHTML = `<div class="empty-state">Errore: ${e.message}</div>`;
     }
+}
+
+function renderGestioneList(items) {
+    const container = document.getElementById('gestioneListContainer');
+    container.innerHTML = '';
+
+    if (items.length === 0) {
+        container.innerHTML = '<div class="empty-state">Nessuna gestione configurata.</div>';
+        return;
+    }
+
+    items.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        const nomeVisibile = item.nome || item.nominativo || 'Sconosciuto';
+        const nomeSicuro = nomeVisibile.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const stato = item.stato || 'attivo';
+        const validita = item.data_fine_validita ? ` · Scad: ${item.data_fine_validita}` : '';
+
+        div.innerHTML = `
+            <div class="number">${index + 1}</div>
+            <div class="content">
+                <div class="name">${nomeVisibile}</div>
+                <div class="subtitle">Stato: ${stato}${validita}</div>
+            </div>
+            <div class="actions">
+                <button type="button" class="btn-icon btn-info" onclick="event.stopPropagation(); apriInfoAmico(${item.id})" title="Note / Dettaglio">📝</button>
+                <button type="button" class="btn-icon btn-edit" onclick="event.stopPropagation(); editFriend(${item.id})" title="Modifica">✏️</button>
+                <button type="button" class="btn-icon btn-delete" onclick="event.stopPropagation(); deleteFriend(${item.id}, '${nomeSicuro}')" title="Cancellazione">🗑️</button>
+            </div>
+        `;
+        container.appendChild(div);
+    });
 }
 
 function renderList(items) {
