@@ -23,18 +23,39 @@ body {
     -webkit-tap-highlight-color: transparent;
 }
 
-/* HEADER (Stile Lista Contatti) */
+/* HEADER */
 .header {
     background-color: var(--tg-theme-bg-color);
     padding: 15px;
     border-bottom: 1px solid #e0e0e0;
     position: sticky; top: 0; z-index: 100;
     display: flex; justify-content: space-between; align-items: center;
+    gap: 8px;
 }
-.header h2 { font-size: 20px; font-weight: 700; }
+.header h2 { font-size: 19px; font-weight: 700; }
+.header-right {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+}
+.btn-add-top {
+    background: #27ae60;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.btn-add-top.active {
+    background: #1e8449;
+    box-shadow: inset 0 0 0 2px #ffffff;
+}
 .total-badge {
     background: var(--tg-theme-button-color); color: var(--tg-theme-button-text-color);
-    padding: 4px 12px; border-radius: 14px; font-size: 13px; font-weight: 600;
+    padding: 5px 12px; border-radius: 14px; font-size: 13px; font-weight: 600;
 }
 
 /* FORM UNIFICATO: AMICI + GESTIONE + LISTA PERMESSI */
@@ -108,21 +129,27 @@ textarea { resize: vertical; min-height: 64px; }
 input:checked + .slider { background-color: #27ae60; }
 input:checked + .slider:before { transform: translateX(22px); }
 
-/* BOTTONI GESTIONE NEL FORM */
+/* BOTTONI GESTIONE IN BASSO STILE LISTA RINNOVI */
 .manage-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    display: flex;
+    align-items: center;
     gap: 8px;
     margin-top: 10px;
 }
 .btn-manage {
-    padding: 10px 8px;
+    flex: 1;
+    padding: 9px 10px;
     border: none;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
 }
 .btn-manage:disabled { background: #ccc; cursor: not-allowed; }
 .btn-info { background: #0088cc; }
@@ -142,7 +169,7 @@ input:checked + .slider:before { transform: translateX(22px); }
     cursor: pointer; margin-top: 8px; display: none;
 }
 
-/* MODALE NOTE / DETTAGLI (Stile Lista Contatti) */
+/* MODALE NOTE / DETTAGLI */
 .modal-overlay {
     display: none; position: fixed; inset: 0;
     background: rgba(0,0,0,0.6); z-index: 200;
@@ -191,14 +218,17 @@ input:checked + .slider:before { transform: translateX(22px); }
 
 <div class="header">
     <h2>👥 Amici, Gestione &amp; Permessi</h2>
-    <div class="total-badge" id="total-badge">Totale: 0</div>
+    <div class="header-right">
+        <button type="button" class="btn-add-top" id="btn-aggiungi" onclick="attivaModalitaAggiungi()">➕ Aggiungi</button>
+        <div class="total-badge" id="total-badge">Totale: 0</div>
+    </div>
 </div>
 
 <!-- FORM UNIFICATO: AMICI + GESTIONE + LISTA PERMESSI -->
 <div class="form-section">
     <div class="section-label">Amico</div>
     <div class="form-group">
-        <label>Seleziona Nominativo</label>
+        <label>Cerca e seleziona</label>
         <select id="sel-nominativo" onchange="caricaDatiAmico()">
             <option value="">-- Cerca e seleziona --</option>
         </select>
@@ -269,7 +299,7 @@ input:checked + .slider:before { transform: translateX(22px); }
     <button type="button" class="btn-cancel" id="btn-cancel" onclick="annullaModifica()">✖ Annulla Modifica</button>
 </div>
 
-<!-- MODALE NOTE / DETTAGLI (Stile Lista Contatti) -->
+<!-- MODALE NOTE / DETTAGLI -->
 <div class="modal-overlay" id="infoModal" onclick="chiudiInfoOverlay(event)">
     <div class="modal">
         <button type="button" class="close-modal" onclick="chiudiInfoAmico()">×</button>
@@ -321,9 +351,16 @@ let allFriends = [];
 let allNominativi = [];
 let editingFriendId = null;
 let permessiCorrenti = {};
+let mostraTuttiNominativi = false;
+let permessiPerNominativoId = {};
 
 function confrontaAlfabetico(a, b) {
     return String(a || '').trim().localeCompare(String(b || '').trim(), 'it', { sensitivity: 'base' });
+}
+
+function haPermessiAttivi(mappa) {
+    if (!mappa || typeof mappa !== 'object') return false;
+    return Object.values(mappa).some(Boolean);
 }
 
 function aggiornaRiepilogoPermessi() {
@@ -432,6 +469,82 @@ async function caricaPermessiPerUtente(userId) {
     renderModuli();
 }
 
+async function mappaPermessiNominativi() {
+    permessiPerNominativoId = {};
+    const candidati = new Set();
+
+    allNominativi.forEach(n => {
+        if (n && n.id !== undefined && n.id !== null) candidati.add(String(n.id));
+    });
+    allFriends.forEach(f => {
+        if (f && f.id !== undefined && f.id !== null) candidati.add(String(f.id));
+        if (f && f.telegram_id !== undefined && f.telegram_id !== null) candidati.add(String(f.telegram_id));
+    });
+
+    await Promise.all(Array.from(candidati).map(async (uid) => {
+        try {
+            const res = await fetch(`/api/permessi/${uid}?nocache=` + Date.now());
+            if (!res.ok) return;
+            const data = await res.json();
+            const mappa = (data && typeof data.permessi === 'object' && data.permessi !== null)
+                ? data.permessi
+                : (data || {});
+            if (haPermessiAttivi(mappa)) {
+                permessiPerNominativoId[uid] = true;
+            }
+        } catch (e) {}
+    }));
+}
+
+function nominativoHaPermessi(nom) {
+    const idStr = String(nom.id);
+    if (permessiPerNominativoId[idStr]) return true;
+
+    const nomeNom = (nom.nominativo || nom.nome || '').trim().toLowerCase();
+    const amicoMatch = allFriends.find(
+        f => (f.nome || f.nominativo || '').trim().toLowerCase() === nomeNom
+    );
+    if (amicoMatch) {
+        if (permessiPerNominativoId[String(amicoMatch.id)]) return true;
+        if (amicoMatch.telegram_id && permessiPerNominativoId[String(amicoMatch.telegram_id)]) return true;
+    }
+    return false;
+}
+
+function popolaDropdownNominativi(valoreDaMantenere = '') {
+    const select = document.getElementById('sel-nominativo');
+    const ordinati = [...allNominativi].sort((a, b) => confrontaAlfabetico(
+        a.nominativo || a.nome || `ID ${a.id}`,
+        b.nominativo || b.nome || `ID ${b.id}`
+    ));
+
+    const filtrati = mostraTuttiNominativi
+        ? ordinati
+        : ordinati.filter(n => nominativoHaPermessi(n));
+
+    select.innerHTML = '<option value="">-- Cerca e seleziona --</option>';
+    filtrati.forEach(n => {
+        const opt = document.createElement('option');
+        opt.value = n.id;
+        opt.textContent = n.nominativo || n.nome || `ID ${n.id}`;
+        select.appendChild(opt);
+    });
+
+    if (valoreDaMantenere && Array.from(select.options).some(o => String(o.value) === String(valoreDaMantenere))) {
+        select.value = valoreDaMantenere;
+    } else {
+        select.value = '';
+    }
+}
+
+function attivaModalitaAggiungi() {
+    mostraTuttiNominativi = true;
+    document.getElementById('btn-aggiungi').classList.add('active');
+    annullaModifica();
+    popolaDropdownNominativi('');
+    document.getElementById('sel-nominativo').focus();
+}
+
 async function init() {
     try {
         const resNom = await fetch('/api/nominativi?nocache=' + Date.now());
@@ -442,17 +555,10 @@ async function init() {
             b.nominativo || b.nome || `ID ${b.id}`
         ));
 
-        const select = document.getElementById('sel-nominativo');
-        select.innerHTML = '<option value="">-- Cerca e seleziona --</option>';
-        allNominativi.forEach(n => {
-            const opt = document.createElement('option');
-            opt.value = n.id;
-            opt.textContent = n.nominativo || n.nome || `ID ${n.id}`;
-            select.appendChild(opt);
-        });
-
-        renderModuli();
         await caricaListaAmici();
+        await mappaPermessiNominativi();
+        popolaDropdownNominativi('');
+        renderModuli();
         aggiornaStatoBottoni();
         document.getElementById('loading').style.display = 'none';
     } catch (e) {
@@ -586,8 +692,12 @@ async function salvaTutto() {
             if (!resPerm.ok) throw new Error('Errore salvataggio lista permessi');
         }
 
+        mostraTuttiNominativi = false;
+        document.getElementById('btn-aggiungi').classList.remove('active');
         annullaModifica();
         await caricaListaAmici();
+        await mappaPermessiNominativi();
+        popolaDropdownNominativi('');
         tg.showPopup({ title: '✅ Fatto', message: 'Amico, gestione e permessi salvati.' });
     } catch (e) {
         btn.disabled = false;
@@ -701,6 +811,8 @@ async function cancellaRecord() {
             if (!res.ok) throw new Error('Errore cancellazione');
             annullaModifica();
             await caricaListaAmici();
+            await mappaPermessiNominativi();
+            popolaDropdownNominativi('');
             tg.showPopup({ title: '✅ Eliminato', message: 'Record cancellato.' });
         } catch (e) {
             tg.showPopup({ title: '❌ Errore', message: e.message });
