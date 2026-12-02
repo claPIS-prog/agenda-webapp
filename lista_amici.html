@@ -251,7 +251,7 @@ body {
             <div class="grid-2">
                 <div class="form-group">
                     <label for="edit-tg">ID Telegram</label>
-                    <input type="number" id="edit-tg">
+                    <input type="text" id="edit-tg">
                 </div>
                 <div class="form-group">
                     <label for="edit-pass">Password</label>
@@ -295,10 +295,21 @@ body {
 </div>
 
 <script>
-const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : { expand: () => {} };
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : {
+    expand: () => {},
+    initData: ''
+};
 tg.expand();
 
 let items = [];
+
+function apiHeaders() {
+    const h = { 'Content-Type': 'application/json' };
+    if (tg && tg.initData) {
+        h['X-Telegram-Init-Data'] = tg.initData;
+    }
+    return h;
+}
 
 function avvisa(titolo, testo) {
     if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.showPopup === 'function') {
@@ -336,16 +347,35 @@ function estraiArray(raw) {
 
 function conteggioPermessiAttivi(obj) {
     if (!obj || typeof obj !== 'object') return 0;
-    if (obj.permessi && typeof obj.permessi === 'object') {
-        return Object.values(obj.permessi).filter(Boolean).length;
+
+    let rawPerm = obj.permessi;
+    if (!rawPerm || typeof rawPerm !== 'object') {
+        rawPerm = obj.permessi_json;
     }
-    if (Array.isArray(obj.permessi)) {
-        return obj.permessi.length;
+    if (typeof rawPerm === 'string' && rawPerm.trim()) {
+        try {
+            rawPerm = JSON.parse(rawPerm);
+        } catch (_) {
+            rawPerm = null;
+        }
+    }
+
+    if (rawPerm && typeof rawPerm === 'object' && !Array.isArray(rawPerm)) {
+        return Object.values(rawPerm).filter(Boolean).length;
+    }
+    if (Array.isArray(rawPerm)) {
+        return rawPerm.length;
     }
     if (typeof obj.permessi_attivi === 'number') {
         return obj.permessi_attivi;
     }
-    const esclusi = new Set(['id', 'user_id', 'telegram_id', 'password', 'nome', 'nominativo', 'descrizione', 'stato', 'note', 'informazioni', 'data_inizio_validita', 'data_revoca', 'data_fine_validita']);
+
+    const esclusi = new Set([
+        'id', 'user_id', 'telegram_id', 'password', 'nome', 'nominativo',
+        'descrizione', 'stato', 'note', 'informazioni',
+        'data_inizio', 'data_revoca', 'data_fine',
+        'data_inizio_validita', 'data_fine_validita'
+    ]);
     let count = 0;
     for (const [chiave, valore] of Object.entries(obj)) {
         if (!esclusi.has(chiave) && typeof valore === 'boolean' && valore) {
@@ -353,21 +383,6 @@ function conteggioPermessiAttivi(obj) {
         }
     }
     return count;
-}
-
-async verificaPermessiDaEndpoint(record) {
-    const diretto = conteggioPermessiAttivi(record);
-    if (diretto > 0) return diretto;
-    const uid = record && (record.user_id || record.id);
-    if (!uid) return 0;
-    try {
-        const res = await fetch(`/api/permessi/${uid}?nocache=${Date.now()}`);
-        if (!res.ok) return 0;
-        const data = await res.json();
-        return conteggioPermessiAttivi(data);
-    } catch (_) {
-        return 0;
-    }
 }
 
 function ordinaAlfabetico(lista) {
@@ -379,7 +394,7 @@ function ordinaAlfabetico(lista) {
 
 async function fetchJson(url) {
     const sep = url.includes('?') ? '&' : '?';
-    const res = await fetch(`${url}${sep}nocache=${Date.now()}`);
+    const res = await fetch(`${url}${sep}nocache=${Date.now()}`, { headers: apiHeaders() });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
 }
@@ -397,7 +412,9 @@ async function caricaLista() {
 
         const conPermessi = [];
         for (const rec of candidati) {
-            const nPerm = await conteggioPermessiAttivi(rec) || await verificaPermessiDaEndpoint(rec);
+            const nomePulito = String(nomeVoce(rec) || '').trim();
+            if (!nomePulito || /^\d+$/.test(nomePulito)) continue;
+            const nPerm = conteggioPermessiAttivi(rec);
             if (nPerm > 0) {
                 conPermessi.push({ ...rec, _permessiCount: nPerm });
             }
@@ -471,6 +488,8 @@ function apriDettagli(idEncoded) {
     const it = trovaElemento(idEncoded);
     if (!it) return;
     const v = (x) => (x !== undefined && x !== null && String(x).trim() !== '') ? x : '-';
+    const dInizio = it.data_inizio || it.data_inizio_validita;
+    const dFine = it.data_fine || it.data_fine_validita;
     const noteVal = it.note || it.informazioni || '-';
 
     document.getElementById('detailContent').innerHTML = `
@@ -479,9 +498,9 @@ function apriDettagli(idEncoded) {
         <div class="info-row"><div class="info-label">ID Telegram:</div><div class="info-value">${v(it.telegram_id || it.user_id)}</div></div>
         <div class="info-row"><div class="info-label">Permessi Attivi:</div><div class="info-value">${v(it._permessiCount || conteggioPermessiAttivi(it))}</div></div>
         <div class="info-row"><div class="info-label">Stato:</div><div class="info-value">${v(it.stato || 'attivo')}</div></div>
-        <div class="info-row"><div class="info-label">Inizio Validità:</div><div class="info-value">${v(it.data_inizio_validita)}</div></div>
+        <div class="info-row"><div class="info-label">Inizio Validità:</div><div class="info-value">${v(dInizio)}</div></div>
         <div class="info-row"><div class="info-label">Data Revoca:</div><div class="info-value">${v(it.data_revoca)}</div></div>
-        <div class="info-row"><div class="info-label">Fine Validità:</div><div class="info-value">${v(it.data_fine_validita)}</div></div>
+        <div class="info-row"><div class="info-label">Fine Validità:</div><div class="info-value">${v(dFine)}</div></div>
         <div class="info-row"><div class="info-label">Note / Dettagli:</div><div class="info-value">${v(noteVal)}</div></div>
     `;
     document.getElementById('detailModal').classList.add('active');
@@ -495,9 +514,9 @@ function apriModifica(idEncoded) {
     document.getElementById('edit-tg').value = it.telegram_id || it.user_id || '';
     document.getElementById('edit-pass').value = it.password || '';
     document.getElementById('edit-stato').value = (it.stato || 'attivo').toLowerCase();
-    document.getElementById('edit-inizio').value = it.data_inizio_validita || '';
+    document.getElementById('edit-inizio').value = it.data_inizio || it.data_inizio_validita || '';
     document.getElementById('edit-revoca').value = it.data_revoca || '';
-    document.getElementById('edit-fine').value = it.data_fine_validita || '';
+    document.getElementById('edit-fine').value = it.data_fine || it.data_fine_validita || '';
     document.getElementById('edit-note').value = it.note || it.informazioni || '';
     document.getElementById('editModal').classList.add('active');
 }
@@ -506,43 +525,34 @@ async function salvaModifica(event) {
     event.preventDefault();
     const idRaw = document.getElementById('edit-id').value;
     const idNum = idRaw ? parseInt(idRaw, 10) : null;
-    const tgRaw = document.getElementById('edit-tg').value.trim();
-    const tgNum = tgRaw ? parseInt(tgRaw, 10) : null;
+    const tgVal = document.getElementById('edit-tg').value.trim();
     const nomeVal = document.getElementById('edit-nome').value.trim();
+    const attuale = items.find(x => String(x.id) === String(idNum)) || {};
 
-    const payload = {
+    const dati = {
         id: idNum,
-        user_id: tgNum,
-        telegram_id: tgNum,
+        user_id: tgVal || null,
+        telegram_id: tgVal,
         password: document.getElementById('edit-pass').value.trim(),
         nome: nomeVal,
         nominativo: nomeVal,
         stato: document.getElementById('edit-stato').value,
-        data_inizio_validita: document.getElementById('edit-inizio').value || null,
-        data_revoca: document.getElementById('edit-revoca').value || null,
-        data_fine_validita: document.getElementById('edit-fine').value || null,
+        data_inizio: document.getElementById('edit-inizio').value || '',
+        data_revoca: document.getElementById('edit-revoca').value || '',
+        data_fine: document.getElementById('edit-fine').value || '',
         note: document.getElementById('edit-note').value.trim(),
-        informazioni: document.getElementById('edit-note').value.trim()
+        permessi: attuale.permessi || attuale.permessi_json || {}
     };
 
     try {
-        let res = null;
-        for (const [url, method] of [
-            ['/api/salva_amico', 'POST'],
-            [idNum ? `/api/amici/${idNum}` : '/api/amici', idNum ? 'PUT' : 'POST'],
-            ['/api/amici', 'POST']
-        ]) {
-            const r = await fetch(url, {
-                method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            if (r.ok) { res = r; break; }
-            if (r.status !== 404 && r.status !== 405) {
-                throw new Error(`HTTP ${r.status}`);
-            }
+        const res = await fetch('/api/amici', {
+            method: 'POST',
+            headers: apiHeaders(),
+            body: JSON.stringify({ dati })
+        });
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
         }
-        if (!res) throw new Error('Nessuna rotta di aggiornamento disponibile');
 
         chiudiModale('editModal');
         await caricaLista();
@@ -559,15 +569,13 @@ function eliminaElemento(idEncoded) {
     confermaAzione(`Eliminare "${etichetta}"?`, async (ok) => {
         if (!ok) return;
         try {
-            let okDel = false;
-            for (const url of [`/api/amici/${it.id}`, `/api/nominativi/${it.id}`]) {
-                const r = await fetch(url, { method: 'DELETE' });
-                if (r.ok) { okDel = true; break; }
-                if (r.status !== 404 && r.status !== 405) {
-                    throw new Error(`HTTP ${r.status}`);
-                }
+            const r = await fetch(`/api/amici/${it.id}`, {
+                method: 'DELETE',
+                headers: apiHeaders()
+            });
+            if (!r.ok) {
+                throw new Error(`HTTP ${r.status}`);
             }
-            if (!okDel) throw new Error('Cancellazione non supportata sul server');
 
             await caricaLista();
             avvisa('✅ Eliminato', 'Record cancellato.');

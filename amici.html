@@ -221,7 +221,7 @@ body {
 
 <div class="container" id="form-principale">
     <div class="section-title">AMICO</div>
-    
+
     <div class="form-group full" style="margin-bottom: 10px;">
         <label>Cerca e seleziona</label>
         <select id="sel-amico" onchange="selezionaAmico()">
@@ -241,7 +241,7 @@ body {
     </div>
 
     <div class="section-title">GESTIONE</div>
-    
+
     <div class="form-row">
         <div class="form-group">
             <label>Stato</label>
@@ -256,7 +256,7 @@ body {
             <input type="date" id="f-data-inizio">
         </div>
     </div>
-    
+
     <div class="form-row">
         <div class="form-group">
             <label>Data Revoca</label>
@@ -269,7 +269,7 @@ body {
     </div>
 
     <div class="section-title">LISTA PERMESSI</div>
-    
+
     <div class="permessi-section">
         <div class="permessi-header">
             <h4 id="permessi-count">Moduli abilitati: 0 / 20</h4>
@@ -352,26 +352,29 @@ function ordinaAlfabetico(lista) {
 }
 
 function estraiPermessiRecord(rec) {
-    if (!rec || typeof rec !== 'object') return {};
+    const base = {};
+    MODULI.forEach(m => { base[m] = false; });
+    if (!rec || typeof rec !== 'object') return base;
+
     let raw = rec.permessi;
     if (!raw || typeof raw !== 'object') {
         raw = rec.permessi_json;
     }
-    if (!raw) return {};
+    if (!raw) return base;
+
     if (typeof raw === 'string') {
         try {
             raw = JSON.parse(raw);
         } catch (_) {
-            return {};
+            return base;
         }
     }
-    if (!raw || typeof raw !== 'object') return {};
+    if (!raw || typeof raw !== 'object') return base;
 
-    const pulito = {};
     MODULI.forEach(m => {
-        pulito[m] = Boolean(raw[m]);
+        base[m] = Boolean(raw[m]);
     });
-    return pulito;
+    return base;
 }
 
 function contaPermessiAttivi(rec) {
@@ -454,8 +457,8 @@ async function caricaLista() {
                 id: match.id ?? null,
                 nominativo: nomePulito,
                 nome: nomePulito,
-                telegram_id: match.telegram_id ?? nom.telegram_id ?? '',
-                password: match.password ?? nom.password ?? '',
+                telegram_id: match.telegram_id || nom.telegram_id || '',
+                password: match.password || nom.password || '',
                 stato: match.stato || 'Attivo',
                 data_inizio: match.data_inizio || '',
                 data_revoca: match.data_revoca || '',
@@ -580,14 +583,14 @@ async function salvaAmico() {
         data_revoca: document.getElementById('f-data-revoca').value,
         data_fine: document.getElementById('f-data-fine').value,
         note: document.getElementById('f-note').value.trim(),
-        permessi: {...permessiState}
+        permessi: { ...permessiState }
     };
 
     try {
         const res = await fetch('/api/amici', {
             method: 'POST',
             headers: apiHeaders(),
-            body: JSON.stringify({dati})
+            body: JSON.stringify({ dati })
         });
 
         if (!res.ok) {
