@@ -359,6 +359,7 @@ let permessiCorrenti = {};
 let mostraTuttiNominativi = false;
 let permessiGetSupportato = true;
 let utentiConPermessiSalvati = new Set();
+let nomiConPermessiSalvati = new Set();
 
 function confrontaAlfabetico(a, b) {
     return String(a || '').trim().localeCompare(String(b || '').trim(), 'it', { sensitivity: 'base' });
@@ -511,18 +512,24 @@ function nominativoHaPermessi(nom) {
     const idStr = String(nom.id);
     if (utentiConPermessiSalvati.has(idStr)) return true;
     if (nom.user_id && utentiConPermessiSalvati.has(String(nom.user_id))) return true;
+    if (nom.telegram_id && utentiConPermessiSalvati.has(String(nom.telegram_id))) return true;
     if (haPermessiAttivi(estraiMappaPermessi(nom))) return true;
 
     const nomeNom = (nom.nominativo || nom.nome || '').trim().toLowerCase();
+    if (nomeNom && nomiConPermessiSalvati.has(nomeNom)) return true;
+
     const amicoMatch = allFriends.find(
-        f => (f.nome || f.nominativo || '').trim().toLowerCase() === nomeNom
+        f => (f.nome || f.nominativo || '').trim().toLowerCase() === nomeNom ||
+             String(f.id) === idStr ||
+             (nom.user_id && String(f.user_id) === String(nom.user_id)) ||
+             (f.telegram_id && (String(f.telegram_id) === idStr || (nom.user_id && String(f.telegram_id) === String(nom.user_id))))
     );
     if (amicoMatch) {
         if (utentiConPermessiSalvati.has(String(amicoMatch.id))) return true;
         if (amicoMatch.user_id && utentiConPermessiSalvati.has(String(amicoMatch.user_id))) return true;
         if (amicoMatch.telegram_id && utentiConPermessiSalvati.has(String(amicoMatch.telegram_id))) return true;
         if (haPermessiAttivi(estraiMappaPermessi(amicoMatch))) return true;
-        if (!permessiGetSupportato && (amicoMatch.stato === 'attivo' || amicoMatch.telegram_id || amicoMatch.password || amicoMatch.note)) {
+        if (amicoMatch.stato === 'attivo' || amicoMatch.telegram_id || amicoMatch.user_id || amicoMatch.password || amicoMatch.note) {
             return true;
         }
     }
@@ -619,7 +626,8 @@ async function caricaDatiAmico() {
     const esistente = allFriends.find(
         f => (f.nome || f.nominativo || '').trim().toLowerCase() === nomeSelezionato.trim().toLowerCase() ||
              String(f.id) === String(id) ||
-             (f.user_id && String(f.user_id) === String(id))
+             (f.user_id && String(f.user_id) === String(id)) ||
+             (f.telegram_id && String(f.telegram_id) === String(id))
     );
 
     if (esistente) {
@@ -763,6 +771,7 @@ async function salvaTutto() {
                 utentiConPermessiSalvati.add(String(targetUserId));
                 if (select.value) utentiConPermessiSalvati.add(String(select.value));
                 if (tgNumerico) utentiConPermessiSalvati.add(String(tgNumerico));
+                if (nomeFinale) nomiConPermessiSalvati.add(nomeFinale.trim().toLowerCase());
             }
         }
 
@@ -790,10 +799,12 @@ async function caricaListaAmici() {
             b.nome || b.nominativo || 'Sconosciuto'
         ));
         allFriends.forEach(f => {
+            const nomeF = (f.nome || f.nominativo || '').trim().toLowerCase();
             if (haPermessiAttivi(estraiMappaPermessi(f))) {
                 if (f.id !== undefined && f.id !== null) utentiConPermessiSalvati.add(String(f.id));
                 if (f.user_id !== undefined && f.user_id !== null) utentiConPermessiSalvati.add(String(f.user_id));
                 if (f.telegram_id !== undefined && f.telegram_id !== null) utentiConPermessiSalvati.add(String(f.telegram_id));
+                if (nomeF) nomiConPermessiSalvati.add(nomeF);
             }
         });
         aggiornaContatoreTotale();
@@ -894,6 +905,7 @@ async function cancellaRecord() {
             utentiConPermessiSalvati.delete(String(amico.id));
             if (amico.user_id) utentiConPermessiSalvati.delete(String(amico.user_id));
             if (amico.telegram_id) utentiConPermessiSalvati.delete(String(amico.telegram_id));
+            if (nome) nomiConPermessiSalvati.delete(String(nome).trim().toLowerCase());
             annullaModifica();
             await caricaListaAmici();
             popolaDropdownNominativi('');
