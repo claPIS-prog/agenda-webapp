@@ -309,16 +309,11 @@ async function salvaAmico() {
         return;
     }
     
-    const telegramId = document.getElementById('f-telegram-id').value.trim();
-    if (!telegramId) {
-        alert('ID Telegram è obbligatorio');
-        return;
-    }
-    
+    // ✅ Payload corretto con TUTTI i campi
     const dati = {
         id: currentAmicoId || null,
-        nome: nominativo,
-        telegram_id: telegramId,
+        nome: nominativo,  // ✅ "nome" non "name"
+        telegram_id: document.getElementById('f-telegram-id').value.trim(),
         password: document.getElementById('f-password').value.trim(),
         stato: document.getElementById('f-stato').value,
         data_inizio: document.getElementById('f-data-inizio').value,
