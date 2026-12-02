@@ -88,7 +88,6 @@ def lista_amici(request: Request):
         conn = db_conn()
         with conn.cursor() as cur:
             _ensure_schema(cur)
-
             cur.execute(
                 """
                 SELECT id, nome, telegram_id, password, stato,
@@ -100,7 +99,6 @@ def lista_amici(request: Request):
             )
             rows = cur.fetchall() or []
             conn.commit()
-
             risultato = []
             for r in rows:
                 if isinstance(r, dict):
@@ -137,14 +135,11 @@ def lista_amici(request: Request):
                         "data_fine_validita": d_fine,
                         "note": r[8] or "",
                     }
-
                 record["permessi"] = permessi
                 record["permessi_json"] = permessi
                 record["permessi_attivi"] = sum(1 for v in permessi.values() if bool(v))
                 risultato.append(record)
-
             return risultato
-
     except HTTPException:
         raise
     except Exception as exc:
@@ -169,13 +164,13 @@ def lista_amici(request: Request):
 async def salva_amico(payload: dict, request: Request):
     """Aggiorna rigorosamente il record con ID indicato o inserisce un nuovo record se l'ID non esiste."""
     get_current_user(request)
-
     dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else payload
-
+    
+    # Estrai tutti i campi dal payload
     nome = str(dati.get("nome") or dati.get("nominativo") or "").strip()
     if not nome or nome == "72":
         raise HTTPException(status_code=400, detail="Nome amico non valido.")
-
+    
     telegram_id = str(dati.get("telegram_id") or dati.get("user_id") or "").strip()
     password = str(dati.get("password") or "").strip()
     stato = str(dati.get("stato") or "Attivo").strip()
@@ -185,7 +180,7 @@ async def salva_amico(payload: dict, request: Request):
     note = str(dati.get("note") or dati.get("informazioni") or "").strip()
     permessi = _parse_permessi(dati.get("permessi"))
     permessi_json = json.dumps(permessi)
-
+    
     raw_id = dati.get("id")
     amico_id = None
     if raw_id is not None and str(raw_id).strip() != "":
@@ -195,13 +190,12 @@ async def salva_amico(payload: dict, request: Request):
                 amico_id = parsed_id
         except ValueError:
             amico_id = None
-
+    
     conn = None
     try:
         conn = db_conn()
         with conn.cursor() as cur:
             _ensure_schema(cur)
-
             if amico_id is not None:
                 # Aggiorna ESCLUSIVAMENTE il record con questo ID (mai fare fallback sul nome!)
                 cur.execute(
@@ -263,10 +257,8 @@ async def salva_amico(payload: dict, request: Request):
                 )
                 row = cur.fetchone()
                 nuovo_id = _estrai_id(row)
-
         conn.commit()
         return {"ok": True, "id": nuovo_id, "permessi": permessi}
-
     except HTTPException:
         raise
     except Exception as exc:
