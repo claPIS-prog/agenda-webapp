@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Lista Amici</title>
-<script src="[https://telegram.org/js/telegram-web-app.js](https://telegram.org/js/telegram-web-app.js)"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root {
     --tg-theme-bg-color: #ffffff;
@@ -328,7 +328,7 @@ body {
 <div class="modal-overlay" id="detailModal" onclick="chiudiOverlay(event, 'detailModal')">
     <div class="modal">
         <button type="button" class="close-modal" onclick="chiudiModale('detailModal')">×</button>
-        <h3>📝 Dettagli</h3>
+        <h3>📝 Note / Dettagli</h3>
         <div id="detailContent"></div>
     </div>
 </div>
@@ -393,7 +393,7 @@ body {
             </div>
             <div class="modal-actions">
                 <button type="submit" class="btn-primary">💾 Salva Modifiche</button>
-                <button type="button" class="btn-danger-modal" onclick="cancellaDaModaleModifica()">🗑️ Cancella Record</button>
+                <button type="button" class="btn-danger-modal" onclick="cancellaDaModaleModifica()">🗑️ Cancellazione</button>
                 <button type="button" class="btn-secondary" onclick="chiudiModale('editModal')">Annulla</button>
             </div>
         </form>
@@ -706,9 +706,9 @@ function campoDettaglio(etichetta, valore, multiline = false) {
 function apriDettagli(idEncoded) {
     const it = trovaElemento(idEncoded);
     if (!it) return;
-    const dInizio = estraiCampoTesto(it, ['data_inizio', 'data_inizio_validita']);
-    const dRevoca = estraiCampoTesto(it, ['data_revoca']);
-    const dFine = estraiCampoTesto(it, ['data_fine', 'data_fine_validita']);
+    const dInizio = estraiCampoTesto(it, ['data_inizio', 'data_inizio_validita']).slice(0, 10);
+    const dRevoca = estraiCampoTesto(it, ['data_revoca']).slice(0, 10);
+    const dFine = estraiCampoTesto(it, ['data_fine', 'data_fine_validita']).slice(0, 10);
     const tgVal = estraiCampoTesto(it, ['telegram_id', 'user_id']);
     const passVal = estraiCampoTesto(it, ['password']);
     const statoVal = normalizzaStato(estraiCampoTesto(it, ['stato']));
