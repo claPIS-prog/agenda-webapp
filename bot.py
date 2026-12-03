@@ -182,31 +182,30 @@ def _recupera_password_amico(telegram_id: int) -> str | None:
     try:
         conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
         with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT password, stato, telegram_id FROM amici
-                WHERE telegram_id = %s
-                LIMIT 1
-                """,
-                (str(telegram_id),)
-            )
-            row = cur.fetchone()
-            logging.getLogger(__name__).info(f"Password amici per telegram_id={telegram_id} (str): row={row}")
-            if not row:
+            # Cerca con diversi formati di telegram_id
+            for val in (str(telegram_id), telegram_id, f" {telegram_id}", f"{telegram_id} "):
                 cur.execute(
-                    "SELECT password, stato, telegram_id FROM amici WHERE telegram_id = %s LIMIT 1",
-                    (telegram_id,)
+                    "SELECT * FROM amici WHERE telegram_id::text = %s LIMIT 1",
+                    (str(val).strip(),)
                 )
                 row = cur.fetchone()
-                logging.getLogger(__name__).info(f"Password amici per telegram_id={telegram_id} (int): row={row}")
+                if row:
+                    logging.getLogger(__name__).info(f"Trovato record amici: {dict(row)}")
+                    break
             if not row:
+                logging.getLogger(__name__).info(f"Nessun record amici per telegram_id={telegram_id}")
                 return None
             stato = str(row.get("stato") or "").strip().lower()
             if stato != "attivo":
                 logging.getLogger(__name__).info(f"Stato non attivo: '{stato}'")
                 return None
-            pwd = str(row.get("password") or "").strip()
-            logging.getLogger(__name__).info(f"Password trovata: '{pwd}'")
+            # Prova diversi nomi di colonna per la password
+            pwd = None
+            for col in ("password", "pwd", "pass", "password_bot"):
+                if row.get(col):
+                    pwd = str(row.get(col)).strip()
+                    break
+            logging.getLogger(__name__).info(f"Password letta dal DB: '{pwd}'")
             return pwd if pwd else None
     except Exception as e:
         logging.getLogger(__name__).warning(f"Errore lettura password amici per telegram_id={telegram_id}: {e}")
@@ -221,12 +220,12 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = user.id
     text = update.message.text
     if user_state.get(user_id) == 'waiting_password':
-        # Prima controlla se è un amico con password propria
         pwd_amico = _recupera_password_amico(user_id)
+        logging.getLogger(__name__).info(f"Confronto: inserita='{text}' | db='{pwd_amico}' | bot='{BOT_PASSWORD}'")
         password_ok = False
-        if pwd_amico and text == pwd_amico:
+        if pwd_amico and text.strip() == pwd_amico:
             password_ok = True
-        elif text == BOT_PASSWORD:
+        elif text.strip() == BOT_PASSWORD:
             password_ok = True
         if password_ok:
             user_state[user_id] = 'authenticated'
