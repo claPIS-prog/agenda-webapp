@@ -167,26 +167,6 @@ def _formatta_record(r) -> dict:
     }
 
 
-@router.get("/amici.html")
-def pagina_amici():
-    percorso = BASE_DIR / "amici_4.html"
-    if not percorso.exists():
-        percorso = BASE_DIR / "amici.html"
-    if not percorso.exists():
-        raise HTTPException(status_code=404, detail="amici.html non trovato.")
-    return FileResponse(percorso)
-
-
-@router.get("/lista_amici.html")
-def pagina_lista_amici():
-    percorso = BASE_DIR / "lista_amici.html"
-    if not percorso.exists():
-        percorso = BASE_DIR / "lista_amici.html"
-    if not percorso.exists():
-        raise HTTPException(status_code=404, detail="lista_amici.html non trovato.")
-    return FileResponse(percorso)
-
-
 @router.get("/api/amici/schema")
 def schema_amici(request: Request):
     """Verifica e allinea le colonne della tabella amici e restituisce lo schema attivo."""
