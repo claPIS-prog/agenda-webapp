@@ -901,6 +901,8 @@ async function popolaSelectCrediti() {
         console.error('Errore caricamento crediti per filtro:', e);
     }
 }
+
+async function caricaMovimentiCrediti() {
     try {
         const res = await fetch('/api/crediti?nocache=' + Date.now(), { headers: getAuthHeaders() });
         if (res.ok) {
