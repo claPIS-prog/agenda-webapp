@@ -223,7 +223,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         pwd_amico = _recupera_password_amico(user_id)
         logging.getLogger(__name__).info(f"Confronto: inserita='{text}' | db='{pwd_amico}' | bot='{BOT_PASSWORD}'")
         password_ok = False
-        if pwd_amico and text.strip() == pwd_amico:
+        if pwd_amico and text.strip().lower() == str(pwd_amico).strip().lower():
             password_ok = True
         elif text.strip() == BOT_PASSWORD:
             password_ok = True
