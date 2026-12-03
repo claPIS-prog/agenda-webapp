@@ -647,12 +647,18 @@ function calcolaAcquistiCrediti(movimenti, payload) {
 
         // Filtro Crediti sui movimenti
         if (creditoFiltro) {
-            const nomeCred = String(m.nome || m.descrizione || m.credito || m.valore || '').trim().toLowerCase();
+            const nomeCred = String(m.nome || m.descrizione || m.credito || m.fornitore || '').trim().toLowerCase();
             if (nomeCred && nomeCred !== creditoFiltro && !nomeCred.includes(creditoFiltro)) return;
         }
 
         const qta = toNumCalcoli(m.quantita !== undefined ? m.quantita : m.qta, 0);
-        const prezzo = toNumCalcoli(m.importo !== undefined ? m.importo : (m.prezzo !== undefined ? m.prezzo : m.costo), 0);
+        // Il valore totale dell'acquisto è nel campo "valore"
+        const prezzo = toNumCalcoli(
+            m.valore !== undefined && m.valore !== null && String(m.valore).trim() !== ''
+                ? m.valore
+                : (m.importo !== undefined ? m.importo : (m.prezzo !== undefined ? m.prezzo : m.costo)),
+            0
+        );
         const modPag = String(m.modalita_pagamento || '').trim();
 
         if (fornitoreLower === 'saldo iniziale' || modPag === '-') {
@@ -818,7 +824,8 @@ function calcolaRiepilogoDaRighe(records, datiApi, movimentiCrediti, payload) {
         ? toNumCalcoli(apiCredAcq, acquistiCalc.acquistati)
         : acquistiCalc.acquistati;
 
-    const totalePagamenti = finalImpNuovi + finalImpRinnovi + finalImpOmaggi + finalPagAcq;
+    // a) Pagamenti = Crediti Acquistati (filtrati) - (Rinnovi Nuovi + Rinnovi Rinnovati)
+    const totalePagamenti = finalPagAcq - (finalImpNuovi + finalImpRinnovi);
     const totaleCrediti = (finalStockIni + finalCredAcq) - (finalCredDati + finalCredOmaggi);
 
     return {
