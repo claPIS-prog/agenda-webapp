@@ -48,8 +48,9 @@ def _trova_file_html(page_name: str):
     if not safe_name:
         return None
     nomi_candidati = HTML_ALIASES.get(safe_name, [f"{safe_name}.html"])
+    search_dirs = ["", "static", "templates", "html", "public", "routers"]
     for nome in nomi_candidati:
-        for base_dir in ("", "static", "templates"):
+        for base_dir in search_dirs:
             percorso = os.path.join(base_dir, nome) if base_dir else nome
             if os.path.isfile(percorso):
                 return percorso
