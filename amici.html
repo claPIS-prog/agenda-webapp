@@ -243,6 +243,12 @@ function apiHeaders() {
 function apriPaginaListaAmici(event) {
     if (event) event.preventDefault();
     const targetUrl = new URL('lista_amici.html', window.location.href).toString();
+    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.openLink === 'function') {
+        try {
+            window.Telegram.WebApp.openLink(targetUrl);
+            return;
+        } catch (_) {}
+    }
     window.location.href = targetUrl;
 }
 
@@ -504,7 +510,7 @@ async function salvaAmico() {
         const res = await fetch('/api/amici', {
             method: 'POST',
             headers: apiHeaders(),
-            body: JSON.stringify({ dati, ...dati })
+            body: JSON.stringify({ dati })
         });
 
         const rawText = await res.text().catch(() => '');

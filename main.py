@@ -608,10 +608,10 @@ except Exception as e:
     print(f"Avviso import routers.crediti: {e}")
 
 try:
-    from amici_3 import router as amici_router
+    from routers.amici import router as amici_router
     app.include_router(amici_router)
 except Exception as e:
-    print(f"Avviso import amici_3: {e}")
+    print(f"Avviso import routers.amici: {e}")
 
 
 @app.get("/")
