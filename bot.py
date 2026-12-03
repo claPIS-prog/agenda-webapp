@@ -173,12 +173,58 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_state[user_id] = 'waiting_password'
     await update.message.reply_text("🔒 Inserisci la password:")
 
+def _recupera_password_amico(telegram_id: int) -> str | None:
+    """Restituisce la password dell'amico se esiste e è attivo, altrimenti None."""
+    if not DATABASE_URL:
+        return None
+    conn = None
+    try:
+        conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT password, stato FROM amici
+                WHERE telegram_id = %s
+                LIMIT 1
+                """,
+                (str(telegram_id),)
+            )
+            row = cur.fetchone()
+            if not row:
+                # Prova come intero
+                cur.execute(
+                    "SELECT password, stato FROM amici WHERE telegram_id = %s LIMIT 1",
+                    (telegram_id,)
+                )
+                row = cur.fetchone()
+            if not row:
+                return None
+            stato = str(row.get("stato") or "").strip().lower()
+            if stato != "attivo":
+                return None
+            pwd = str(row.get("password") or "").strip()
+            return pwd if pwd else None
+    except Exception as e:
+        logging.getLogger(__name__).warning(f"Errore lettura password amici per telegram_id={telegram_id}: {e}")
+        return None
+    finally:
+        if conn is not None:
+            conn.close()
+
+
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     user_id = user.id
     text = update.message.text
     if user_state.get(user_id) == 'waiting_password':
-        if text == BOT_PASSWORD:
+        # Prima controlla se è un amico con password propria
+        pwd_amico = _recupera_password_amico(user_id)
+        password_ok = False
+        if pwd_amico and text == pwd_amico:
+            password_ok = True
+        elif text == BOT_PASSWORD:
+            password_ok = True
+        if password_ok:
             user_state[user_id] = 'authenticated'
             nome_nominativo = await get_nome_nominativo(user)
             await update.message.reply_text("✅ Password corretta!", reply_markup=get_main_keyboard())
