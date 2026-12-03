@@ -1045,8 +1045,10 @@ function aggiornaRiepilogo(dati, records, movimentiCrediti, payload) {
 
     const elTotPag = document.getElementById('totale-pagamenti');
     const rowTotPag = elTotPag.closest('.summary-row');
-    elTotPag.textContent = `€ ${calc.totalePagamenti.toFixed(2)}`;
-    if (calc.totalePagamenti < 0) {
+    const val = calc.totalePagamenti;
+    // Mostra sempre il segno se negativo, es. € -210.00
+    elTotPag.textContent = `€ ${val.toFixed(2)}`;
+    if (val < 0) {
         elTotPag.style.color = '#c62828';
         elTotPag.style.fontWeight = '800';
         if (rowTotPag) {
