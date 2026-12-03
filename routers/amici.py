@@ -7,6 +7,19 @@ from db import db_conn, get_current_user
 BASE_DIR = Path(__file__).resolve().parent
 router = APIRouter()
 
+COLONNE_AMICI = [
+    "id",
+    "nome",
+    "telegram_id",
+    "password",
+    "stato",
+    "data_inizio",
+    "data_revoca",
+    "data_fine",
+    "note",
+    "permessi_json",
+]
+
 
 def _parse_permessi(raw_val) -> dict:
     if isinstance(raw_val, dict):
@@ -35,6 +48,14 @@ def _data_str(val) -> str:
     return str(val)[:10]
 
 
+def _data_it(val) -> str:
+    s = _data_str(val)
+    if len(s) == 10 and s[4] == "-" and s[7] == "-":
+        yyyy, mm, dd = s.split("-")
+        return f"{dd}/{mm}/{yyyy}"
+    return s
+
+
 def _ensure_schema(cur) -> None:
     cur.execute(
         """
@@ -53,6 +74,7 @@ def _ensure_schema(cur) -> None:
         );
         """
     )
+    cur.execute("ALTER TABLE amici ADD COLUMN IF NOT EXISTS nome TEXT DEFAULT '';")
     cur.execute("ALTER TABLE amici ADD COLUMN IF NOT EXISTS telegram_id TEXT DEFAULT '';")
     cur.execute("ALTER TABLE amici ADD COLUMN IF NOT EXISTS password TEXT DEFAULT '';")
     cur.execute("ALTER TABLE amici ADD COLUMN IF NOT EXISTS stato TEXT DEFAULT 'Attivo';")
@@ -61,6 +83,55 @@ def _ensure_schema(cur) -> None:
     cur.execute("ALTER TABLE amici ADD COLUMN IF NOT EXISTS data_fine DATE;")
     cur.execute("ALTER TABLE amici ADD COLUMN IF NOT EXISTS note TEXT DEFAULT '';")
     cur.execute("ALTER TABLE amici ADD COLUMN IF NOT EXISTS permessi_json JSONB DEFAULT '{}'::jsonb;")
+
+
+def _formatta_record(r) -> dict:
+    if isinstance(r, dict):
+        raw = dict(r)
+        permessi = _parse_permessi(raw.get("permessi_json"))
+        d_inizio = _data_str(raw.get("data_inizio"))
+        d_revoca = _data_str(raw.get("data_revoca"))
+        d_fine = _data_str(raw.get("data_fine"))
+        nome = raw.get("nome") or ""
+        tg_id = raw.get("telegram_id") or ""
+        pwd = raw.get("password") or ""
+        stato = raw.get("stato") or "Attivo"
+        note = raw.get("note") or ""
+        rec_id = raw.get("id")
+    else:
+        permessi = _parse_permessi(r[9])
+        d_inizio = _data_str(r[5])
+        d_revoca = _data_str(r[6])
+        d_fine = _data_str(r[7])
+        rec_id = r[0]
+        nome = r[1] or ""
+        tg_id = r[2] or ""
+        pwd = r[3] or ""
+        stato = r[4] or "Attivo"
+        note = r[8] or ""
+
+    return {
+        "id": rec_id,
+        "nome": nome,
+        "nominativo": nome,
+        "telegram_id": tg_id,
+        "user_id": tg_id,
+        "password": pwd,
+        "stato": stato,
+        "data_inizio": d_inizio,
+        "data_revoca": d_revoca,
+        "data_fine": d_fine,
+        "data_inizio_it": _data_it(d_inizio),
+        "data_revoca_it": _data_it(d_revoca),
+        "data_fine_it": _data_it(d_fine),
+        "data_inizio_validita": d_inizio,
+        "data_fine_validita": d_fine,
+        "note": note,
+        "informazioni": note,
+        "permessi": permessi,
+        "permessi_json": permessi,
+        "permessi_attivi": sum(1 for v in permessi.values() if bool(v)),
+    }
 
 
 @router.get("/amici.html")
@@ -79,9 +150,52 @@ def pagina_lista_amici():
     return FileResponse(percorso)
 
 
+@router.get("/api/amici/schema")
+def schema_amici(request: Request):
+    """Verifica e allinea le colonne della tabella amici e restituisce lo schema attivo."""
+    get_current_user(request)
+    conn = None
+    try:
+        conn = db_conn()
+        with conn.cursor() as cur:
+            _ensure_schema(cur)
+            cur.execute(
+                """
+                SELECT column_name, data_type
+                FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'amici'
+                ORDER BY ordinal_position;
+                """
+            )
+            cols = cur.fetchall() or []
+        conn.commit()
+        colonne = [
+            {"column_name": c["column_name"], "data_type": c["data_type"]}
+            if isinstance(c, dict)
+            else {"column_name": c[0], "data_type": c[1]}
+            for c in cols
+        ]
+        return {"ok": True, "colonne": colonne}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        if conn is not None:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+        raise HTTPException(status_code=500, detail=f"Errore schema amici: {exc}") from exc
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
 @router.get("/api/amici")
 def lista_amici(request: Request):
-    """Restituisce la lista completa degli amici."""
+    """Restituisce la lista completa degli amici con tutti i campi."""
     get_current_user(request)
     conn = None
     try:
@@ -99,47 +213,7 @@ def lista_amici(request: Request):
             )
             rows = cur.fetchall() or []
             conn.commit()
-            risultato = []
-            for r in rows:
-                if isinstance(r, dict):
-                    record = dict(r)
-                    permessi = _parse_permessi(record.get("permessi_json"))
-                    d_inizio = _data_str(record.get("data_inizio"))
-                    d_revoca = _data_str(record.get("data_revoca"))
-                    d_fine = _data_str(record.get("data_fine"))
-                    record["nome"] = record.get("nome") or ""
-                    record["telegram_id"] = record.get("telegram_id") or ""
-                    record["password"] = record.get("password") or ""
-                    record["stato"] = record.get("stato") or "Attivo"
-                    record["data_inizio"] = d_inizio
-                    record["data_revoca"] = d_revoca
-                    record["data_fine"] = d_fine
-                    record["data_inizio_validita"] = d_inizio
-                    record["data_fine_validita"] = d_fine
-                    record["note"] = record.get("note") or ""
-                else:
-                    permessi = _parse_permessi(r[9])
-                    d_inizio = _data_str(r[5])
-                    d_revoca = _data_str(r[6])
-                    d_fine = _data_str(r[7])
-                    record = {
-                        "id": r[0],
-                        "nome": r[1] or "",
-                        "telegram_id": r[2] or "",
-                        "password": r[3] or "",
-                        "stato": r[4] or "Attivo",
-                        "data_inizio": d_inizio,
-                        "data_revoca": d_revoca,
-                        "data_fine": d_fine,
-                        "data_inizio_validita": d_inizio,
-                        "data_fine_validita": d_fine,
-                        "note": r[8] or "",
-                    }
-                record["permessi"] = permessi
-                record["permessi_json"] = permessi
-                record["permessi_attivi"] = sum(1 for v in permessi.values() if bool(v))
-                risultato.append(record)
-            return risultato
+            return [_formatta_record(r) for r in rows]
     except HTTPException:
         raise
     except Exception as exc:
@@ -162,25 +236,25 @@ def lista_amici(request: Request):
 
 @router.post("/api/amici")
 async def salva_amico(payload: dict, request: Request):
-    """Aggiorna rigorosamente il record con ID indicato o inserisce un nuovo record se l'ID non esiste."""
+    """Aggiorna il record con ID indicato o inserisce un nuovo record se l'ID non è presente."""
     get_current_user(request)
+
     dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else payload
-    
-    # Estrai tutti i campi dal payload
+
     nome = str(dati.get("nome") or dati.get("nominativo") or "").strip()
     if not nome or nome == "72":
         raise HTTPException(status_code=400, detail="Nome amico non valido.")
-    
+
     telegram_id = str(dati.get("telegram_id") or dati.get("user_id") or "").strip()
     password = str(dati.get("password") or "").strip()
     stato = str(dati.get("stato") or "Attivo").strip()
-    data_inizio = str(dati.get("data_inizio") or dati.get("data_inizio_validita") or "").strip()
-    data_revoca = str(dati.get("data_revoca") or "").strip()
-    data_fine = str(dati.get("data_fine") or dati.get("data_fine_validita") or "").strip()
+    data_inizio = _data_str(dati.get("data_inizio") or dati.get("data_inizio_validita") or "").strip()
+    data_revoca = _data_str(dati.get("data_revoca") or "").strip()
+    data_fine = _data_str(dati.get("data_fine") or dati.get("data_fine_validita") or "").strip()
     note = str(dati.get("note") or dati.get("informazioni") or "").strip()
     permessi = _parse_permessi(dati.get("permessi"))
     permessi_json = json.dumps(permessi)
-    
+
     raw_id = dati.get("id")
     amico_id = None
     if raw_id is not None and str(raw_id).strip() != "":
@@ -190,14 +264,14 @@ async def salva_amico(payload: dict, request: Request):
                 amico_id = parsed_id
         except ValueError:
             amico_id = None
-    
+
     conn = None
     try:
         conn = db_conn()
         with conn.cursor() as cur:
             _ensure_schema(cur)
+
             if amico_id is not None:
-                # Aggiorna ESCLUSIVAMENTE il record con questo ID (mai fare fallback sul nome!)
                 cur.execute(
                     """
                     UPDATE amici SET
@@ -211,7 +285,8 @@ async def salva_amico(payload: dict, request: Request):
                         note = %s,
                         permessi_json = %s::jsonb
                     WHERE id = %s
-                    RETURNING id;
+                    RETURNING id, nome, telegram_id, password, stato,
+                              data_inizio, data_revoca, data_fine, note, permessi_json;
                     """,
                     (
                         nome,
@@ -241,7 +316,8 @@ async def salva_amico(payload: dict, request: Request):
                         nome, telegram_id, password, stato,
                         data_inizio, data_revoca, data_fine, note, permessi_json
                     ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
-                    RETURNING id;
+                    RETURNING id, nome, telegram_id, password, stato,
+                              data_inizio, data_revoca, data_fine, note, permessi_json;
                     """,
                     (
                         nome,
@@ -257,8 +333,28 @@ async def salva_amico(payload: dict, request: Request):
                 )
                 row = cur.fetchone()
                 nuovo_id = _estrai_id(row)
+
         conn.commit()
-        return {"ok": True, "id": nuovo_id, "permessi": permessi}
+        record_salvato = _formatta_record(row) if row else {
+            "id": nuovo_id,
+            "nome": nome,
+            "nominativo": nome,
+            "telegram_id": telegram_id,
+            "password": password,
+            "stato": stato,
+            "data_inizio": data_inizio,
+            "data_revoca": data_revoca,
+            "data_fine": data_fine,
+            "note": note,
+            "permessi": permessi,
+        }
+        return {
+            "ok": True,
+            "id": nuovo_id,
+            "permessi": permessi,
+            "record": record_salvato,
+        }
+
     except HTTPException:
         raise
     except Exception as exc:
