@@ -28,7 +28,7 @@ body {
     border-bottom: 1px solid #e0e0e0;
     position: sticky; top: 0; z-index: 100;
     display: flex; justify-content: space-between; align-items: center;
-    gap: 8px;
+    gap: 8px; flex-wrap: wrap;
 }
 .header h2 { font-size: 19px; font-weight: 700; }
 .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
@@ -41,6 +41,7 @@ body {
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    text-decoration: none;
 }
 .total-badge {
     background: var(--tg-theme-button-color);
@@ -127,9 +128,10 @@ body {
     flex-wrap: wrap;
     gap: 10px;
 }
-.card-actions { display: flex; gap: 8px; }
+.card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn-act {
     flex: 1;
+    min-width: 100px;
     padding: 8px 10px;
     border: none;
     border-radius: 8px;
@@ -287,7 +289,7 @@ body {
 .perm-item input[type="checkbox"] {
     width: 16px; height: 16px; margin: 0; cursor: pointer; flex-shrink: 0;
 }
-.modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+.modal-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .btn-primary {
     flex: 1; padding: 10px; border: none; border-radius: 8px;
     background: #27ae60; color: #ffffff; font-size: 14px; font-weight: 700; cursor: pointer;
@@ -314,6 +316,7 @@ body {
 <div class="header">
     <h2>📋 Lista Amici</h2>
     <div class="header-right">
+        <a href="amici.html" class="btn-refresh">👥 Form Amici</a>
         <button type="button" class="btn-refresh" onclick="caricaLista()">🔄 Aggiorna</button>
         <div class="total-badge" id="total-badge">Totale: 0</div>
     </div>
@@ -393,7 +396,7 @@ body {
             </div>
             <div class="modal-actions">
                 <button type="submit" class="btn-primary">💾 Salva Modifiche</button>
-                <button type="button" class="btn-danger-modal" onclick="cancellaDaModaleModifica()">🗑️ Cancellazione</button>
+                <button type="button" class="btn-danger-modal" onclick="cancellaDaModaleModifica()">🗑️ Cancella</button>
                 <button type="button" class="btn-secondary" onclick="chiudiModale('editModal')">Annulla</button>
             </div>
         </form>
@@ -438,23 +441,11 @@ function normalizzaStato(val) {
 }
 
 function avvisa(titolo, testo) {
-    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.showPopup === 'function') {
-        try {
-            window.Telegram.WebApp.showPopup({ title: titolo, message: testo, buttons: [{ type: 'ok' }] });
-            return;
-        } catch (_) {}
-    }
     alert(`${titolo}\n${testo}`);
 }
 
-function confermaAzione(testo, cb) {
-    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.showConfirm === 'function') {
-        try {
-            window.Telegram.WebApp.showConfirm(testo, cb);
-            return;
-        } catch (_) {}
-    }
-    cb(confirm(testo));
+function confermaAzione(testo) {
+    return confirm(testo);
 }
 
 function estraiArray(raw) {
@@ -670,7 +661,7 @@ function renderLista() {
             <div class="card-actions">
                 <button type="button" class="btn-act btn-note" onclick="apriDettagli('${encodeURIComponent(String(idVal))}')">📝 Note/Dettagli</button>
                 <button type="button" class="btn-act btn-edit" onclick="apriModifica('${encodeURIComponent(String(idVal))}')">✏️ Modifica</button>
-                <button type="button" class="btn-act btn-del" onclick="eliminaElemento('${encodeURIComponent(String(idVal))}')">🗑️ Cancellazione</button>
+                <button type="button" class="btn-act btn-del" onclick="eliminaElemento('${encodeURIComponent(String(idVal))}')">🗑️ Cancella</button>
             </div>
         `;
         container.appendChild(card);
@@ -816,15 +807,15 @@ async function inviaSalvataggio(payload) {
         body: JSON.stringify({ dati: payload, ...payload })
     });
 
-    if (!res.ok) {
-        const errTxt = await res.text().catch(() => '');
-        throw new Error(`HTTP ${res.status}${errTxt ? ': ' + errTxt.slice(0, 140) : ''}`);
-    }
-
+    const errTxt = await res.text().catch(() => '');
     let json = null;
-    try { json = await res.json(); } catch (_) {}
+    try { json = errTxt ? JSON.parse(errTxt) : null; } catch (_) {}
+
+    if (!res.ok) {
+        throw new Error(json?.detail || json?.error || `HTTP ${res.status}${errTxt ? ': ' + errTxt.slice(0, 140) : ''}`);
+    }
     if (!json || typeof json !== 'object' || json.ok === false || json.success === false || json.error) {
-        throw new Error(json?.error || json?.message || 'Salvataggio non confermato dal server');
+        throw new Error(json?.detail || json?.error || json?.message || 'Salvataggio non confermato dal server');
     }
     return json;
 }
@@ -865,7 +856,7 @@ async function salvaModifica(event) {
     }
 }
 
-async function eseguiEliminazioneRecord(it, idxFallback = 0) {
+async function eseguiEliminazioneRecord(it) {
     if (!it) return;
     const idVal = it.id;
     if (idVal === undefined || idVal === null || String(idVal).trim() === '') {
@@ -889,36 +880,32 @@ async function eseguiEliminazioneRecord(it, idxFallback = 0) {
     await caricaLista();
 }
 
-function eliminaElemento(idEncoded) {
+async function eliminaElemento(idEncoded) {
     const it = trovaElemento(idEncoded);
     if (!it) return;
     const etichetta = nomeVoce(it) || it.id || 'record';
-    confermaAzione(`Eliminare "${etichetta}"?`, async (ok) => {
-        if (!ok) return;
-        try {
-            await eseguiEliminazioneRecord(it);
-            avvisa('✅ Eliminato', 'Record cancellato dal database.');
-        } catch (e) {
-            avvisa('❌ Errore', e.message);
-        }
-    });
+    if (!confermaAzione(`Eliminare "${etichetta}"?`)) return;
+    try {
+        await eseguiEliminazioneRecord(it);
+        avvisa('✅ Eliminato', 'Record cancellato dal database.');
+    } catch (e) {
+        avvisa('❌ Errore', e.message);
+    }
 }
 
-function cancellaDaModaleModifica() {
+async function cancellaDaModaleModifica() {
     const idRaw = document.getElementById('edit-id').value;
-    const it = items.find((rec, idx) => String(rec.id ?? idx) === String(idRaw));
+    const it = trovaElemento(idRaw);
     if (!it) return;
     const etichetta = nomeVoce(it) || it.id || 'record';
-    confermaAzione(`Cancellare definitivamente "${etichetta}"?`, async (ok) => {
-        if (!ok) return;
-        try {
-            await eseguiEliminazioneRecord(it);
-            chiudiModale('editModal');
-            avvisa('✅ Eliminato', 'Record cancellato dal database.');
-        } catch (e) {
-            avvisa('❌ Errore', e.message);
-        }
-    });
+    if (!confermaAzione(`Cancellare definitivamente "${etichetta}"?`)) return;
+    try {
+        await eseguiEliminazioneRecord(it);
+        chiudiModale('editModal');
+        avvisa('✅ Eliminato', 'Record cancellato dal database.');
+    } catch (e) {
+        avvisa('❌ Errore', e.message);
+    }
 }
 
 function chiudiModale(id) {
