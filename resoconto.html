@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Resoconto — AgendaGest</title>
+<title>RESOCONTO — AgendaGest</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root {
@@ -19,30 +19,24 @@
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background-color: var(--tg-theme-secondary-bg-color);
-    margin: 0; padding: 0; color: var(--tg-theme-text-color);
+    margin: 0;
+    padding: 0 0 18px 0;
+    color: var(--tg-theme-text-color);
 }
 .header {
     background-color: var(--tg-theme-bg-color);
-    padding: 15px; text-align: center;
+    padding: 15px;
+    text-align: center;
     border-bottom: 1px solid #e0e0e0;
-    position: sticky; top: 0; z-index: 100;
+    position: sticky;
+    top: 0;
+    z-index: 100;
 }
-.header h2 { font-size: 20px; font-weight: 700; color: var(--tg-theme-text-color); }
-.header-back {
-    position: absolute;
-    top: 15px;
-    right: 15px;
-    background: #e74c3c;
-    color: white;
-    border: none;
-    padding: 6px 12px;
-    border-radius: 16px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: none;
+.header h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--tg-theme-text-color);
 }
-.header-back:active { opacity: 0.8; }
 .filters {
     background: #5a7fa8;
     color: white;
@@ -50,25 +44,61 @@ body {
     margin: 10px;
     border-radius: 12px;
 }
-.filters h3 { font-size: 16px; margin-bottom: 12px; }
+.filters h3 {
+    font-size: 16px;
+    margin-bottom: 12px;
+}
+.filter-subblock {
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+.filter-subblock-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 8px;
+    opacity: 0.95;
+}
 .filter-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
     margin-bottom: 10px;
 }
-.filter-group { display: flex; flex-direction: column; }
-.filter-group label { font-size: 12px; margin-bottom: 4px; opacity: 0.9; }
-.filter-group select, .filter-group input {
+.filter-row:last-child {
+    margin-bottom: 0;
+}
+.filter-group {
+    display: flex;
+    flex-direction: column;
+}
+.filter-group label {
+    font-size: 12px;
+    margin-bottom: 4px;
+    opacity: 0.92;
+}
+.filter-group select,
+.filter-group input {
     padding: 8px;
     border-radius: 6px;
-    border: 1px solid rgba(255,255,255,0.3);
-    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.22);
     color: white;
-    font-size: 14px;
+    font-size: 13px;
     outline: none;
+    width: 100%;
 }
-.filter-group select option { color: #333; background: white; }
+.filter-group input::placeholder {
+    color: rgba(255, 255, 255, 0.78);
+}
+.filter-group select option {
+    color: #333;
+    background: white;
+}
 .btn-refresh {
     width: 100%;
     padding: 10px;
@@ -81,23 +111,27 @@ body {
     cursor: pointer;
     margin-top: 10px;
 }
-.btn-refresh:active { background: #219a52; }
-.btn-clear {
+.btn-refresh:active {
+    background: #219a52;
+}
+.btn-reset {
     width: 100%;
-    padding: 10px;
-    background: #95a5a6;
+    padding: 9px;
+    background: rgba(255, 255, 255, 0.2);
     color: white;
-    border: none;
+    border: 1px solid rgba(255, 255, 255, 0.35);
     border-radius: 8px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     margin-top: 8px;
 }
-.btn-clear:active { background: #7f8c8d; }
+.btn-reset:active {
+    background: rgba(255, 255, 255, 0.3);
+}
 .nominativi-section {
     background: #fff3e0;
-    padding: 12px;
+    padding: 12px 15px;
     margin: 10px;
     border-radius: 12px;
     border-left: 4px solid #f39c12;
@@ -109,14 +143,6 @@ body {
     margin-bottom: 8px;
     text-transform: uppercase;
 }
-.nominativi-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 4px 0;
-    font-size: 14px;
-}
-.nominativi-row .label { color: #555; }
-.nominativi-row .value { font-weight: 600; color: #2c3e50; }
 .summary {
     background: #e8f5e9;
     padding: 15px;
@@ -124,8 +150,12 @@ body {
     border-radius: 12px;
     border-left: 4px solid #27ae60;
 }
-.summary-section { margin-bottom: 12px; }
-.summary-section:last-child { margin-bottom: 0; }
+.summary-section {
+    margin-bottom: 14px;
+}
+.summary-section:last-child {
+    margin-bottom: 0;
+}
 .summary-section h4 {
     font-size: 13px;
     font-weight: 700;
@@ -133,25 +163,70 @@ body {
     margin-bottom: 8px;
     text-transform: uppercase;
 }
-.summary-row {
+
+.two-col-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+}
+@media (max-width: 420px) {
+    .two-col-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.summary-row,
+.nominativi-row {
     display: flex;
     justify-content: space-between;
-    padding: 4px 0;
-    font-size: 14px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 9px;
+    font-size: 13px;
+    background: rgba(255, 255, 255, 0.68);
+    border-radius: 7px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
 }
-.summary-row .label { color: #555; }
-.summary-row .value { font-weight: 600; color: #2c3e50; }
-.summary-row .value.red { color: #e74c3c; }
-.summary-row.total {
-    border-top: 2px solid #27ae60;
-    padding-top: 8px;
-    margin-top: 8px;
+.summary-row .label,
+.nominativi-row .label {
+    color: #444;
+    line-height: 1.25;
+}
+.summary-row .value,
+.nominativi-row .value {
     font-weight: 700;
+    color: #2c3e50;
+    white-space: nowrap;
+}
+
+.summary-row.row-acquisto {
+    background: #ffebee;
+    border-color: #ef9a9a;
+}
+.summary-row.row-acquisto .label {
+    color: #b71c1c;
+    font-weight: 600;
+}
+.summary-row.row-acquisto .value {
+    color: #c62828;
+    font-weight: 800;
+}
+
+.error-banner {
+    margin: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: #ffebee;
+    color: #b71c1c;
+    border: 1px solid #ef9a9a;
+    font-size: 13px;
+    text-align: center;
+    display: none;
+    word-break: break-word;
 }
 #loading {
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(255,255,255,0.9);
+    background: rgba(255, 255, 255, 0.9);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -166,316 +241,847 @@ body {
 <div id="loading">⏳ Caricamento...</div>
 
 <div class="header">
-    <h2>📑 Resoconto</h2>
-    <button class="header-back" onclick="window.location.href='contabilita.html'">← Contabilità</button>
+    <h2>🧮 Resoconto</h2>
 </div>
 
 <div class="filters">
-    <h3>🔍 Filtri Periodo, Nominativi e Reseller</h3>
-    <div class="filter-row">
-        <div class="filter-group">
-            <label>Data DA (GG/MM/AAAA):</label>
-            <input type="date" id="filter-data-da">
+    <h3>🔍 FILTRI</h3>
+
+    <div class="filter-subblock">
+        <div class="filter-subblock-title">1) Sezione Crediti</div>
+        <div class="filter-row">
+            <div class="filter-group">
+                <label for="cred_rich_da">Crediti Richiesti DA:</label>
+                <input type="date" id="cred_rich_da">
+            </div>
+            <div class="filter-group">
+                <label for="cred_rich_a">Crediti Richiesti A:</label>
+                <input type="date" id="cred_rich_a">
+            </div>
         </div>
-        <div class="filter-group">
-            <label>Data A (GG/MM/AAAA):</label>
-            <input type="date" id="filter-data-a">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label for="cred_dati_da">Crediti Dati DA:</label>
+                <input type="date" id="cred_dati_da">
+            </div>
+            <div class="filter-group">
+                <label for="cred_dati_a">Crediti Dati A:</label>
+                <input type="date" id="cred_dati_a">
+            </div>
         </div>
-    </div>
-    <div class="filter-row">
-        <div class="filter-group">
-            <label>Nominativo DA:</label>
-            <select id="filter-nominativo-da">
-                <option value="">-- Tutti --</option>
-            </select>
-        </div>
-        <div class="filter-group">
-            <label>Nominativo A:</label>
-            <select id="filter-nominativo-a">
-                <option value="">-- Tutti --</option>
-            </select>
-        </div>
-    </div>
-    <div class="filter-row">
-        <div class="filter-group">
-            <label>Reseller DA:</label>
-            <select id="filter-reseller-da">
-                <option value="">-- Tutti --</option>
-            </select>
-        </div>
-        <div class="filter-group">
-            <label>Reseller A:</label>
-            <select id="filter-reseller-a">
-                <option value="">-- Tutti --</option>
-            </select>
+        <div class="filter-row">
+            <div class="filter-group">
+                <label for="cred_sald_da">Crediti Saldati DA:</label>
+                <input type="date" id="cred_sald_da">
+            </div>
+            <div class="filter-group">
+                <label for="cred_sald_a">Crediti Saldati A:</label>
+                <input type="date" id="cred_sald_a">
+            </div>
         </div>
     </div>
-    <button class="btn-refresh" onclick="caricaDati()">🔄 Aggiorna Calcoli</button>
-    <button class="btn-clear" onclick="pulisciFiltri()">🧹 Pulisci Filtri</button>
+
+    <div class="filter-subblock">
+        <div class="filter-subblock-title">2) Sezione Pagamenti</div>
+        <div class="filter-row">
+            <div class="filter-group">
+                <label for="pag_conc_da">Concordati DA:</label>
+                <input type="date" id="pag_conc_da">
+            </div>
+            <div class="filter-group">
+                <label for="pag_conc_a">Concordati A:</label>
+                <input type="date" id="pag_conc_a">
+            </div>
+        </div>
+        <div class="filter-row">
+            <div class="filter-group">
+                <label for="pag_acc_da">Acconti DA:</label>
+                <input type="date" id="pag_acc_da">
+            </div>
+            <div class="filter-group">
+                <label for="pag_acc_a">Acconti A:</label>
+                <input type="date" id="pag_acc_a">
+            </div>
+        </div>
+        <div class="filter-row">
+            <div class="filter-group">
+                <label for="pag_sald_da">Saldati DA:</label>
+                <input type="date" id="pag_sald_da">
+            </div>
+            <div class="filter-group">
+                <label for="pag_sald_a">Saldati A:</label>
+                <input type="date" id="pag_sald_a">
+            </div>
+        </div>
+    </div>
+
+    <div class="filter-subblock">
+        <div class="filter-subblock-title">3) Nominativi, Reseller & Crediti</div>
+        <div class="filter-row">
+            <div class="filter-group">
+                <label for="nom_da">Nominativo DA:</label>
+                <input type="text" id="nom_da" list="dlNominativi" placeholder="-- Tutti --">
+            </div>
+            <div class="filter-group">
+                <label for="nom_a">Nominativo A:</label>
+                <input type="text" id="nom_a" list="dlNominativi" placeholder="-- Tutti --">
+            </div>
+        </div>
+        <div class="filter-row">
+            <div class="filter-group">
+                <label for="res_da">Reseller DA:</label>
+                <input type="text" id="res_da" list="dlReseller" placeholder="-- Tutti --">
+            </div>
+            <div class="filter-group">
+                <label for="res_a">Reseller A:</label>
+                <input type="text" id="res_a" list="dlReseller" placeholder="-- Tutti --">
+            </div>
+        </div>
+        <div class="filter-row">
+            <div class="filter-group">
+                <label for="filter-credito">Crediti:</label>
+                <select id="filter-credito">
+                    <option value="">-- Tutti --</option>
+                </select>
+            </div>
+            <div class="filter-group"></div>
+        </div>
+        <datalist id="dlNominativi"></datalist>
+        <datalist id="dlReseller"></datalist>
+    </div>
+
+    <button type="button" class="btn-refresh" onclick="caricaDati()">🔄 Aggiorna Calcoli</button>
+    <button type="button" class="btn-reset" onclick="resetFiltri()">🧹 Pulisci Filtri</button>
 </div>
 
+<div id="error-banner" class="error-banner"></div>
+
 <div class="nominativi-section" id="nominativi-section" style="display:none;">
-    <h4>📋 NOMINATIVI INTERESSATI:</h4>
-    <div class="nominativi-row">
-        <span class="label">Nuovi:</span>
-        <span class="value" id="count-nuovi">n.0</span>
-    </div>
-    <div class="nominativi-row">
-        <span class="label">Rinnovati:</span>
-        <span class="value" id="count-rinnovi">n.0</span>
-    </div>
-    <div class="nominativi-row">
-        <span class="label">Omaggi:</span>
-        <span class="value" id="count-omaggi">n.0</span>
+    <h4>📋 Nominativi interessati:</h4>
+    <div class="two-col-grid">
+        <div class="nominativi-row">
+            <span class="label">Nuovi:</span>
+            <span class="value" id="count-nuovi">n.0</span>
+        </div>
+        <div class="nominativi-row">
+            <span class="label">Rinnovati:</span>
+            <span class="value" id="count-rinnovi">n.0</span>
+        </div>
+        <div class="nominativi-row">
+            <span class="label">Omaggi:</span>
+            <span class="value" id="count-omaggi">n.0</span>
+        </div>
     </div>
 </div>
 
 <div class="summary" id="summary-section" style="display:none;">
     <div class="summary-section">
         <h4>💰 PAGAMENTI</h4>
-        <div class="summary-row">
-            <span class="label">Rinnovi Nuovi:</span>
-            <span class="value" id="importo-nuovi">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Rinnovi Rinnovati:</span>
-            <span class="value" id="importo-rinnovi">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Rinnovi Omaggi:</span>
-            <span class="value" id="importo-omaggi">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Pagamenti per Acquisti:</span>
-            <span class="value red" id="pagamenti-acquisti">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Concordati su Rinnovi:</span>
-            <span class="value" id="concordati-rinnovi">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Acconti su Rinnovi:</span>
-            <span class="value" id="acconti-rinnovi">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Saldati su Rinnovi:</span>
-            <span class="value" id="saldati-rinnovi">€ 0.00</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Da Avere su Rinnovi:</span>
-            <span class="value" id="da-avere-rinnovi">€ 0.00</span>
+        <div class="two-col-grid">
+            <div class="summary-row">
+                <span class="label">Rinnovi Nuovi:</span>
+                <span class="value" id="importo-nuovi">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Rinnovi Rinnovati:</span>
+                <span class="value" id="importo-rinnovi">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Rinnovi Omaggi:</span>
+                <span class="value" id="importo-omaggi">€ 0.00</span>
+            </div>
+            <div class="summary-row row-acquisto">
+                <span class="label">Pagamenti per Acquisti:</span>
+                <span class="value" id="pagamenti-acquisti">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Concordati su Rinnovi:</span>
+                <span class="value" id="pagamenti-concordati">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Acconti su Rinnovi:</span>
+                <span class="value" id="pagamenti-acconti">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Saldati su Rinnovi:</span>
+                <span class="value" id="pagamenti-saldati">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Da Avere su Rinnovi:</span>
+                <span class="value" id="pagamenti-da-avere">€ 0.00</span>
+            </div>
         </div>
     </div>
+
     <div class="summary-section">
         <h4>🎫 CREDITI</h4>
-        <div class="summary-row">
-            <span class="label">Crediti Dati:</span>
-            <span class="value" id="crediti-dati">0</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Crediti Omaggi:</span>
-            <span class="value" id="crediti-omaggi">0</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Crediti da Saldare:</span>
-            <span class="value" id="crediti-saldare">0</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Crediti Saldati:</span>
-            <span class="value" id="crediti-saldati">0</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Credito Stock Iniziale:</span>
-            <span class="value" id="crediti-stock">0</span>
-        </div>
-        <div class="summary-row">
-            <span class="label">Crediti Acquistati:</span>
-            <span class="value" id="crediti-acquistati">0</span>
+        <div class="two-col-grid">
+            <div class="summary-row">
+                <span class="label">Crediti Dati:</span>
+                <span class="value" id="crediti-dati">0</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Crediti Omaggi:</span>
+                <span class="value" id="crediti-omaggi">0</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Crediti da Saldare:</span>
+                <span class="value" id="crediti-da-saldare">0</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Crediti Saldati:</span>
+                <span class="value" id="crediti-saldati">0</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">Crediti Stock Iniziale:</span>
+                <span class="value" id="crediti-stock-iniziale">0</span>
+            </div>
+            <div class="summary-row row-acquisto">
+                <span class="label">Crediti Acquistati:</span>
+                <span class="value" id="crediti-acquistati">0</span>
+            </div>
         </div>
     </div>
+
     <div class="summary-section">
         <h4>📊 TOTALE GENERALE</h4>
-        <div class="summary-row total">
-            <span class="label">a) Pagamenti:</span>
-            <span class="value red" id="totale-pagamenti">€ 0.00</span>
-        </div>
-        <div class="summary-row total">
-            <span class="label">b) Crediti:</span>
-            <span class="value" id="totale-crediti">Nr. 0</span>
+        <div class="two-col-grid">
+            <div class="summary-row">
+                <span class="label">a) Pagamenti:</span>
+                <span class="value" id="totale-pagamenti">€ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="label">b) Crediti:</span>
+                <span class="value" id="totale-crediti">Nr. 0</span>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
-const tg = window.Telegram.WebApp;
-tg.expand();
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+if (tg && typeof tg.expand === 'function') {
+    tg.expand();
+}
+if (tg && tg.themeParams) {
+    document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
+    document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#000000');
+    document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
+    document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.themeParams.secondary_bg_color || '#f4f4f5');
+}
 
-document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
-document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#000000');
-document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
-document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.themeParams.secondary_bg_color || '#f4f4f5');
+const CAMPI_DATA_A = [
+    "cred_rich_a",
+    "cred_dati_a",
+    "cred_sald_a",
+    "pag_conc_a",
+    "pag_acc_a",
+    "pag_sald_a"
+];
 
-let allNominativi = [];
-let allReseller = [];
+let allRecords = [];
+let allCreditiMovimenti = [];
 
-async function caricaNominativi() {
+function getAuthHeaders() {
+    const headers = { "Content-Type": "application/json" };
     try {
-        const res = await fetch('/api/nominativi?nocache=' + Date.now());
-        if (res.ok) {
-            allNominativi = await res.json();
-            const selectDa = document.getElementById('filter-nominativo-da');
-            const selectA = document.getElementById('filter-nominativo-a');
-            selectDa.innerHTML = '<option value="">-- Tutti --</option>';
-            selectA.innerHTML = '<option value="">-- Tutti --</option>';
-            allNominativi.forEach(n => {
-                const nome = n.nominativo || 'N/D';
-                selectDa.innerHTML += `<option value="${nome}">${nome}</option>`;
-                selectA.innerHTML += `<option value="${nome}">${nome}</option>`;
+        if (tg && tg.initData) {
+            headers["X-Telegram-Init-Data"] = tg.initData;
+        }
+    } catch (e) {}
+    return headers;
+}
+
+function oggiIso() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function impostaDateSistema() {
+    const oggi = oggiIso();
+    CAMPI_DATA_A.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = oggi;
+    });
+}
+
+function toNumCalcoli(val, fallback = 0) {
+    if (val === undefined || val === null || String(val).trim() === '') return fallback;
+    if (typeof val === 'number') return Number.isFinite(val) ? val : fallback;
+    let s = String(val).replace(/€/g, '').replace(/nr\.?/gi, '').trim();
+    if (!s) return fallback;
+    if (s.includes(',') && s.includes('.')) {
+        s = s.replace(/\./g, '').replace(',', '.');
+    } else if (s.includes(',')) {
+        s = s.replace(',', '.');
+    }
+    const n = Number(s.replace(/[^\d.-]/g, ''));
+    return Number.isFinite(n) ? n : fallback;
+}
+
+function formattaValoreCrediti(val) {
+    const n = toNumCalcoli(val, 0);
+    return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '');
+}
+
+function normalizzaDataIso(val) {
+    const raw = String(val || '').trim();
+    if (!raw) return '';
+    const iso = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (iso) {
+        return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+    }
+    const it = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (it) {
+        return `${it[3]}-${it[2].padStart(2, '0')}-${it[1].padStart(2, '0')}`;
+    }
+    return raw.slice(0, 10);
+}
+
+function estraiArray(data) {
+    if (Array.isArray(data)) return data;
+    if (data && typeof data === 'object') {
+        for (const k of ["righe", "items", "dati", "data", "results"]) {
+            if (Array.isArray(data[k])) return data[k];
+        }
+    }
+    return [];
+}
+
+function appiattisciOggetto(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const flat = { ...raw };
+    for (const key of ["dati", "resoconto", "output", "totali", "riepilogo", "data", "result", "crediti", "pagamenti"]) {
+        if (raw[key] && typeof raw[key] === 'object' && !Array.isArray(raw[key])) {
+            Object.assign(flat, appiattisciOggetto(raw[key]));
+        }
+    }
+    return flat;
+}
+
+function leggiChiaveFlessibile(obj, chiavi, fallback = undefined) {
+    if (!obj || typeof obj !== 'object') return fallback;
+    const lowerMap = {};
+    for (const [k, v] of Object.entries(obj)) {
+        lowerMap[k.toLowerCase().replace(/[^a-z0-9]/g, '_')] = v;
+    }
+    for (const k of chiavi) {
+        if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== '') {
+            return obj[k];
+        }
+        const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '_');
+        if (lowerMap[norm] !== undefined && lowerMap[norm] !== null && String(lowerMap[norm]).trim() !== '') {
+            return lowerMap[norm];
+        }
+    }
+    return fallback;
+}
+
+function leggiPayloadFiltri() {
+    impostaDateSistema();
+    const crDa = document.getElementById("cred_rich_da").value;
+    const crA = document.getElementById("cred_rich_a").value;
+    const cdDa = document.getElementById("cred_dati_da").value;
+    const cdA = document.getElementById("cred_dati_a").value;
+    const csDa = document.getElementById("cred_sald_da").value;
+    const csA = document.getElementById("cred_sald_a").value;
+
+    const pcDa = document.getElementById("pag_conc_da").value;
+    const pcA = document.getElementById("pag_conc_a").value;
+    const paDa = document.getElementById("pag_acc_da").value;
+    const paA = document.getElementById("pag_acc_a").value;
+    const psDa = document.getElementById("pag_sald_da").value;
+    const psA = document.getElementById("pag_sald_a").value;
+
+    const tutteDa = [crDa, cdDa, csDa, pcDa, paDa, psDa].filter(Boolean).sort();
+    const tutteA = [crA, cdA, csA, pcA, paA, psA].filter(Boolean).sort();
+    const oggi = oggiIso();
+
+    return {
+        data: oggi,
+        data_da: tutteDa[0] || oggi,
+        data_a: tutteA[tutteA.length - 1] || oggi,
+        crediti_richiesti_da: crDa,
+        crediti_richiesti_a: crA,
+        crediti_dati_da: cdDa,
+        crediti_dati_a: cdA,
+        crediti_saldati_da: csDa,
+        crediti_saldati_a: csA,
+        pagamenti_concordati_da: pcDa,
+        pagamenti_concordati_a: pcA,
+        pagamenti_acconti_da: paDa,
+        pagamenti_acconti_a: paA,
+        pagamenti_saldati_da: psDa,
+        pagamenti_saldati_a: psA,
+        nominativo_da: document.getElementById("nom_da").value.trim(),
+        nominativo_a: document.getElementById("nom_a").value.trim(),
+        reseller_da: document.getElementById("res_da").value.trim(),
+        reseller_a: document.getElementById("res_a").value.trim(),
+        credito: document.getElementById("filter-credito").value.trim()
+    };
+}
+
+function calcolaAcquistiCrediti(movimenti, payload) {
+    let stockIniziale = 0;
+    let acquistati = 0;
+    let pagamentiAcquisti = 0;
+
+    const dataDa = payload.crediti_dati_da || payload.crediti_richiesti_da || '';
+    const dataA = payload.crediti_dati_a || payload.crediti_richiesti_a || '';
+    const resDa = (payload.reseller_da || '').toLowerCase();
+    const resA = (payload.reseller_a || '').toLowerCase();
+    const creditoFiltro = (payload.credito || '').trim().toLowerCase();
+
+    (movimenti || []).forEach(m => {
+        const dataMov = normalizzaDataIso(m.data_acquisto || m.data || '');
+        if (dataDa && dataMov && dataMov < dataDa) return;
+        if (dataA && dataMov && dataMov > dataA) return;
+
+        const fornitoreRaw = String(m.fornitore || m.reseller || '').trim();
+        const fornitoreLower = fornitoreRaw.toLowerCase();
+        if (resDa && fornitoreLower && fornitoreLower < resDa) return;
+        if (resA && fornitoreLower && fornitoreLower > resA) return;
+
+        // Filtro Crediti sui movimenti
+        if (creditoFiltro) {
+            const nomeCred = String(m.nome || m.descrizione || m.credito || m.valore || '').trim().toLowerCase();
+            if (nomeCred && nomeCred !== creditoFiltro && !nomeCred.includes(creditoFiltro)) return;
+        }
+
+        const qta = toNumCalcoli(m.quantita !== undefined ? m.quantita : m.qta, 0);
+        const prezzo = toNumCalcoli(m.importo !== undefined ? m.importo : (m.prezzo !== undefined ? m.prezzo : m.costo), 0);
+        const modPag = String(m.modalita_pagamento || '').trim();
+
+        if (fornitoreLower === 'saldo iniziale' || modPag === '-') {
+            stockIniziale += qta;
+        } else {
+            acquistati += qta;
+            pagamentiAcquisti += prezzo;
+        }
+    });
+
+    return { stockIniziale, acquistati, pagamentiAcquisti };
+}
+
+function calcolaRiepilogoDaRighe(records, datiApi, movimentiCrediti, payload) {
+    let nuovi = 0;
+    let rinnovi = 0;
+    let omaggi = 0;
+    let importoNuovi = 0;
+    let importoRinnovi = 0;
+    let importoOmaggi = 0;
+    let creditiDati = 0;
+    let creditiOmaggi = 0;
+    let creditiDaSaldare = 0;
+    let creditiSaldati = 0;
+    let pagConcordati = 0;
+    let pagAcconti = 0;
+    let pagSaldati = 0;
+    let pagDaAvere = 0;
+
+    (records || []).forEach(r => {
+        const tipo = String(r.tipo || 'nuovo').trim().toLowerCase();
+        const imp = toNumCalcoli(
+            r.importo !== undefined && r.importo !== null && String(r.importo).trim() !== ''
+                ? r.importo
+                : (r.importo_acconto !== undefined && r.importo_acconto !== null && String(r.importo_acconto).trim() !== ''
+                    ? r.importo_acconto
+                    : r.importo_saldo),
+            0
+        );
+        const acconto = toNumCalcoli(r.importo_acconto, 0);
+        const saldoPag = toNumCalcoli(r.importo_saldo, 0);
+        const restaPag = Math.max(0, toNumCalcoli(r.importo_resta, 0));
+
+        const credRich = toNumCalcoli(
+            r.credito_richiesto !== undefined && r.credito_richiesto !== null && String(r.credito_richiesto).trim() !== ''
+                ? r.credito_richiesto
+                : r.num_credito_rich,
+            0
+        );
+        const credDato = toNumCalcoli(
+            r.credito_dato !== undefined && r.credito_dato !== null && String(r.credito_dato).trim() !== ''
+                ? r.credito_dato
+                : r.num_credito_dato,
+            0
+        );
+        const saldoCred = toNumCalcoli(
+            r.saldo_crediti !== undefined && r.saldo_crediti !== null && String(r.saldo_crediti).trim() !== ''
+                ? r.saldo_crediti
+                : (r.SaldoCrediti !== undefined && r.SaldoCrediti !== null && String(r.SaldoCrediti).trim() !== ''
+                    ? r.SaldoCrediti
+                    : r.num_credito_saldo),
+            0
+        );
+        const rawResta = r.credito_resta !== undefined && r.credito_resta !== null && String(r.credito_resta).trim() !== ''
+            ? r.credito_resta
+            : r.num_credito_dare;
+        const credResta = rawResta !== undefined && rawResta !== null && String(rawResta).trim() !== ''
+            ? Math.max(0, toNumCalcoli(rawResta, 0))
+            : Math.max(0, credRich - credDato);
+
+        if (tipo === 'nuovo') {
+            nuovi += 1;
+            importoNuovi += imp;
+            creditiDati += credDato > 0 ? credDato : credRich;
+        } else if (tipo === 'rinnovo') {
+            rinnovi += 1;
+            importoRinnovi += imp;
+            creditiDati += credDato > 0 ? credDato : credRich;
+            pagConcordati += imp;
+            pagAcconti += acconto;
+            pagSaldati += saldoPag;
+            pagDaAvere += restaPag;
+        } else if (tipo === 'omaggio') {
+            omaggi += 1;
+            importoOmaggi += imp;
+            creditiOmaggi += credDato > 0 ? credDato : (credRich > 0 ? credRich : 1);
+        } else {
+            nuovi += 1;
+            importoNuovi += imp;
+            creditiDati += credDato > 0 ? credDato : credRich;
+        }
+
+        creditiDaSaldare += credResta;
+        creditiSaldati += saldoCred;
+    });
+
+    const acquistiCalc = calcolaAcquistiCrediti(movimentiCrediti || [], payload || {});
+    const d = appiattisciOggetto(datiApi || {});
+
+    const apiNuovi = leggiChiaveFlessibile(d, ["nuovi"]);
+    const apiRinnovi = leggiChiaveFlessibile(d, ["rinnovi", "rinnovati"]);
+    const apiOmaggi = leggiChiaveFlessibile(d, ["omaggi"]);
+
+    const apiImpNuovi = leggiChiaveFlessibile(d, ["importo_nuovi"]);
+    const apiImpRinnovi = leggiChiaveFlessibile(d, ["importo_rinnovi"]);
+    const apiImpOmaggi = leggiChiaveFlessibile(d, ["importo_omaggi"]);
+
+    const apiPagAcq = leggiChiaveFlessibile(d, ["pagamenti_per_acquisti", "pagamenti_acquisti", "totale_acquisti"]);
+    const apiPagConc = leggiChiaveFlessibile(d, ["pagamenti_concordati_su_rinnovi", "pagamenti_concordati", "concordati"]);
+    const apiPagAcc = leggiChiaveFlessibile(d, ["pagamenti_in_acconto_su_rinnovi", "pagamenti_acconto_su_rinnovi", "pagamenti_acconti", "acconti"]);
+    const apiPagSald = leggiChiaveFlessibile(d, ["pagamenti_saldati_su_rinnovi", "pagamenti_saldati", "saldati"]);
+    const apiPagDaAv = leggiChiaveFlessibile(d, ["pagamenti_da_avere_su_rinnovi", "pagamenti_da_avere", "da_avere"]);
+
+    const apiCredDati = leggiChiaveFlessibile(d, ["crediti_dati", "crediti_dato"]);
+    const apiCredOmaggi = leggiChiaveFlessibile(d, ["crediti_omaggi"]);
+    const apiCredDaSald = leggiChiaveFlessibile(d, ["crediti_da_saldare", "crediti_residui"]);
+    const apiCredSald = leggiChiaveFlessibile(d, ["crediti_saldati", "crediti_saldato"]);
+    const apiStockIni = leggiChiaveFlessibile(d, ["crediti_stock_iniziale", "crediti_stock", "stock_iniziale", "crediti_iniziali"]);
+    const apiCredAcq = leggiChiaveFlessibile(d, ["crediti_acquistati", "crediti_acquistato", "acquistati"]);
+
+    const finalNuovi = apiNuovi !== undefined ? toNumCalcoli(apiNuovi, nuovi) : nuovi;
+    const finalRinnovi = apiRinnovi !== undefined ? toNumCalcoli(apiRinnovi, rinnovi) : rinnovi;
+    const finalOmaggi = apiOmaggi !== undefined ? toNumCalcoli(apiOmaggi, omaggi) : omaggi;
+
+    const finalImpNuovi = apiImpNuovi !== undefined ? toNumCalcoli(apiImpNuovi, importoNuovi) : importoNuovi;
+    const finalImpRinnovi = apiImpRinnovi !== undefined ? toNumCalcoli(apiImpRinnovi, importoRinnovi) : importoRinnovi;
+    const finalImpOmaggi = apiImpOmaggi !== undefined ? toNumCalcoli(apiImpOmaggi, importoOmaggi) : importoOmaggi;
+
+    const finalPagAcq = (apiPagAcq !== undefined && toNumCalcoli(apiPagAcq, 0) !== 0)
+        ? toNumCalcoli(apiPagAcq, acquistiCalc.pagamentiAcquisti)
+        : acquistiCalc.pagamentiAcquisti;
+    const finalPagConc = (apiPagConc !== undefined && toNumCalcoli(apiPagConc, 0) !== 0)
+        ? toNumCalcoli(apiPagConc, pagConcordati)
+        : pagConcordati;
+    const finalPagAcc = (apiPagAcc !== undefined && toNumCalcoli(apiPagAcc, 0) !== 0)
+        ? toNumCalcoli(apiPagAcc, pagAcconti)
+        : pagAcconti;
+    const finalPagSald = (apiPagSald !== undefined && toNumCalcoli(apiPagSald, 0) !== 0)
+        ? toNumCalcoli(apiPagSald, pagSaldati)
+        : pagSaldati;
+    const finalPagDaAv = (apiPagDaAv !== undefined && toNumCalcoli(apiPagDaAv, 0) !== 0)
+        ? toNumCalcoli(apiPagDaAv, pagDaAvere)
+        : pagDaAvere;
+
+    const finalCredDati = (apiCredDati !== undefined && toNumCalcoli(apiCredDati, 0) !== 0)
+        ? toNumCalcoli(apiCredDati, creditiDati)
+        : creditiDati;
+    const finalCredOmaggi = (apiCredOmaggi !== undefined && toNumCalcoli(apiCredOmaggi, 0) !== 0)
+        ? toNumCalcoli(apiCredOmaggi, creditiOmaggi)
+        : creditiOmaggi;
+    const finalCredDaSald = (apiCredDaSald !== undefined && toNumCalcoli(apiCredDaSald, 0) !== 0)
+        ? toNumCalcoli(apiCredDaSald, creditiDaSaldare)
+        : creditiDaSaldare;
+    const finalCredSald = (apiCredSald !== undefined && toNumCalcoli(apiCredSald, 0) !== 0)
+        ? toNumCalcoli(apiCredSald, creditiSaldati)
+        : creditiSaldati;
+
+    const finalStockIni = (apiStockIni !== undefined && toNumCalcoli(apiStockIni, 0) !== 0)
+        ? toNumCalcoli(apiStockIni, acquistiCalc.stockIniziale)
+        : acquistiCalc.stockIniziale;
+
+    const finalCredAcq = (apiCredAcq !== undefined && toNumCalcoli(apiCredAcq, 0) !== 0)
+        ? toNumCalcoli(apiCredAcq, acquistiCalc.acquistati)
+        : acquistiCalc.acquistati;
+
+    const totalePagamenti = finalImpNuovi + finalImpRinnovi + finalImpOmaggi + finalPagAcq;
+    const totaleCrediti = (finalStockIni + finalCredAcq) - (finalCredDati + finalCredOmaggi);
+
+    return {
+        nuovi: finalNuovi,
+        rinnovi: finalRinnovi,
+        omaggi: finalOmaggi,
+        importoNuovi: finalImpNuovi,
+        importoRinnovi: finalImpRinnovi,
+        importoOmaggi: finalImpOmaggi,
+        pagamentiAcquisti: finalPagAcq,
+        pagamentiConcordati: finalPagConc,
+        pagamentiAcconti: finalPagAcc,
+        pagamentiSaldati: finalPagSald,
+        pagamentiDaAvere: finalPagDaAv,
+        creditiDati: finalCredDati,
+        creditiOmaggi: finalCredOmaggi,
+        creditiDaSaldare: finalCredDaSald,
+        creditiSaldati: finalCredSald,
+        creditiStockIniziale: finalStockIni,
+        creditiAcquistati: finalCredAcq,
+        totalePagamenti,
+        totaleCrediti
+    };
+}
+
+async function popolaDatalist(dlId, urls, chiavi) {
+    const dl = document.getElementById(dlId);
+    if (!dl) return;
+    const valori = [];
+    const visti = new Set();
+    for (const url of urls) {
+        try {
+            const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'nocache=' + Date.now(), {
+                headers: getAuthHeaders()
             });
+            if (!res.ok) continue;
+            const arr = estraiArray(await res.json());
+            for (const r of arr) {
+                let testo = "";
+                if (typeof r === "string") testo = r.trim();
+                else if (r && typeof r === "object") {
+                    for (const c of chiavi) {
+                        if (r[c] !== undefined && r[c] !== null && String(r[c]).trim()) {
+                            testo = String(r[c]).trim();
+                            break;
+                        }
+                    }
+                }
+                if (testo && !visti.has(testo.toLowerCase())) {
+                    visti.add(testo.toLowerCase());
+                    valori.push(testo);
+                }
+            }
+            if (valori.length) break;
+        } catch (e) {}
+    }
+    valori.sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }));
+    dl.innerHTML = valori.map(v => `<option value="${v.replace(/"/g, '&quot;')}"></option>`).join('');
+}
+
+async function popolaSelectCrediti() {
+    const sel = document.getElementById('filter-credito');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">-- Tutti --</option>';
+    try {
+        const res = await fetch('/api/crediti?nocache=' + Date.now(), { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const rows = estraiArray(await res.json());
+        const visti = new Set();
+        rows.forEach(c => {
+            const nome = String(c.nome || c.descrizione || c.credito || c.valore || c.fornitore || '').trim();
+            if (!nome || visti.has(nome.toLowerCase())) return;
+            visti.add(nome.toLowerCase());
+            const opt = document.createElement('option');
+            opt.value = nome;
+            opt.textContent = nome;
+            sel.appendChild(opt);
+        });
+    } catch (e) {
+        console.error('Errore caricamento crediti per filtro:', e);
+    }
+}
+    try {
+        const res = await fetch('/api/crediti?nocache=' + Date.now(), { headers: getAuthHeaders() });
+        if (res.ok) {
+            const rows = await res.json();
+            allCreditiMovimenti = Array.isArray(rows) ? rows : estraiArray(rows);
         }
     } catch (e) {
-        console.error('Errore caricamento nominativi:', e);
+        console.error('Errore caricamento crediti:', e);
     }
 }
 
-async function caricaReseller() {
-    try {
-        const res = await fetch('/api/reseller?nocache=' + Date.now());
-        if (res.ok) {
-            allReseller = await res.json();
-            const selectDa = document.getElementById('filter-reseller-da');
-            const selectA = document.getElementById('filter-reseller-a');
-            selectDa.innerHTML = '<option value="">-- Tutti --</option>';
-            selectA.innerHTML = '<option value="">-- Tutti --</option>';
-            allReseller.forEach(r => {
-                const nome = r.nominativo || r.nome || r.reseller || 'N/D';
-                if (nome && nome !== 'N/D') {
-                    selectDa.innerHTML += `<option value="${nome}">${nome}</option>`;
-                    selectA.innerHTML += `<option value="${nome}">${nome}</option>`;
-                }
-            });
+function filtraRigheLocali(righe, payload) {
+    const creditoFiltro = (payload.credito || '').trim().toLowerCase();
+    return (righe || []).filter(r => {
+        const nom = String(r.nominativo || '').trim().toLowerCase();
+        if (payload.nominativo_da && nom && nom < payload.nominativo_da.toLowerCase()) return false;
+        if (payload.nominativo_a && nom && nom > payload.nominativo_a.toLowerCase()) return false;
+
+        const res = String(r.reseller || r.fornitore || '').trim().toLowerCase();
+        if (payload.reseller_da && res && res < payload.reseller_da.toLowerCase()) return false;
+        if (payload.reseller_a && res && res > payload.reseller_a.toLowerCase()) return false;
+
+        const dataOp = normalizzaDataIso(r.data_operazione || r.data || '');
+        if (payload.crediti_dati_da && dataOp && dataOp < payload.crediti_dati_da) return false;
+        if (payload.crediti_dati_a && dataOp && dataOp > payload.crediti_dati_a) return false;
+
+        // Filtro Crediti: se selezionato, mostra solo i calcoli collegati a quel credito
+        if (creditoFiltro) {
+            const campiCredito = [
+                r.numeraz_trans_crediti,
+                r.credito_richiesto,
+                r.numero_credito_saldo,
+                r.credito,
+                r.nome_credito,
+                r.tipo_credito
+            ].map(v => String(v || '').trim().toLowerCase());
+            if (!campiCredito.some(c => c === creditoFiltro || c.includes(creditoFiltro))) {
+                return false;
+            }
         }
-    } catch (e) {
-        console.error('Errore caricamento reseller:', e);
-    }
+
+        return true;
+    });
+}
+
+function mostraErroreBanner(msg) {
+    const el = document.getElementById('error-banner');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = 'block';
+}
+
+function nascondiErroreBanner() {
+    const el = document.getElementById('error-banner');
+    if (!el) return;
+    el.textContent = '';
+    el.style.display = 'none';
 }
 
 async function caricaDati() {
-    const dataDa = document.getElementById('filter-data-da').value;
-    const dataA = document.getElementById('filter-data-a').value;
-    const nominativoDa = document.getElementById('filter-nominativo-da').value;
-    const nominativoA = document.getElementById('filter-nominativo-a').value;
-    const resellerDa = document.getElementById('filter-reseller-da').value;
-    const resellerA = document.getElementById('filter-reseller-a').value;
+    nascondiErroreBanner();
+    const payload = leggiPayloadFiltri();
 
     try {
         const params = new URLSearchParams();
-        if (dataDa) params.append('data_da', dataDa);
-        if (dataA) params.append('data_a', dataA);
-        if (nominativoDa) params.append('nominativo_da', nominativoDa);
-        if (nominativoA) params.append('nominativo_a', nominativoA);
-        if (resellerDa) params.append('reseller_da', resellerDa);
-        if (resellerA) params.append('reseller_a', resellerA);
+        if (payload.nominativo_da && payload.nominativo_da === payload.nominativo_a) {
+            params.append('nominativo', payload.nominativo_da);
+        }
+        if (payload.crediti_dati_da) params.append('data_da', payload.crediti_dati_da);
+        if (payload.crediti_dati_a) params.append('data_a', payload.crediti_dati_a);
+        if (payload.credito) params.append('credito', payload.credito);
 
         const [resCalcoli, resResoconto] = await Promise.all([
-            fetch('/api/calcoli?' + params.toString() + '&nocache=' + Date.now()),
-            fetch('/api/resoconto?' + params.toString() + '&nocache=' + Date.now())
+            fetch('/api/calcoli?' + params.toString() + '&nocache=' + Date.now(), { headers: getAuthHeaders() }),
+            fetch('/api/resoconto', {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify(payload)
+            }).catch(() => null),
+            caricaMovimentiCrediti()
         ]);
 
-        if (!resCalcoli.ok) {
-            const errText = await resCalcoli.text();
-            throw new Error('Errore calcoli: ' + errText);
-        }
-        if (!resResoconto.ok) {
-            const errText = await resResoconto.text();
-            throw new Error('Errore resoconto: ' + errText);
+        let datiCalcoli = {};
+        if (resCalcoli && resCalcoli.ok) {
+            datiCalcoli = await resCalcoli.json();
+            allRecords = datiCalcoli.righe || datiCalcoli.items || estraiArray(datiCalcoli);
         }
 
-        const datiCalcoli = await resCalcoli.json();
-        const datiResoconto = await resResoconto.json();
+        let datiResoconto = {};
+        if (resResoconto && resResoconto.ok) {
+            datiResoconto = await resResoconto.json();
+        }
 
-        aggiornaRiepilogo(datiCalcoli, datiResoconto);
+        const righeFiltrate = filtraRigheLocali(allRecords, payload);
+        const combinato = { ...datiCalcoli, ...datiResoconto };
+        aggiornaRiepilogo(combinato, righeFiltrate, allCreditiMovimenti, payload);
         document.getElementById('loading').style.display = 'none';
     } catch (e) {
-        console.error('Errore:', e);
+        mostraErroreBanner('❌ Errore: ' + e.message);
         document.getElementById('loading').style.display = 'none';
-        alert('Errore caricamento dati: ' + e.message);
     }
 }
 
-function aggiornaRiepilogo(datiCalcoli, datiResoconto) {
-    const nuovi = datiCalcoli.nuovi || 0;
-    const rinnovi = datiCalcoli.rinnovi || 0;
-    const omaggi = datiCalcoli.omaggi || 0;
-    const importoNuovi = datiCalcoli.importo_nuovi || 0;
-    const importoRinnovi = datiCalcoli.importo_rinnovi || 0;
-    const importoOmaggi = datiCalcoli.importo_omaggi || 0;
+function aggiornaRiepilogo(dati, records, movimentiCrediti, payload) {
+    const calc = calcolaRiepilogoDaRighe(records || [], dati || {}, movimentiCrediti || [], payload || {});
 
-    const pagamentiAcquisti = datiResoconto.pagamenti_per_acquisti || 0;
-    const creditiAcquistati = datiResoconto.crediti_acquistati || 0;
-    const creditoStockIniziale = datiResoconto.credito_stock_iniziale || 0;
+    if (calc.nuovi > 0 || calc.rinnovi > 0 || calc.omaggi > 0) {
+        document.getElementById('nominativi-section').style.display = 'block';
+        document.getElementById('count-nuovi').textContent = `n.${calc.nuovi}`;
+        document.getElementById('count-rinnovi').textContent = `n.${calc.rinnovi}`;
+        document.getElementById('count-omaggi').textContent = `n.${calc.omaggi}`;
+    } else {
+        document.getElementById('nominativi-section').style.display = 'none';
+    }
 
-    // Concordati = somma dei rinnovi
-    const concordati = importoNuovi + importoRinnovi + importoOmaggi;
-    const acconti = datiCalcoli.importo_acconti || 0;
-    const saldati = datiCalcoli.importo_saldati || 0;
-
-    // Da Avere su Rinnovi = Saldati - Acconti
-    const daAvere = saldati - acconti;
-
-    const creditiDati = datiCalcoli.crediti_dati || 0;
-    const creditiOmagg = datiCalcoli.crediti_omaggi || 0;
-    const creditiSaldare = datiCalcoli.crediti_saldare || 0;
-    const creditiSaldati = datiCalcoli.crediti_saldati || 0;
-
-    // TOTALE GENERALE a) Pagamenti = Pagamenti per Acquisti - Concordati
-    const totalePagamenti = pagamentiAcquisti - concordati;
-
-    // TOTALE GENERALE b) Crediti = Stock Iniziale + Acquistati - (Dati + Omaggi + Saldati)
-    const totaleCrediti = creditoStockIniziale + creditiAcquistati - (creditiDati + creditiOmagg + creditiSaldati);
-
-    // Mostra sezioni
-    document.getElementById('nominativi-section').style.display = 'block';
     document.getElementById('summary-section').style.display = 'block';
 
-    // Aggiorna valori
-    document.getElementById('count-nuovi').textContent = `n.${nuovi}`;
-    document.getElementById('count-rinnovi').textContent = `n.${rinnovi}`;
-    document.getElementById('count-omaggi').textContent = `n.${omaggi}`;
+    document.getElementById('importo-nuovi').textContent = `€ ${calc.importoNuovi.toFixed(2)}`;
+    document.getElementById('importo-rinnovi').textContent = `€ ${calc.importoRinnovi.toFixed(2)}`;
+    document.getElementById('importo-omaggi').textContent = `€ ${calc.importoOmaggi.toFixed(2)}`;
+    document.getElementById('pagamenti-acquisti').textContent = `€ ${calc.pagamentiAcquisti.toFixed(2)}`;
+    document.getElementById('pagamenti-concordati').textContent = `€ ${calc.pagamentiConcordati.toFixed(2)}`;
+    document.getElementById('pagamenti-acconti').textContent = `€ ${calc.pagamentiAcconti.toFixed(2)}`;
+    document.getElementById('pagamenti-saldati').textContent = `€ ${calc.pagamentiSaldati.toFixed(2)}`;
+    document.getElementById('pagamenti-da-avere').textContent = `€ ${calc.pagamentiDaAvere.toFixed(2)}`;
 
-    document.getElementById('importo-nuovi').textContent = `€ ${importoNuovi.toFixed(2)}`;
-    document.getElementById('importo-rinnovi').textContent = `€ ${importoRinnovi.toFixed(2)}`;
-    document.getElementById('importo-omaggi').textContent = `€ ${importoOmaggi.toFixed(2)}`;
-    document.getElementById('pagamenti-acquisti').textContent = `€ ${pagamentiAcquisti.toFixed(2)}`;
-    document.getElementById('concordati-rinnovi').textContent = `€ ${concordati.toFixed(2)}`;
-    document.getElementById('acconti-rinnovi').textContent = `€ ${acconti.toFixed(2)}`;
-    document.getElementById('saldati-rinnovi').textContent = `€ ${saldati.toFixed(2)}`;
-    document.getElementById('da-avere-rinnovi').textContent = `€ ${daAvere.toFixed(2)}`;
+    document.getElementById('crediti-dati').textContent = formattaValoreCrediti(calc.creditiDati);
+    document.getElementById('crediti-omaggi').textContent = formattaValoreCrediti(calc.creditiOmaggi);
+    document.getElementById('crediti-da-saldare').textContent = formattaValoreCrediti(calc.creditiDaSaldare);
+    document.getElementById('crediti-saldati').textContent = formattaValoreCrediti(calc.creditiSaldati);
+    document.getElementById('crediti-stock-iniziale').textContent = formattaValoreCrediti(calc.creditiStockIniziale);
+    document.getElementById('crediti-acquistati').textContent = formattaValoreCrediti(calc.creditiAcquistati);
 
-    document.getElementById('crediti-dati').textContent = creditiDati;
-    document.getElementById('crediti-omaggi').textContent = creditiOmagg;
-    document.getElementById('crediti-saldare').textContent = creditiSaldare;
-    document.getElementById('crediti-saldati').textContent = creditiSaldati;
-    document.getElementById('crediti-stock').textContent = creditoStockIniziale;
-    document.getElementById('crediti-acquistati').textContent = creditiAcquistati;
-
-    document.getElementById('totale-pagamenti').textContent = `€ ${totalePagamenti.toFixed(2)}`;
-    document.getElementById('totale-crediti').textContent = `Nr. ${totaleCrediti}`;
+    document.getElementById('totale-pagamenti').textContent = `€ ${calc.totalePagamenti.toFixed(2)}`;
+    document.getElementById('totale-crediti').textContent = `Nr. ${formattaValoreCrediti(calc.totaleCrediti)}`;
 }
 
-function pulisciFiltri() {
-    document.getElementById('filter-data-da').value = '';
-    document.getElementById('filter-data-a').value = '';
-    document.getElementById('filter-nominativo-da').selectedIndex = 0;
-    document.getElementById('filter-nominativo-a').selectedIndex = 0;
-    document.getElementById('filter-reseller-da').selectedIndex = 0;
-    document.getElementById('filter-reseller-a').selectedIndex = 0;
+function resetFiltri() {
+    document.getElementById('cred_rich_da').value = '';
+    document.getElementById('cred_dati_da').value = '';
+    document.getElementById('cred_sald_da').value = '';
+    document.getElementById('pag_conc_da').value = '';
+    document.getElementById('pag_acc_da').value = '';
+    document.getElementById('pag_sald_da').value = '';
+    document.getElementById('nom_da').value = '';
+    document.getElementById('nom_a').value = '';
+    document.getElementById('res_da').value = '';
+    document.getElementById('res_a').value = '';
+    document.getElementById('filter-credito').value = '';
+    impostaDateSistema();
     caricaDati();
 }
 
-caricaNominativi();
-caricaReseller();
-caricaDati();
+[
+    "cred_rich_da", "cred_rich_a",
+    "cred_dati_da", "cred_dati_a",
+    "cred_sald_da", "cred_sald_a",
+    "pag_conc_da", "pag_conc_a",
+    "pag_acc_da", "pag_acc_a",
+    "pag_sald_da", "pag_sald_a",
+    "nom_da", "nom_a",
+    "res_da", "res_a",
+    "filter-credito"
+].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+        el.addEventListener('change', caricaDati);
+    }
+});
+
+async function inizializza() {
+    impostaDateSistema();
+    await Promise.all([
+        popolaDatalist("dlNominativi", ["/api/nominativi", "/api/contatti"], ["nominativo", "nome", "cliente"]),
+        popolaDatalist("dlReseller", ["/api/reseller", "/api/resellers"], ["nome", "reseller", "valore"]),
+        popolaSelectCrediti()
+    ]);
+    await caricaDati();
+}
+
+inizializza();
 </script>
 </body>
 </html>
