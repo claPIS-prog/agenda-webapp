@@ -176,6 +176,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 def _recupera_password_amico(telegram_id: int) -> str | None:
     """Restituisce la password dell'amico se esiste e è attivo, altrimenti None."""
     if not DATABASE_URL:
+        logging.getLogger(__name__).warning("DATABASE_URL mancante in _recupera_password_amico")
         return None
     conn = None
     try:
@@ -183,26 +184,29 @@ def _recupera_password_amico(telegram_id: int) -> str | None:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT password, stato FROM amici
+                SELECT password, stato, telegram_id FROM amici
                 WHERE telegram_id = %s
                 LIMIT 1
                 """,
                 (str(telegram_id),)
             )
             row = cur.fetchone()
+            logging.getLogger(__name__).info(f"Password amici per telegram_id={telegram_id} (str): row={row}")
             if not row:
-                # Prova come intero
                 cur.execute(
-                    "SELECT password, stato FROM amici WHERE telegram_id = %s LIMIT 1",
+                    "SELECT password, stato, telegram_id FROM amici WHERE telegram_id = %s LIMIT 1",
                     (telegram_id,)
                 )
                 row = cur.fetchone()
+                logging.getLogger(__name__).info(f"Password amici per telegram_id={telegram_id} (int): row={row}")
             if not row:
                 return None
             stato = str(row.get("stato") or "").strip().lower()
             if stato != "attivo":
+                logging.getLogger(__name__).info(f"Stato non attivo: '{stato}'")
                 return None
             pwd = str(row.get("password") or "").strip()
+            logging.getLogger(__name__).info(f"Password trovata: '{pwd}'")
             return pwd if pwd else None
     except Exception as e:
         logging.getLogger(__name__).warning(f"Errore lettura password amici per telegram_id={telegram_id}: {e}")
