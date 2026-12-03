@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Lista Amici</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="[https://telegram.org/js/telegram-web-app.js](https://telegram.org/js/telegram-web-app.js)"></script>
 <style>
 :root {
     --tg-theme-bg-color: #ffffff;
@@ -357,9 +357,9 @@ body {
                 <div class="form-group">
                     <label for="edit-stato">Stato</label>
                     <select id="edit-stato">
-                        <option value="attivo">Attivo</option>
-                        <option value="sospeso">Sospeso</option>
-                        <option value="revocato">Revocato</option>
+                        <option value="Attivo">Attivo</option>
+                        <option value="Sospeso">Sospeso</option>
+                        <option value="Revocato">Revocato</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -428,6 +428,13 @@ function apiHeaders() {
 function nomeVoce(obj) {
     if (!obj || typeof obj !== 'object') return '';
     return obj.nominativo || obj.nome || obj.descrizione || '';
+}
+
+function normalizzaStato(val) {
+    const s = String(val || 'Attivo').trim().toLowerCase();
+    if (s === 'sospeso') return 'Sospeso';
+    if (s === 'revocato') return 'Revocato';
+    return 'Attivo';
 }
 
 function avvisa(titolo, testo) {
@@ -597,11 +604,14 @@ async function caricaLista() {
         const validi = [];
         for (const rec of candidati) {
             const nomePulito = String(nomeVoce(rec) || '').trim();
-            if (!nomePulito || /^\d+$/.test(nomePulito)) continue;
+            const tgPulito = String(rec?.telegram_id || rec?.user_id || '').trim();
+            if (!nomePulito && !tgPulito) continue;
             const permMap = estraiMappaPermessi(rec);
             const nPerm = Object.values(permMap).filter(Boolean).length;
             validi.push({
                 ...rec,
+                nome: nomePulito || `TG ${tgPulito}`,
+                nominativo: nomePulito || `TG ${tgPulito}`,
                 permessi: permMap,
                 _permessiCount: nPerm
             });
@@ -637,7 +647,8 @@ function renderLista() {
         const numeroProgressivo = idx + 1;
         const idVal = it.id ?? idx;
         const nomeVal = nomeVoce(it) || `ID ${idVal}`;
-        const statoVal = (it.stato || 'attivo').toLowerCase();
+        const statoNorm = normalizzaStato(it.stato);
+        const statoCss = statoNorm.toLowerCase();
         const tgId = it.telegram_id || it.user_id || '-';
         const permCount = it._permessiCount ?? conteggioPermessiAttivi(it);
 
@@ -649,7 +660,7 @@ function renderLista() {
                     <span class="record-counter">#${numeroProgressivo}</span>
                     <div class="friend-name">${escapeHtml(nomeVal)}</div>
                 </div>
-                <span class="status-pill ${escapeHtml(statoVal)}">${escapeHtml(statoVal)}</span>
+                <span class="status-pill ${escapeHtml(statoCss)}">${escapeHtml(statoNorm)}</span>
             </div>
             <div class="friend-meta">
                 <span>ID Record: <strong>${escapeHtml(idVal)}</strong></span>
@@ -700,7 +711,7 @@ function apriDettagli(idEncoded) {
     const dFine = estraiCampoTesto(it, ['data_fine', 'data_fine_validita']);
     const tgVal = estraiCampoTesto(it, ['telegram_id', 'user_id']);
     const passVal = estraiCampoTesto(it, ['password']);
-    const statoVal = estraiCampoTesto(it, ['stato']) || 'attivo';
+    const statoVal = normalizzaStato(estraiCampoTesto(it, ['stato']));
     const noteVal = estraiCampoTesto(it, ['note', 'informazioni']);
     const mappaPerm = estraiMappaPermessi(it);
     const permCount = it._permessiCount ?? Object.values(mappaPerm).filter(Boolean).length;
@@ -753,10 +764,10 @@ function apriModifica(idEncoded) {
     document.getElementById('edit-nome').value = nomeVoce(it);
     document.getElementById('edit-tg').value = estraiCampoTesto(it, ['telegram_id', 'user_id']);
     document.getElementById('edit-pass').value = estraiCampoTesto(it, ['password']);
-    document.getElementById('edit-stato').value = (estraiCampoTesto(it, ['stato']) || 'attivo').toLowerCase();
-    document.getElementById('edit-inizio').value = estraiCampoTesto(it, ['data_inizio', 'data_inizio_validita']);
-    document.getElementById('edit-revoca').value = estraiCampoTesto(it, ['data_revoca']);
-    document.getElementById('edit-fine').value = estraiCampoTesto(it, ['data_fine', 'data_fine_validita']);
+    document.getElementById('edit-stato').value = normalizzaStato(estraiCampoTesto(it, ['stato']));
+    document.getElementById('edit-inizio').value = estraiCampoTesto(it, ['data_inizio', 'data_inizio_validita']).slice(0, 10);
+    document.getElementById('edit-revoca').value = estraiCampoTesto(it, ['data_revoca']).slice(0, 10);
+    document.getElementById('edit-fine').value = estraiCampoTesto(it, ['data_fine', 'data_fine_validita']).slice(0, 10);
     document.getElementById('edit-note').value = estraiCampoTesto(it, ['note', 'informazioni']);
     renderPermessiModifica(estraiMappaPermessi(it));
     document.getElementById('editModal').classList.add('active');
@@ -767,18 +778,17 @@ function normalizzaPerSalvataggio(originale, formDati) {
     delete base._permessiCount;
 
     const tgClean = String(formDati.telegram_id || '').trim();
-    const tgNum = /^-?\d+$/.test(tgClean) ? Number(tgClean) : (tgClean || null);
     const nomeClean = String(formDati.nominativo || formDati.nome || '').trim();
 
     const payload = {
         ...base,
         id: formDati.id,
-        user_id: tgNum,
+        user_id: tgClean,
         telegram_id: tgClean,
         password: String(formDati.password || ''),
         nome: nomeClean,
         nominativo: nomeClean,
-        stato: String(formDati.stato || 'attivo'),
+        stato: normalizzaStato(formDati.stato),
         data_inizio: String(formDati.data_inizio || ''),
         data_inizio_validita: String(formDati.data_inizio || ''),
         data_revoca: String(formDati.data_revoca || ''),

@@ -29,6 +29,8 @@ HTML_ALIASES = {
     "tabella": ["tabelle.html", "tabella.html"],
     "tabelle": ["tabelle.html", "tabella.html"],
     "rinnovi_saldati": ["rinnovi_saldati.html", "lista_rinnovi.html", "lista_rinnovi_2.html"],
+    "amici": ["amici_4.html", "amici.html"],
+    "lista_amici": ["lista_amici_3.html", "lista_amici.html"],
 }
 
 
@@ -604,6 +606,12 @@ try:
     _router_crediti_caricato = True
 except Exception as e:
     print(f"Avviso import routers.crediti: {e}")
+
+try:
+    from amici_3 import router as amici_router
+    app.include_router(amici_router)
+except Exception as e:
+    print(f"Avviso import amici_3: {e}")
 
 
 @app.get("/")

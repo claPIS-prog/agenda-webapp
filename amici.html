@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Amici, Gestione & Permessi — AgendaGest</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="[https://telegram.org/js/telegram-web-app.js](https://telegram.org/js/telegram-web-app.js)"></script>
 <style>
 :root {
     --tg-theme-bg-color: #ffffff;
@@ -278,7 +278,7 @@ body {
     <div class="form-row">
         <div class="form-group">
             <label>ID Telegram / Utente</label>
-            <input type="text" id="f-telegram-id" placeholder="ID numerico">
+            <input type="text" id="f-telegram-id" placeholder="ID numerico o username">
         </div>
         <div class="form-group">
             <label>Password Accesso</label>
@@ -441,21 +441,24 @@ function contaPermessiAttivi(rec) {
     return Object.values(p).filter(Boolean).length;
 }
 
-function aggiornaRiepilogo() {
+function aggiornaRiepilogo(recordOverride = null) {
     const grid = document.getElementById('riepilogo-grid');
     if (!grid) return;
-    const nome = (document.getElementById('f-nominativo').value || '').trim() || '-';
-    const tgId = (document.getElementById('f-telegram-id').value || '').trim() || '-';
-    const pwd = (document.getElementById('f-password').value || '').trim() || '-';
-    const stato = document.getElementById('f-stato').value || 'Attivo';
-    const dInizio = formattaDataIt(document.getElementById('f-data-inizio').value);
-    const dRevoca = formattaDataIt(document.getElementById('f-data-revoca').value);
-    const dFine = formattaDataIt(document.getElementById('f-data-fine').value);
-    const note = (document.getElementById('f-note').value || '').trim() || '-';
-    const nPerm = Object.values(permessiState).filter(Boolean).length;
+    const rec = (recordOverride && typeof recordOverride === 'object') ? recordOverride : null;
+
+    const idVal = rec ? (rec.id ?? 'Nuovo') : (currentAmicoId ?? 'Nuovo');
+    const nome = rec ? (rec.nominativo || rec.nome || '-') : ((document.getElementById('f-nominativo').value || '').trim() || '-');
+    const tgId = rec ? (rec.telegram_id || '-') : ((document.getElementById('f-telegram-id').value || '').trim() || '-');
+    const pwd = rec ? (rec.password || '-') : ((document.getElementById('f-password').value || '').trim() || '-');
+    const stato = rec ? (rec.stato || 'Attivo') : (document.getElementById('f-stato').value || 'Attivo');
+    const dInizio = formattaDataIt(rec ? rec.data_inizio : document.getElementById('f-data-inizio').value);
+    const dRevoca = formattaDataIt(rec ? rec.data_revoca : document.getElementById('f-data-revoca').value);
+    const dFine = formattaDataIt(rec ? rec.data_fine : document.getElementById('f-data-fine').value);
+    const note = rec ? (rec.note || '-') : ((document.getElementById('f-note').value || '').trim() || '-');
+    const nPerm = rec ? contaPermessiAttivi(rec) : Object.values(permessiState).filter(Boolean).length;
 
     grid.innerHTML = `
-        <div class="dettaglio-item"><strong>ID Record</strong>${currentAmicoId ?? 'Nuovo'}</div>
+        <div class="dettaglio-item"><strong>ID Record</strong>${idVal}</div>
         <div class="dettaglio-item"><strong>Nominativo</strong>${nome}</div>
         <div class="dettaglio-item"><strong>ID Telegram</strong>${tgId}</div>
         <div class="dettaglio-item"><strong>Password</strong>${pwd}</div>
@@ -532,6 +535,7 @@ async function caricaLista() {
             if (!nomePulito) return;
             const recPulito = {
                 ...s,
+                amico_id: s.id ?? null,
                 nominativo: nomePulito,
                 nome: nomePulito,
                 permessi: estraiPermessiRecord(s)
@@ -551,21 +555,23 @@ async function caricaLista() {
             if (visti.has(chiave)) return;
             visti.add(chiave);
 
-            const match = salvatiPerNome.get(chiave) || {};
+            const match = salvatiPerNome.get(chiave) || null;
             combinati.push({
                 ...nom,
-                ...match,
-                id: match.id ?? nom.id ?? null,
+                ...(match || {}),
+                id: match ? match.id : null,
+                amico_id: match ? match.id : null,
+                nominativo_id: nom.id ?? null,
                 nominativo: nomePulito,
                 nome: nomePulito,
-                telegram_id: match.telegram_id || match.user_id || nom.telegram_id || nom.user_id || '',
-                password: match.password || nom.password || '',
-                stato: match.stato || 'Attivo',
-                data_inizio: (match.data_inizio || match.data_inizio_validita || '').slice(0, 10),
-                data_revoca: (match.data_revoca || '').slice(0, 10),
-                data_fine: (match.data_fine || match.data_fine_validita || '').slice(0, 10),
-                note: match.note || match.informazioni || '',
-                permessi: estraiPermessiRecord(match)
+                telegram_id: (match && (match.telegram_id || match.user_id)) || nom.telegram_id || nom.user_id || '',
+                password: (match && match.password) || nom.password || '',
+                stato: (match && match.stato) || 'Attivo',
+                data_inizio: ((match && (match.data_inizio || match.data_inizio_validita)) || '').slice(0, 10),
+                data_revoca: ((match && match.data_revoca) || '').slice(0, 10),
+                data_fine: ((match && (match.data_fine || match.data_fine_validita)) || '').slice(0, 10),
+                note: (match && (match.note || match.informazioni)) || '',
+                permessi: estraiPermessiRecord(match || {})
             });
         });
 
@@ -591,7 +597,7 @@ async function caricaLista() {
             select.appendChild(opt);
             if (prevKey && nomeRecord(a).toLowerCase() === prevKey) {
                 select.value = String(idx);
-                currentAmicoId = a.id || null;
+                currentAmicoId = a.amico_id ?? a.id ?? null;
             }
         });
 
@@ -616,7 +622,7 @@ function selezionaAmico() {
     const amico = amiciList[Number(idxStr)];
     if (!amico) return;
 
-    currentAmicoId = amico.id || null;
+    currentAmicoId = amico.amico_id ?? amico.id ?? null;
     currentNome = nomeRecord(amico);
     document.getElementById('f-nominativo').value = currentNome;
     document.getElementById('f-telegram-id').value = amico.telegram_id || amico.user_id || '';
@@ -659,16 +665,16 @@ async function salvaAmico() {
     const idxStr = document.getElementById('sel-amico').value;
     const selezionato = idxStr !== '' ? amiciList[Number(idxStr)] : null;
     const inputNome = (document.getElementById('f-nominativo')?.value || '').trim();
-    const nome = inputNome || nomeRecord(selezionato) || currentNome;
     const telegramId = document.getElementById('f-telegram-id').value.trim();
+    const nome = inputNome || nomeRecord(selezionato) || currentNome || (telegramId ? `TG ${telegramId}` : '');
 
     if (!nome && !telegramId) {
-        alert('Seleziona o inserisci un nominativo o ID Telegram');
+        alert('Inserisci un nominativo o un ID Telegram');
         return;
     }
 
     const dati = {
-        id: currentAmicoId || (selezionato ? selezionato.id : null) || null,
+        id: currentAmicoId ?? (selezionato ? (selezionato.amico_id ?? selezionato.id ?? null) : null),
         nome: nome,
         nominativo: nome,
         telegram_id: telegramId,
@@ -702,9 +708,13 @@ async function salvaAmico() {
             throw new Error('Risposta di salvataggio non valida');
         }
         if (result.id) currentAmicoId = result.id;
-        currentNome = nome;
+        currentNome = result.record?.nominativo || result.record?.nome || nome;
+        document.getElementById('f-nominativo').value = currentNome;
 
         await caricaLista();
+        if (result.record) {
+            aggiornaRiepilogo(result.record);
+        }
         alert('✅ Salvato con successo!');
     } catch (e) {
         alert('❌ Errore salvataggio: ' + e.message);
@@ -770,8 +780,8 @@ function renderListaAmici() {
 ['f-nominativo', 'f-telegram-id', 'f-password', 'f-stato', 'f-data-inizio', 'f-data-revoca', 'f-data-fine', 'f-note'].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
-        el.addEventListener('input', aggiornaRiepilogo);
-        el.addEventListener('change', aggiornaRiepilogo);
+        el.addEventListener('input', () => aggiornaRiepilogo());
+        el.addEventListener('change', () => aggiornaRiepilogo());
     }
 });
 
