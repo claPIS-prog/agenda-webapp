@@ -1043,7 +1043,24 @@ function aggiornaRiepilogo(dati, records, movimentiCrediti, payload) {
     document.getElementById('crediti-stock-iniziale').textContent = formattaValoreCrediti(calc.creditiStockIniziale);
     document.getElementById('crediti-acquistati').textContent = formattaValoreCrediti(calc.creditiAcquistati);
 
-    document.getElementById('totale-pagamenti').textContent = `€ ${calc.totalePagamenti.toFixed(2)}`;
+    const elTotPag = document.getElementById('totale-pagamenti');
+    const rowTotPag = elTotPag.closest('.summary-row');
+    elTotPag.textContent = `€ ${calc.totalePagamenti.toFixed(2)}`;
+    if (calc.totalePagamenti < 0) {
+        elTotPag.style.color = '#c62828';
+        elTotPag.style.fontWeight = '800';
+        if (rowTotPag) {
+            rowTotPag.style.background = '#ffebee';
+            rowTotPag.style.borderColor = '#ef9a9a';
+        }
+    } else {
+        elTotPag.style.color = '';
+        elTotPag.style.fontWeight = '';
+        if (rowTotPag) {
+            rowTotPag.style.background = '';
+            rowTotPag.style.borderColor = '';
+        }
+    }
     document.getElementById('totale-crediti').textContent = `Nr. ${formattaValoreCrediti(calc.totaleCrediti)}`;
 }
 
