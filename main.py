@@ -1394,6 +1394,201 @@ def api_tabella_generica_elimina(table_name: str, item_id: int, request: Request
     return _elimina_voce_tabella(table_name, item_id, request)
 
 
+# ==================== INGRESSI (Registro Accessi) ====================
+
+def _ensure_ingressi_schema(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS ingressi (
+            id SERIAL PRIMARY KEY,
+            nominativo TEXT DEFAULT '',
+            data_ingresso TEXT DEFAULT '',
+            ora_entrata TEXT DEFAULT '',
+            data_uscita TEXT DEFAULT '',
+            ora_uscita TEXT DEFAULT '',
+            tempo INTEGER DEFAULT 0,
+            form_visualizzato TEXT DEFAULT '',
+            posizione TEXT DEFAULT '',
+            note TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    """)
+    # Colonne aggiuntive se la tabella esisteva già
+    for col, tipo in [
+        ("nominativo", "TEXT DEFAULT ''"),
+        ("data_ingresso", "TEXT DEFAULT ''"),
+        ("ora_entrata", "TEXT DEFAULT ''"),
+        ("data_uscita", "TEXT DEFAULT ''"),
+        ("ora_uscita", "TEXT DEFAULT ''"),
+        ("tempo", "INTEGER DEFAULT 0"),
+        ("form_visualizzato", "TEXT DEFAULT ''"),
+        ("posizione", "TEXT DEFAULT ''"),
+        ("note", "TEXT DEFAULT ''"),
+    ]:
+        try:
+            cur.execute(f"ALTER TABLE ingressi ADD COLUMN IF NOT EXISTS {col} {tipo};")
+        except Exception:
+            pass
+
+
+def _formatta_ingresso(r) -> dict:
+    if isinstance(r, dict):
+        d = dict(r)
+    else:
+        # fallback tuple
+        d = {
+            "id": r[0] if len(r) > 0 else None,
+            "nominativo": r[1] if len(r) > 1 else "",
+            "data_ingresso": r[2] if len(r) > 2 else "",
+            "ora_entrata": r[3] if len(r) > 3 else "",
+            "data_uscita": r[4] if len(r) > 4 else "",
+            "ora_uscita": r[5] if len(r) > 5 else "",
+            "tempo": r[6] if len(r) > 6 else 0,
+            "form_visualizzato": r[7] if len(r) > 7 else "",
+            "posizione": r[8] if len(r) > 8 else "",
+            "note": r[9] if len(r) > 9 else "",
+        }
+    return {
+        "id": d.get("id"),
+        "nominativo": d.get("nominativo") or "",
+        "data_ingresso": d.get("data_ingresso") or "",
+        "ora_entrata": d.get("ora_entrata") or "",
+        "data_uscita": d.get("data_uscita") or "",
+        "ora_uscita": d.get("ora_uscita") or "",
+        "tempo": int(d.get("tempo") or 0),
+        "form_visualizzato": d.get("form_visualizzato") or "",
+        "posizione": d.get("posizione") or "",
+        "note": d.get("note") or "",
+        "created_at": str(d.get("created_at") or ""),
+    }
+
+
+@app.get("/api/ingressi")
+def api_ingressi_lista(nominativo: str = "", request: Request = None):
+    _verifica_utente_se_disponibile(request)
+    try:
+        from db import db_conn
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
+    conn = db_conn()
+    try:
+        with conn.cursor() as cur:
+            _ensure_ingressi_schema(cur)
+            if nominativo.strip():
+                cur.execute(
+                    """SELECT * FROM ingressi
+                       WHERE LOWER(COALESCE(nominativo,'')) = LOWER(%s)
+                       ORDER BY id DESC""",
+                    (nominativo.strip(),)
+                )
+            else:
+                cur.execute("SELECT * FROM ingressi ORDER BY id DESC")
+            rows = cur.fetchall() or []
+        conn.commit()
+        return [_formatta_ingresso(r) for r in rows]
+    except Exception as e:
+        if conn:
+            try: conn.rollback()
+            except: pass
+        raise HTTPException(status_code=500, detail=f"Errore lettura ingressi: {e}")
+    finally:
+        if conn:
+            try: conn.close()
+            except: pass
+
+
+@app.get("/api/ingressi/dettaglio")
+def api_ingressi_dettaglio(nominativo: str = "", request: Request = None):
+    return api_ingressi_lista(nominativo=nominativo, request=request)
+
+
+@app.put("/api/ingressi")
+@app.post("/api/ingressi")
+async def api_ingressi_salva(request: Request):
+    _verifica_utente_se_disponibile(request)
+    try:
+        payload = await request.json()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
+    dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else payload
+
+    nominativo = str(dati.get("nominativo") or "").strip()
+    if not nominativo:
+        raise HTTPException(status_code=400, detail="Nominativo obbligatorio")
+
+    data_ingresso = str(dati.get("data_ingresso") or "").strip()
+    ora_entrata = str(dati.get("ora_entrata") or "").strip()
+    data_uscita = str(dati.get("data_uscita") or "").strip()
+    ora_uscita = str(dati.get("ora_uscita") or "").strip()
+    tempo = int(dati.get("tempo") or 0)
+    form_vis = str(dati.get("form_visualizzato") or "").strip()
+    posizione = str(dati.get("posizione") or "").strip()
+    note = str(dati.get("note") or "").strip()
+
+    try:
+        from db import db_conn
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
+    conn = db_conn()
+    try:
+        with conn.cursor() as cur:
+            _ensure_ingressi_schema(cur)
+            # Sempre INSERT di un nuovo record di log (non sovrascrive)
+            cur.execute("""
+                INSERT INTO ingressi (
+                    nominativo, data_ingresso, ora_entrata,
+                    data_uscita, ora_uscita, tempo,
+                    form_visualizzato, posizione, note
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING *;
+            """, (
+                nominativo, data_ingresso, ora_entrata,
+                data_uscita, ora_uscita, tempo,
+                form_vis, posizione, note
+            ))
+            row = cur.fetchone()
+        conn.commit()
+        return {"ok": True, "record": _formatta_ingresso(row) if row else {}}
+    except Exception as e:
+        if conn:
+            try: conn.rollback()
+            except: pass
+        raise HTTPException(status_code=500, detail=f"Errore salvataggio ingresso: {e}")
+    finally:
+        if conn:
+            try: conn.close()
+            except: pass
+
+
+@app.delete("/api/ingressi/{item_id}")
+def api_ingressi_elimina(item_id: int, request: Request):
+    _verifica_utente_se_disponibile(request)
+    try:
+        from db import db_conn
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database non disponibile: {e}")
+    conn = db_conn()
+    try:
+        with conn.cursor() as cur:
+            _ensure_ingressi_schema(cur)
+            cur.execute("DELETE FROM ingressi WHERE id = %s RETURNING id;", (int(item_id),))
+            deleted = cur.fetchone()
+            if not deleted:
+                raise HTTPException(status_code=404, detail="Ingresso non trovato")
+        conn.commit()
+        return {"ok": True, "id": item_id}
+    except HTTPException:
+        raise
+    except Exception as e:
+        if conn:
+            try: conn.rollback()
+            except: pass
+        raise HTTPException(status_code=500, detail=f"Errore eliminazione ingresso: {e}")
+    finally:
+        if conn:
+            try: conn.close()
+            except: pass
+
+
 @app.get("/{page_name}.html")
 def serve_any_html(page_name: str):
     percorso = _trova_file_html(page_name)

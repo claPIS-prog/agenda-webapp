@@ -101,7 +101,7 @@ textarea[readonly] { min-height: 60px; }
     </div>
 
     <div class="form-card">
-        <div class="form-card-title">Lettura Dati e Gestione Note</div>
+        <div class="form-card-title">Nuovo Accesso / Aggiungi Informazione</div>
         <div class="form-group">
             <label for="ingresso-seleziona-nominativo">Seleziona Nominativo da leggere:</label>
             <select id="ingresso-seleziona-nominativo" onchange="caricaDatiIngressoNominativo(this.value)">
@@ -154,13 +154,13 @@ textarea[readonly] { min-height: 60px; }
             <label for="ingresso-note">Nuova Nota / Info da aggiungere:</label>
             <textarea id="ingresso-note" placeholder="Scrivi la nota o informazione da aggiungere..."></textarea>
         </div>
-        <button type="button" class="btn-save" id="btn-salva-ingresso" onclick="salvaIngresso()">💾 Salva Nota e Aggiorna</button>
+        <button type="button" class="btn-save" id="btn-salva-ingresso" onclick="salvaIngresso()">💾 Registra Accesso e Salva Nota</button>
         <div class="error-msg" id="ingressi-error-msg"></div>
         <div class="success-msg" id="ingressi-success-msg"></div>
     </div>
 
     <div class="list-header">
-        <div class="list-title">📌 Registro Ingressi</div>
+        <div class="list-title">📋 Registro Accessi (Log)</div>
         <div class="total-badge" id="ingressi-total-badge">Totale: 0</div>
     </div>
     <div class="filter-row">
@@ -461,7 +461,7 @@ async function salvaIngresso() {
         mostraErroreIngressi('❌ ' + e.message);
     } finally {
         btn.disabled = false;
-        btn.textContent = '💾 Salva Nota e Aggiorna';
+        btn.textContent = '💾 Registra Accesso e Salva Nota';
     }
 }
 
@@ -495,12 +495,15 @@ function renderIngressi(items) {
             <div class="info">
                 <div class="name">${nom}</div>
                 <div class="subtitle">
-                    Ingresso: <strong>${dIn} ${oIn}</strong> — Uscita: <strong>${dOut} ${oOut}</strong> — Tempo: <strong>${tempo} min</strong><br>
-                    FormVisualizzato: ${formVis} | Posizione: ${pos}
+                    <strong>Entrato:</strong> ${dIn} ${oIn}<br>
+                    <strong>Uscito:</strong> ${dOut} ${oOut}<br>
+                    <strong>Permanenza:</strong> ${tempo} min &nbsp;|&nbsp; 
+                    <strong>Form:</strong> ${formVis}<br>
+                    <strong>Posizione:</strong> ${pos}
                 </div>
             </div>
             <div class="actions">
-                <button type="button" class="btn-action btn-info" onclick="event.stopPropagation(); apriNoteDettaglioIngresso('${nomSicuro}', ${item.id})" title="Note / Dettaglio per Nominativo">📝</button>
+                <button type="button" class="btn-action btn-info" onclick="event.stopPropagation(); apriNoteDettaglioIngresso('${nomSicuro}', ${item.id})" title="Dettaglio / Note">📝</button>
                 <button type="button" class="btn-action btn-delete" onclick="event.stopPropagation(); eliminaIngresso(${item.id}, '${nomSicuro}')" title="Cancella">🗑️</button>
             </div>
         `;
