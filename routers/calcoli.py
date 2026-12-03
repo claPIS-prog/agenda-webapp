@@ -149,6 +149,7 @@ def _esegui_query_calcoli(
     tipo: str = "",
     data_da: str = "",
     data_a: str = "",
+    credito: str = "",
 ):
     with conn.cursor() as cur:
         cur.execute("SELECT to_regclass('public.calcoli') AS tab")
@@ -188,6 +189,15 @@ def _esegui_query_calcoli(
         if tipo:
             query += " AND LOWER(COALESCE(tipo::text, '')) = LOWER(%s)"
             params.append(tipo.strip())
+        if credito:
+            # Filtra se il calcolo è collegato a questo credito
+            # (cerca nei campi più comuni che possono riferirsi al credito)
+            query += """ AND (
+                LOWER(COALESCE(numeraz_trans_crediti::text, '')) = LOWER(%s)
+                OR LOWER(COALESCE(credito_richiesto::text, '')) = LOWER(%s)
+                OR LOWER(COALESCE(numero_credito_saldo::text, '')) = LOWER(%s)
+            )"""
+            params.extend([credito.strip(), credito.strip(), credito.strip()])
         if data_da:
             query += " AND COALESCE(data::text, '') >= %s"
             params.append(data_da.strip())
@@ -213,6 +223,7 @@ def api_calcoli_lista(
     tipo: str = "",
     data_da: str = "",
     data_a: str = "",
+    credito: str = "",
     request: Request = None,
 ):
     get_current_user(request)
@@ -226,15 +237,24 @@ def api_calcoli_lista(
             tipo=tipo,
             data_da=data_da,
             data_a=data_a,
+            credito=credito,
         )
         righe = dati["righe"]
-        if nominativo or tipo or data_da or data_a or nominativo_da or nominativo_a:
+        if nominativo or tipo or data_da or data_a or nominativo_da or nominativo_a or credito:
             filtrate = []
             for item in righe:
                 if nominativo and str(item.get("nominativo") or " ").strip().lower() != nominativo.strip().lower():
                     continue
                 if tipo and str(item.get("tipo") or " ").strip().lower() != tipo.strip().lower():
                     continue
+                if credito:
+                    cred_match = (
+                        str(item.get("numeraz_trans_crediti") or "").strip().lower() == credito.strip().lower()
+                        or str(item.get("credito_richiesto") or "").strip().lower() == credito.strip().lower()
+                        or str(item.get("numero_credito_saldo") or "").strip().lower() == credito.strip().lower()
+                    )
+                    if not cred_match:
+                        continue
                 data_riga = str(item.get("data_operazione") or item.get("data") or " ")[:10]
                 if data_da and data_riga and data_riga < data_da[:10]:
                     continue
@@ -260,6 +280,7 @@ def api_calcoli(
     tipo: str = "",
     data_da: str = "",
     data_a: str = "",
+    credito: str = "",
     request: Request = None,
 ):
     get_current_user(request)
@@ -273,6 +294,7 @@ def api_calcoli(
             tipo=tipo,
             data_da=data_da,
             data_a=data_a,
+            credito=credito,
         )
     except HTTPException:
         raise
