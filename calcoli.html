@@ -242,13 +242,22 @@ body {
     </div>
     <div class="filter-row">
         <div class="filter-group">
+            <label>Crediti:</label>
+            <select id="filter-credito">
+                <option value="">-- Tutti --</option>
+            </select>
+        </div>
+        <div class="filter-group">
             <label>Data DA:</label>
             <input type="date" id="filter-data-da">
         </div>
+    </div>
+    <div class="filter-row">
         <div class="filter-group">
             <label>Data A:</label>
             <input type="date" id="filter-data-a">
         </div>
+        <div class="filter-group"></div>
     </div>
     <button class="btn-refresh" onclick="caricaDati()">🔄 Aggiorna Calcoli</button>
 </div>
@@ -462,7 +471,25 @@ function calcolaRiepilogoDaRighe(records, datiApi) {
     };
 }
 
-async function caricaNominativi() {
+async function caricaCrediti() {
+    try {
+        const res = await fetch('/api/crediti?nocache=' + Date.now());
+        if (!res.ok) return;
+        const rows = await res.json();
+        const select = document.getElementById('filter-credito');
+        select.innerHTML = '<option value="">-- Tutti --</option>';
+        (Array.isArray(rows) ? rows : []).forEach(c => {
+            const nome = c.nome || c.descrizione || c.credito || c.valore || String(c.id || '');
+            if (!nome) return;
+            const opt = document.createElement('option');
+            opt.value = nome;
+            opt.textContent = nome;
+            select.appendChild(opt);
+        });
+    } catch (e) {
+        console.error('Errore caricamento crediti:', e);
+    }
+}
     try {
         const res = await fetch('/api/nominativi?nocache=' + Date.now());
         if (res.ok) {
@@ -484,6 +511,7 @@ async function caricaNominativi() {
 async function caricaDati() {
     const nominativo = document.getElementById('filter-nominativo').value;
     const tipo = document.getElementById('filter-tipo').value;
+    const credito = document.getElementById('filter-credito').value;
     const dataDa = document.getElementById('filter-data-da').value;
     const dataA = document.getElementById('filter-data-a').value;
 
@@ -491,6 +519,7 @@ async function caricaDati() {
         const params = new URLSearchParams();
         if (nominativo) params.append('nominativo', nominativo);
         if (tipo) params.append('tipo', tipo);
+        if (credito) params.append('credito', credito);
         if (dataDa) params.append('data_da', dataDa);
         if (dataA) params.append('data_a', dataA);
 
@@ -608,10 +637,12 @@ function toggleDettaglioRinnovati() {
 
 document.getElementById('filter-nominativo').addEventListener('change', caricaDati);
 document.getElementById('filter-tipo').addEventListener('change', caricaDati);
+document.getElementById('filter-credito').addEventListener('change', caricaDati);
 document.getElementById('filter-data-da').addEventListener('change', caricaDati);
 document.getElementById('filter-data-a').addEventListener('change', caricaDati);
 
 caricaNominativi();
+caricaCrediti();
 caricaDati();
 </script>
 </body>
