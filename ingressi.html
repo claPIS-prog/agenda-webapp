@@ -103,7 +103,7 @@ textarea[readonly] { min-height: 60px; }
     <div class="form-card">
         <div class="form-card-title">Nuovo Accesso / Aggiungi Informazione</div>
         <div class="form-group">
-            <label for="ingresso-seleziona-nominativo">Seleziona Nominativo da leggere:</label>
+            <label for="ingresso-seleziona-nominativo">Seleziona chi è entrato:</label>
             <select id="ingresso-seleziona-nominativo" onchange="caricaDatiIngressoNominativo(this.value)">
                 <option value="">-- Seleziona nominativo --</option>
             </select>
@@ -290,21 +290,22 @@ async function caricaNominativiPerIngressi() {
 function popolaSelectLetturaNominativi(itemsIngressi = []) {
     const sel = document.getElementById('ingresso-seleziona-nominativo');
     if (!sel) return;
-    const sessioneNom = rilevaNominativoSessione();
-    const nomiIngressi = (Array.isArray(itemsIngressi) ? itemsIngressi : [])
-        .map(it => (it.nominativo || '').trim())
-        .filter(Boolean);
-    const tutti = [...new Set([sessioneNom, ...elencoNominativi, ...nomiIngressi])].sort((a, b) => a.localeCompare(b, 'it'));
+    // Solo nominativi che hanno già un ingresso registrato
+    const nomiIngressi = [...new Set(
+        (Array.isArray(itemsIngressi) ? itemsIngressi : [])
+            .map(it => (it.nominativo || '').trim())
+            .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, 'it'));
 
-    sel.innerHTML = '<option value="">-- Seleziona nominativo --</option>';
-    tutti.forEach(nome => {
+    sel.innerHTML = '<option value="">-- Seleziona chi è entrato --</option>';
+    nomiIngressi.forEach(nome => {
         const opt = document.createElement('option');
         opt.value = nome;
         opt.textContent = nome;
         sel.appendChild(opt);
     });
     const corrente = document.getElementById('ingresso-nominativo').value.trim();
-    if (corrente && tutti.includes(corrente)) {
+    if (corrente && nomiIngressi.includes(corrente)) {
         sel.value = corrente;
     }
 }
@@ -361,7 +362,7 @@ function aggiornaSelectFiltroNominativi(items) {
     const nomiDaIngressi = (Array.isArray(items) ? items : [])
         .map(it => (it.nominativo || '').trim())
         .filter(Boolean);
-    const tuttiNomi = [...new Set([...elencoNominativi, ...nomiDaIngressi])].sort((a, b) => a.localeCompare(b, 'it'));
+    const tuttiNomi = [...new Set(nomiDaIngressi)].sort((a, b) => a.localeCompare(b, 'it'));
 
     sel.innerHTML = '<option value="">Tutti i Nominativi</option>';
     tuttiNomi.forEach(nome => {
