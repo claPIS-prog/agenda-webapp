@@ -96,9 +96,67 @@ user_state = {}
 logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+def _is_amico_autorizzato(telegram_id: int) -> bool:
+    """Controlla se l'utente è nella tabella amici con stato Attivo e date valide."""
+    if not DATABASE_URL:
+        return False
+    conn = None
+    try:
+        from datetime import date
+        conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, data_inizio, data_fine FROM amici
+                WHERE telegram_id = %s
+                  AND LOWER(COALESCE(stato, '')) = 'attivo'
+                LIMIT 1
+                """,
+                (str(telegram_id),)
+            )
+            row = cur.fetchone()
+            if not row:
+                return False
+            oggi = date.today()
+
+            def parse_data(s):
+                if not s:
+                    return None
+                s = str(s).strip()
+                if not s or s == "-":
+                    return None
+                try:
+                    if "/" in s:
+                        p = s.split("/")
+                        if len(p) == 3:
+                            return date(int(p[2]), int(p[1]), int(p[0]))
+                    if "-" in s and len(s) >= 10:
+                        p = s[:10].split("-")
+                        if len(p) == 3:
+                            return date(int(p[0]), int(p[1]), int(p[2]))
+                except Exception:
+                    pass
+                return None
+
+            d_inizio = parse_data(row.get("data_inizio"))
+            d_fine = parse_data(row.get("data_fine"))
+            if d_inizio and oggi < d_inizio:
+                return False
+            if d_fine and oggi > d_fine:
+                return False
+            return True
+    except Exception as e:
+        logging.getLogger(__name__).warning(f"Errore check amici per telegram_id={telegram_id}: {e}")
+        return False
+    finally:
+        if conn is not None:
+            conn.close()
+
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
-    if user_id not in AUTHORIZED_IDS:
+    # Autorizza se è in AUTHORIZED_IDS oppure se è un amico attivo
+    if user_id not in AUTHORIZED_IDS and not _is_amico_autorizzato(user_id):
         await update.message.reply_text("⛔ Non sei autorizzato.")
         return
     user_state[user_id] = 'waiting_password'
@@ -168,7 +226,7 @@ def crea_e_invia_backup():
 
 async def backup_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
-    if user_id not in AUTHORIZED_IDS:
+    if user_id not in AUTHORIZED_IDS and not _is_amico_autorizzato(user_id):
         await update.message.reply_text("⛔ Non sei autorizzato.")
         return
     await update.message.reply_text("⏳ Creazione backup in corso...")
