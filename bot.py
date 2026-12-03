@@ -99,23 +99,33 @@ logger = logging.getLogger(__name__)
 def _is_amico_autorizzato(telegram_id: int) -> bool:
     """Controlla se l'utente è nella tabella amici con stato Attivo e date valide."""
     if not DATABASE_URL:
+        logging.getLogger(__name__).warning("DATABASE_URL mancante")
         return False
     conn = None
     try:
         from datetime import date
         conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
         with conn.cursor() as cur:
+            # Prima cerco senza filtri per vedere se esiste
             cur.execute(
-                """
-                SELECT id, data_inizio, data_fine FROM amici
-                WHERE telegram_id = %s
-                  AND LOWER(COALESCE(stato, '')) = 'attivo'
-                LIMIT 1
-                """,
+                "SELECT id, telegram_id, stato, data_inizio, data_fine FROM amici WHERE telegram_id = %s LIMIT 1",
                 (str(telegram_id),)
             )
             row = cur.fetchone()
+            logging.getLogger(__name__).info(f"Check amici per telegram_id={telegram_id}: row={row}")
             if not row:
+                # Prova anche come intero
+                cur.execute(
+                    "SELECT id, telegram_id, stato, data_inizio, data_fine FROM amici WHERE telegram_id = %s LIMIT 1",
+                    (telegram_id,)
+                )
+                row = cur.fetchone()
+                logging.getLogger(__name__).info(f"Check amici (int) per telegram_id={telegram_id}: row={row}")
+            if not row:
+                return False
+            stato = str(row.get("stato") or "").strip().lower()
+            if stato != "attivo":
+                logging.getLogger(__name__).info(f"Stato non attivo: {stato}")
                 return False
             oggi = date.today()
 
@@ -140,6 +150,7 @@ def _is_amico_autorizzato(telegram_id: int) -> bool:
 
             d_inizio = parse_data(row.get("data_inizio"))
             d_fine = parse_data(row.get("data_fine"))
+            logging.getLogger(__name__).info(f"Date: inizio={d_inizio}, fine={d_fine}, oggi={oggi}")
             if d_inizio and oggi < d_inizio:
                 return False
             if d_fine and oggi > d_fine:
