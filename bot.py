@@ -234,7 +234,9 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(f"Benvenuto {nome_nominativo}!")
             await update.message.reply_text("Seleziona un'operazione:")
         else:
-            await update.message.reply_text("❌ Password errata.")
+            # Debug temporaneo
+            debug = f"inserita='{text.strip()}' | db='{pwd_amico}'"
+            await update.message.reply_text(f"❌ Password errata.\n{debug}")
         return
 
 def crea_e_invia_backup():
