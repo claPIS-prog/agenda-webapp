@@ -1,4 +1,5 @@
 import json
+from datetime import date, datetime
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -42,10 +43,37 @@ def _estrai_id(row) -> int | None:
     return int(row[0]) if row[0] is not None else None
 
 
+def _data_sql(val) -> date | None:
+    if val is None:
+        return None
+    if isinstance(val, date) and not isinstance(val, datetime):
+        return val
+    if isinstance(val, datetime):
+        return val.date()
+    s = str(val).strip()[:10]
+    if not s:
+        return None
+    if len(s) == 10 and s[4] == "-" and s[7] == "-":
+        try:
+            return date.fromisoformat(s)
+        except ValueError:
+            return None
+    if len(s) == 10 and s[2] == "/" and s[5] == "/":
+        try:
+            dd, mm, yyyy = s.split("/")
+            return date(int(yyyy), int(mm), int(dd))
+        except ValueError:
+            return None
+    return None
+
+
 def _data_str(val) -> str:
+    d = _data_sql(val)
+    if d is not None:
+        return d.isoformat()
     if not val:
         return ""
-    return str(val)[:10]
+    return str(val).strip()[:10]
 
 
 def _data_it(val) -> str:
@@ -136,7 +164,9 @@ def _formatta_record(r) -> dict:
 
 @router.get("/amici.html")
 def pagina_amici():
-    percorso = BASE_DIR / "amici.html"
+    percorso = BASE_DIR / "amici_4.html"
+    if not percorso.exists():
+        percorso = BASE_DIR / "amici.html"
     if not percorso.exists():
         raise HTTPException(status_code=404, detail="amici.html non trovato.")
     return FileResponse(percorso)
@@ -144,7 +174,9 @@ def pagina_amici():
 
 @router.get("/lista_amici.html")
 def pagina_lista_amici():
-    percorso = BASE_DIR / "lista_amici.html"
+    percorso = BASE_DIR / "lista_amici_3.html"
+    if not percorso.exists():
+        percorso = BASE_DIR / "lista_amici.html"
     if not percorso.exists():
         raise HTTPException(status_code=404, detail="lista_amici.html non trovato.")
     return FileResponse(percorso)
@@ -242,15 +274,20 @@ async def salva_amico(payload: dict, request: Request):
     dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else payload
 
     nome = str(dati.get("nome") or dati.get("nominativo") or "").strip()
-    if not nome or nome == "72":
-        raise HTTPException(status_code=400, detail="Nome amico non valido.")
-
     telegram_id = str(dati.get("telegram_id") or dati.get("user_id") or "").strip()
+
+    if nome == "72":
+        nome = ""
+    if not nome and telegram_id:
+        nome = f"TG {telegram_id}"
+    if not nome and not telegram_id:
+        raise HTTPException(status_code=400, detail="Inserisci nominativo o ID Telegram.")
+
     password = str(dati.get("password") or "").strip()
     stato = str(dati.get("stato") or "Attivo").strip()
-    data_inizio = _data_str(dati.get("data_inizio") or dati.get("data_inizio_validita") or "").strip()
-    data_revoca = _data_str(dati.get("data_revoca") or "").strip()
-    data_fine = _data_str(dati.get("data_fine") or dati.get("data_fine_validita") or "").strip()
+    d_inizio_sql = _data_sql(dati.get("data_inizio") or dati.get("data_inizio_validita"))
+    d_revoca_sql = _data_sql(dati.get("data_revoca"))
+    d_fine_sql = _data_sql(dati.get("data_fine") or dati.get("data_fine_validita"))
     note = str(dati.get("note") or dati.get("informazioni") or "").strip()
     permessi = _parse_permessi(dati.get("permessi"))
     permessi_json = json.dumps(permessi)
@@ -271,6 +308,7 @@ async def salva_amico(payload: dict, request: Request):
         with conn.cursor() as cur:
             _ensure_schema(cur)
 
+            row = None
             if amico_id is not None:
                 cur.execute(
                     """
@@ -293,23 +331,17 @@ async def salva_amico(payload: dict, request: Request):
                         telegram_id,
                         password,
                         stato,
-                        data_inizio or None,
-                        data_revoca or None,
-                        data_fine or None,
+                        d_inizio_sql,
+                        d_revoca_sql,
+                        d_fine_sql,
                         note,
                         permessi_json,
                         amico_id,
                     ),
                 )
                 row = cur.fetchone()
-                aggiornato_id = _estrai_id(row)
-                if aggiornato_id is None:
-                    raise HTTPException(
-                        status_code=404,
-                        detail=f"Record con ID {amico_id} non trovato su database.",
-                    )
-                nuovo_id = aggiornato_id
-            else:
+
+            if row is None:
                 cur.execute(
                     """
                     INSERT INTO amici (
@@ -324,15 +356,16 @@ async def salva_amico(payload: dict, request: Request):
                         telegram_id,
                         password,
                         stato,
-                        data_inizio or None,
-                        data_revoca or None,
-                        data_fine or None,
+                        d_inizio_sql,
+                        d_revoca_sql,
+                        d_fine_sql,
                         note,
                         permessi_json,
                     ),
                 )
                 row = cur.fetchone()
-                nuovo_id = _estrai_id(row)
+
+            nuovo_id = _estrai_id(row)
 
         conn.commit()
         record_salvato = _formatta_record(row) if row else {
@@ -342,9 +375,9 @@ async def salva_amico(payload: dict, request: Request):
             "telegram_id": telegram_id,
             "password": password,
             "stato": stato,
-            "data_inizio": data_inizio,
-            "data_revoca": data_revoca,
-            "data_fine": data_fine,
+            "data_inizio": _data_str(d_inizio_sql),
+            "data_revoca": _data_str(d_revoca_sql),
+            "data_fine": _data_str(d_fine_sql),
             "note": note,
             "permessi": permessi,
         }
