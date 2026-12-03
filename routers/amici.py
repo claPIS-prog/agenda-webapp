@@ -174,7 +174,7 @@ def pagina_amici():
 
 @router.get("/lista_amici.html")
 def pagina_lista_amici():
-    percorso = BASE_DIR / "lista_amici_3.html"
+    percorso = BASE_DIR / "lista_amici.html"
     if not percorso.exists():
         percorso = BASE_DIR / "lista_amici.html"
     if not percorso.exists():
