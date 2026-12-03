@@ -7,11 +7,11 @@ from fastapi.staticfiles import StaticFiles
 
 app = FastAPI()
 
-from evasione import router as evasione_router
-from resoconto import router as resoconto_router
-
-app.include_router(evasione_router)
-app.include_router(resoconto_router)
+# Router opzionali (commentati se i moduli non esistono)
+# from evasione import router as evasione_router
+# from resoconto import router as resoconto_router
+# app.include_router(evasione_router)
+# app.include_router(resoconto_router)
 
 MODALITA_PAGAMENTO_DEFAULT = [
     {"id": 1, "nome": "Contanti"},
