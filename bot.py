@@ -101,3 +101,12 @@ async def telegram_webhook(request: Request):
     update = Update.de_json(data, app_bot.bot)
     await app_bot.process_update(update)
     return {"ok": True}
+
+
+if __name__ == "__main__":
+    app_bot = get_application()
+    if app_bot is None:
+        print("Errore: imposta BOT_TOKEN o TELEGRAM_BOT_TOKEN prima di avviare bot.py.")
+    else:
+        print("Bot avviato in polling...")
+        app_bot.run_polling(allowed_updates=Update.ALL_TYPES)
