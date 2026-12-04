@@ -1,6 +1,7 @@
-import json
 import os
-from datetime import datetime, timezone
+import uuid
+from datetime import date, datetime, time, timezone
+from decimal import Decimal
 from typing import Any
 
 import psycopg2
@@ -48,8 +49,20 @@ def _list_public_tables(cur) -> list[str]:
 def _serialize_value(val: Any) -> Any:
     if isinstance(val, datetime):
         return val.isoformat()
+    if isinstance(val, date):
+        return val.isoformat()
+    if isinstance(val, time):
+        return val.isoformat()
+    if isinstance(val, Decimal):
+        return float(val) if val % 1 else int(val)
+    if isinstance(val, uuid.UUID):
+        return str(val)
     if isinstance(val, (bytes, bytearray, memoryview)):
         return bytes(val).decode("utf-8", errors="replace")
+    if isinstance(val, list):
+        return [_serialize_value(v) for v in val]
+    if isinstance(val, dict):
+        return {str(k): _serialize_value(v) for k, v in val.items()}
     return val
 
 
