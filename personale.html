@@ -1,135 +1,161 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Personale — AgendaGest</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    width: 100%;
-    min-height: 100%;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    background: #f4f4f5;
-    color: #222222;
-  }
-  body {
-    padding: 16px;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-  }
-  .page-card {
-    width: 100%;
-    max-width: 540px;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 20px 18px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-    text-align: center;
-  }
-  .page-title {
-    font-size: 18px;
-    font-weight: 700;
-    color: #222222;
-    margin-bottom: 6px;
-  }
-  .page-subtitle {
-    font-size: 12px;
-    color: #6b7280;
-    margin-bottom: 18px;
-  }
-  .grid-menu {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-  .tile-btn {
-    background: #ffffff;
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
-    padding: 18px 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    cursor: pointer;
-    color: #1f2937;
-    font-size: 13px;
-    font-weight: 600;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-  }
-  .tile-btn:hover {
-    background: #f9fafb;
-    border-color: #9ca3af;
-  }
-  .tile-btn:active {
-    background: #f3f4f6;
-  }
-  .tile-icon {
-    font-size: 22px;
-    line-height: 1;
-  }
-  .btn-close {
-    width: 100%;
-    padding: 10px 14px;
-    border: none;
-    border-radius: 6px;
-    background: #2b7de9;
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .btn-close:active {
-    opacity: 0.88;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Area Personale</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f7fb;
+      margin: 0;
+      padding: 24px;
+      color: #1e293b;
+    }
+    .card {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-secondary {
+      background: #475569;
+    }
+    .utente-box {
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .menu-azioni {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .sez-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px;
+      background: #f8fafc;
+      margin-top: 14px;
+    }
+    .sez-title {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      color: #0f172a;
+    }
+    .placeholder-box {
+      background: #ffffff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 14px;
+      color: #475569;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+  </style>
 </head>
 <body>
-  <div class="page-card">
-    <div class="page-title">⭐ Personale</div>
-    <div class="page-subtitle">Gestione scadenziario, rinnovi e file riservati</div>
-
-    <div class="grid-menu">
-      <button type="button" class="tile-btn" onclick="window.location.href='scadenziario.html'">
-        <span class="tile-icon">📅</span>
-        <span>Scadenziario</span>
-      </button>
-      <button type="button" class="tile-btn" onclick="window.location.href='RinnovoPers.html'">
-        <span class="tile-icon">🔄</span>
-        <span>Rinnovi</span>
-      </button>
-      <button type="button" class="tile-btn" onclick="window.location.href='credenziali.html'">
-        <span class="tile-icon">📁</span>
-        <span>Files</span>
-      </button>
+  <div class="card">
+    <div class="top">
+      <h2 style="margin: 0; font-size: 20px;">Area Personale</h2>
+      <a id="linkHome" class="btn btn-secondary" href="index.html">&larr; Home (index.html)</a>
     </div>
 
-    <button type="button" class="btn-close" onclick="chiudiSchermata()">Chiudi Personale</button>
+    <div id="utenteInfo" class="utente-box">Utente: Utente (ID: -)</div>
+
+    <div class="menu-azioni">
+      <a id="linkRinnoviPers" class="btn" href="RinnoviPers.html">Rinnovi Personali</a>
+      <a id="linkScadenziario" class="btn btn-secondary" href="scadenziario.html">Scadenziario Personale</a>
+      <button type="button" class="btn" onclick="apriModuloGuide()">Guide</button>
+    </div>
+
+    <div id="moduloGuide" class="sez-box">
+      <h3 class="sez-title">Guide</h3>
+      <div id="contenutoGuide" class="placeholder-box">
+        Modulo / form Guide in allestimento (da completare).
+      </div>
+    </div>
   </div>
 
   <script>
-    try {
-      if (window.Telegram && window.Telegram.WebApp) {
-        window.Telegram.WebApp.expand();
-      }
-    } catch (e) {}
-
-    function chiudiSchermata() {
-      try {
-        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.close) {
-          window.Telegram.WebApp.close();
-          return;
+    function getUtenteCorrente() {
+      const params = new URLSearchParams(window.location.search);
+      let id = "";
+      for (const k of ["telegram_id", "user_id", "tg_id", "id"]) {
+        const v = params.get(k);
+        if (v && v.trim()) {
+          id = v.trim();
+          localStorage.setItem("sim_telegram_id", id);
+          sessionStorage.setItem("sim_telegram_id", id);
+          break;
         }
-      } catch (e) {}
-      if (window.history.length > 1) {
-        window.history.back();
       }
+      if (!id) {
+        for (const store of [sessionStorage, localStorage]) {
+          for (const k of ["sim_telegram_id", "telegram_id", "user_id", "tg_id"]) {
+            const v = store.getItem(k);
+            if (v && v.trim()) {
+              id = v.trim();
+              break;
+            }
+          }
+          if (id) break;
+        }
+      }
+
+      const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe
+        ? window.Telegram.WebApp.initDataUnsafe.user
+        : null;
+      if (!id && tgUser && tgUser.id) {
+        id = String(tgUser.id);
+      }
+
+      const name = tgUser
+        ? ([tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || tgUser.username || "Utente")
+        : (id ? "Utente Test" : "Utente");
+
+      return { id, name };
     }
+
+    function apriModuloGuide() {
+      const box = document.getElementById("moduloGuide");
+      box.style.display = "block";
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    (function initPersonale() {
+      const user = getUtenteCorrente();
+      const qs = user.id ? `?telegram_id=${encodeURIComponent(user.id)}&user_id=${encodeURIComponent(user.id)}` : "";
+      document.getElementById("utenteInfo").textContent = `Utente: ${user.name} (ID: ${user.id || "-"})`;
+      document.getElementById("linkHome").href = `index.html${qs}`;
+      document.getElementById("linkRinnoviPers").href = `RinnoviPers.html${qs}`;
+      document.getElementById("linkScadenziario").href = `scadenziario.html${qs}`;
+    })();
   </script>
 </body>
 </html>
