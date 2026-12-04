@@ -858,8 +858,7 @@ async function inviaSalvataggio(payload) {
 
     if (post405) {
         throw new Error(
-            `Il server non accetta POST su /api/amici (405 Method Not Allowed) e le rotte PUT/PATCH non sono attive sul deploy corrente. ` +
-            `Verifica che amici.py sia aggiornato e registrato su Render. (${dettagliTentativi.join(' | ')})`
+            `Il server non accetta POST su /api/amici (405 Method Not Allowed). (${dettagliTentativi.join(' | ')})`
         );
     }
 
