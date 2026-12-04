@@ -799,11 +799,10 @@ function normalizzaPerSalvataggio(originale, formDati) {
     return payload;
 }
 
-async function inviaSalvataggio(payload) {
-    const headers = apiHeaders();
-    const res = await fetch('/api/amici', {
-        method: 'POST',
-        headers,
+async function tentaRichiestaSalvataggio(url, method, payload) {
+    const res = await fetch(url, {
+        method,
+        headers: apiHeaders(),
         body: JSON.stringify({ dati: payload, ...payload })
     });
 
@@ -811,13 +810,44 @@ async function inviaSalvataggio(payload) {
     let json = null;
     try { json = errTxt ? JSON.parse(errTxt) : null; } catch (_) {}
 
-    if (!res.ok) {
-        throw new Error(json?.detail || json?.error || `HTTP ${res.status}${errTxt ? ': ' + errTxt.slice(0, 140) : ''}`);
+    return { res, errTxt, json };
+}
+
+async function inviaSalvataggio(payload) {
+    const tentativi = [
+        { url: '/api/amici', method: 'POST' }
+    ];
+    if (payload && payload.id !== undefined && payload.id !== null && String(payload.id).trim() !== '') {
+        const idPath = encodeURIComponent(String(payload.id).trim());
+        tentativi.push({ url: `/api/amici/${idPath}`, method: 'PUT' });
+        tentativi.push({ url: `/api/amici/${idPath}`, method: 'PATCH' });
     }
-    if (!json || typeof json !== 'object' || json.ok === false || json.success === false || json.error) {
-        throw new Error(json?.detail || json?.error || json?.message || 'Salvataggio non confermato dal server');
+
+    let ultimoErrore = 'Method Not Allowed';
+
+    for (const t of tentativi) {
+        const { res, errTxt, json } = await tentaRichiestaSalvataggio(t.url, t.method, payload);
+
+        if (res.status === 405) {
+            ultimoErrore = `${t.method} ${t.url} -> Method Not Allowed (405)`;
+            continue;
+        }
+
+        if (!res.ok) {
+            throw new Error(
+                json?.detail || json?.error ||
+                `${t.method} ${t.url} -> HTTP ${res.status}${errTxt ? ': ' + errTxt.slice(0, 140) : ''}`
+            );
+        }
+
+        if (!json || typeof json !== 'object' || json.ok === false || json.success === false || json.error) {
+            throw new Error(json?.detail || json?.error || json?.message || 'Salvataggio non confermato dal server');
+        }
+
+        return json;
     }
-    return json;
+
+    throw new Error(ultimoErrore);
 }
 
 async function salvaModifica(event) {
