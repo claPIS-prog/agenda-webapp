@@ -284,15 +284,8 @@ def lista_amici(request: Request):
                 pass
 
 
-@router.post("/api/amici")
-async def salva_amico(request: Request):
-    _verifica_utente_se_disponibile(request)
-    try:
-        payload = await request.json()
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"JSON non valido: {exc}") from exc
-
-    raw = payload or {}
+def _persisti_amico(raw_payload: dict, forzato_id: int | None = None) -> dict:
+    raw = raw_payload or {}
     dati = raw.get("dati") if isinstance(raw.get("dati"), dict) else raw
     merged = {**raw, **(dati if isinstance(dati, dict) else {})}
 
@@ -319,15 +312,16 @@ async def salva_amico(request: Request):
     permessi = _parse_permessi(permessi_raw)
     permessi_json = json.dumps(permessi)
 
-    raw_id = merged.get("id")
-    amico_id = None
-    if raw_id is not None and str(raw_id).strip() != "":
-        try:
-            parsed_id = int(str(raw_id).strip())
-            if parsed_id > 0:
-                amico_id = parsed_id
-        except ValueError:
-            amico_id = None
+    amico_id = forzato_id
+    if amico_id is None:
+        raw_id = merged.get("id")
+        if raw_id is not None and str(raw_id).strip() != "":
+            try:
+                parsed_id = int(str(raw_id).strip())
+                if parsed_id > 0:
+                    amico_id = parsed_id
+            except ValueError:
+                amico_id = None
 
     conn = None
     try:
@@ -431,17 +425,24 @@ async def salva_amico(request: Request):
                 pass
 
 
-@router.api_route("/api/amici/{amico_id}", methods=["PUT", "PATCH", "POST"])
-async def aggiorna_amico(amico_id: int, request: Request):
+@router.post("/api/amici")
+async def salva_amico(request: Request):
+    _verifica_utente_se_disponibile(request)
     try:
         payload = await request.json()
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"JSON non valido: {exc}") from exc
-    raw = payload or {}
-    dati = raw.get("dati") if isinstance(raw.get("dati"), dict) else dict(raw)
-    dati["id"] = amico_id
-    request._body = json.dumps({"dati": dati}).encode("utf-8")
-    return await salva_amico(request)
+    return _persisti_amico(payload)
+
+
+@router.api_route("/api/amici/{amico_id}", methods=["PUT", "PATCH", "POST"])
+async def aggiorna_amico(amico_id: int, request: Request):
+    _verifica_utente_se_disponibile(request)
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"JSON non valido: {exc}") from exc
+    return _persisti_amico(payload, forzato_id=int(amico_id))
 
 
 @router.post("/api/amici/delete")
