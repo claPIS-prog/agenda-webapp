@@ -273,8 +273,8 @@ body {
 
         <div class="util-section">
             <h4>2. Copia Dati (Tutto il Bot)</h4>
-            <p>Esporta in un file JSON tutti i dati presenti nelle tabelle del database del bot.</p>
-            <button type="button" class="btn-backup" id="btnBackup" onclick="eseguiBackup()">📥 Scarica Copia Completa Dati</button>
+            <p>Salva una copia completa JSON su PC (seleziona <strong>C:\</strong> o una cartella su C:) e invia automaticamente una copia a <strong>claudiopiscopo@gmail.com</strong>.</p>
+            <button type="button" class="btn-backup" id="btnBackup" onclick="eseguiBackup()">📥 Salva su C:\ e Invia Email</button>
         </div>
 
         <div class="util-section danger-zone">
@@ -351,12 +351,44 @@ function mostraStatoUtilita(tipo, testo) {
     box.style.display = 'block';
 }
 
+async function salvaFileLocalePc(blob, filename) {
+    if (typeof window.showSaveFilePicker === 'function') {
+        try {
+            const handle = await window.showSaveFilePicker({
+                suggestedName: filename,
+                types: [{
+                    description: 'Backup JSON AgendaGest',
+                    accept: { 'application/json': ['.json'] }
+                }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            return `Salvato su PC (${handle.name})`;
+        } catch (err) {
+            if (err && err.name === 'AbortError') {
+                return 'Salvataggio su C:\\ annullato dall’utente';
+            }
+        }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return `Scaricato nella cartella Download (${filename})`;
+}
+
 async function eseguiBackup() {
     const btn = document.getElementById('btnBackup');
     btn.disabled = true;
     mostraStatoUtilita('', '');
     try {
-        const res = await fetch('/api/utilita/backup?nocache=' + Date.now(), {
+        const res = await fetch('/api/utilita/backup?invia_email=true&nocache=' + Date.now(), {
             method: 'GET',
             headers: apiHeaders()
         });
@@ -368,18 +400,19 @@ async function eseguiBackup() {
         const disposition = res.headers.get('Content-Disposition') || '';
         const match = /filename="?([^";]+)"?/i.exec(disposition);
         const filename = match ? match[1] : `agendagest_backup_${Date.now()}.json`;
+        const emailSent = res.headers.get('X-Backup-Email-Sent') === '1';
+        const emailStatus = res.headers.get('X-Backup-Email-Status') || '';
 
         const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        const esitoPc = await salvaFileLocalePc(blob, filename);
+        const esitoEmail = emailSent
+            ? 'Email inviata a claudiopiscopo@gmail.com'
+            : `Email non inviata (${emailStatus || 'configura SMTP_PASS su Render'})`;
 
-        mostraStatoUtilita('ok', `Copia completa scaricata: ${filename}`);
+        mostraStatoUtilita(
+            emailSent ? 'ok' : 'err',
+            `1) PC: ${esitoPc}\n2) Email: ${esitoEmail}`
+        );
     } catch (e) {
         mostraStatoUtilita('err', `Errore backup: ${e.message}`);
     } finally {
