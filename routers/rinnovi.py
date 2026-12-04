@@ -143,7 +143,11 @@ async def api_crea_rinnovo(request: Request):
         default=0.0,
     )
     cred_resta = _to_float(
-        _primo_valore(merged, ["credito_resta", "num_credito_dare", "CreditoResta", "creditoresta"], max(0.0, cred_rich - cred_dato)),
+        _primo_valore(
+            merged,
+            ["credito_resta", "num_credito_dare", "CreditoResta", "creditoresta"],
+            max(0.0, cred_rich - cred_dato),
+        ),
         default=max(0.0, cred_rich - cred_dato),
     )
     cred_saldo = _to_float(
@@ -251,6 +255,112 @@ async def api_crea_rinnovo(request: Request):
 
 
 # -----------------------------------------------------------------------------
+# 0A. REGISTRA SALDO RINNOVO
+# -----------------------------------------------------------------------------
+@router.post("/api/saldo_rinnovi")
+@router.post("/api/rinnovi_saldati")
+@router.post("/api/rinnovi/saldo_credito")
+async def api_registra_saldo_rinnovo(request: Request):
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"JSON non valido: {exc}") from exc
+
+    data = payload if isinstance(payload, dict) else {}
+    rinnovo_id = data.get("rinnovo_id")
+    nominativo = str(data.get("nominativo") or "").strip()
+    saldo_importo = _to_float(_primo_valore(data, ["SaldoImporto", "importo_saldo", "importo_resta"], 0.0), 0.0)
+    saldo_crediti = _to_float(_primo_valore(data, ["SaldoCrediti", "num_credito_saldo", "saldo_crediti"], 0.0), 0.0)
+    data_saldo = str(_primo_valore(data, ["data_credito_saldo", "data_saldo", "data_credito_rinnovo_saldo", "DataSaldo"], "")).strip()
+    note = str(data.get("note") or "").strip()
+
+    conn = db_conn()
+    try:
+        with conn.cursor() as cur:
+            _ensure_rinnovi_table(cur)
+            row = None
+            if rinnovo_id is not None and str(rinnovo_id).strip() != "":
+                cur.execute("SELECT * FROM rinnovi WHERE id = %s LIMIT 1;", (_to_int(rinnovo_id, 0),))
+                row = cur.fetchone()
+            if not row and nominativo:
+                cur.execute(
+                    """
+                    SELECT r.*
+                    FROM rinnovi r
+                    LEFT JOIN nominativi n ON n.id = r.nominativo_id
+                    WHERE LOWER(TRIM(COALESCE(n.nominativo, ''))) = LOWER(TRIM(%s))
+                    ORDER BY r.id DESC
+                    LIMIT 1;
+                    """,
+                    (nominativo,),
+                )
+                row = cur.fetchone()
+
+            if not row:
+                raise HTTPException(status_code=404, detail="Rinnovo di riferimento non trovato")
+
+            d = row if isinstance(row, dict) else dict(zip([desc[0] for desc in cur.description], row))
+            rid = d["id"]
+            acc_att = _to_float(d.get("importo_acconto"), 0.0)
+            imp_tot = max(_to_float(d.get("importo"), 0.0), acc_att + saldo_importo)
+            nuovo_acc = acc_att + saldo_importo
+            nuovo_saldo_imp = max(0.0, imp_tot - nuovo_acc)
+
+            cred_rich = _to_float(_primo_valore(d, ["credito_richiesto", "num_credito_rich"], 0.0), 0.0)
+            cred_dato_att = _to_float(_primo_valore(d, ["credito_dato", "num_credito_dato"], 0.0), 0.0)
+            nuovo_cred_dato = cred_dato_att + saldo_crediti
+            nuovo_cred_resta = max(0.0, cred_rich - nuovo_cred_dato)
+
+            cur.execute(
+                """
+                UPDATE rinnovi
+                SET
+                    importo = %s,
+                    importo_acconto = %s,
+                    importo_saldo = %s,
+                    credito_dato = %s,
+                    credito_resta = %s,
+                    num_credito_dato = %s,
+                    num_credito_dare = %s,
+                    num_credito_saldo = %s,
+                    data_credito_saldo = %s,
+                    data_saldo = %s,
+                    note = %s
+                WHERE id = %s;
+                """,
+                (
+                    imp_tot,
+                    nuovo_acc,
+                    nuovo_saldo_imp,
+                    nuovo_cred_dato,
+                    nuovo_cred_resta,
+                    nuovo_cred_dato,
+                    nuovo_cred_resta,
+                    saldo_crediti,
+                    data_saldo,
+                    data_saldo,
+                    note,
+                    rid,
+                ),
+            )
+        conn.commit()
+        return {"ok": True, "id": rid}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise HTTPException(status_code=500, detail=f"Errore registrazione saldo: {exc}") from exc
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+# -----------------------------------------------------------------------------
 # 0B. ELIMINA RINNOVO
 # -----------------------------------------------------------------------------
 @router.delete("/api/rinnovi/{rinnovo_id}")
@@ -337,7 +447,10 @@ def api_lista_rinnovi(request: Request):
 
                 cred_rich = _to_float(_primo_valore(d, ["credito_richiesto", "num_credito_rich"], 0), 0.0)
                 cred_dato = _to_float(_primo_valore(d, ["credito_dato", "num_credito_dato"], 0), 0.0)
-                cred_resta = _to_float(_primo_valore(d, ["credito_resta", "num_credito_dare"], max(0.0, cred_rich - cred_dato)), max(0.0, cred_rich - cred_dato))
+                cred_resta = _to_float(
+                    _primo_valore(d, ["credito_resta", "num_credito_dare"], max(0.0, cred_rich - cred_dato)),
+                    max(0.0, cred_rich - cred_dato),
+                )
                 cred_saldo = _to_float(_primo_valore(d, ["num_credito_saldo", "saldo_crediti"], 0), 0.0)
 
                 rec = {
