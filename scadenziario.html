@@ -61,6 +61,39 @@
       padding: 14px;
       font-size: 14px;
     }
+    .lista-scadenze {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .scadenza-item {
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #2563eb;
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #ffffff;
+    }
+    .scadenza-titolo {
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 4px;
+      color: #0f172a;
+    }
+    .scadenza-meta {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.45;
+    }
+    .vuoto-msg {
+      padding: 14px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      color: #64748b;
+      font-size: 14px;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -72,6 +105,7 @@
 
     <div id="utenteInfo" class="utente-box">Utente: Utente (ID: -)</div>
     <div id="statoBox" class="alert-err">Accesso allo scadenzario non consentito.</div>
+    <div id="listaScadenze" class="lista-scadenze"></div>
   </div>
 
   <script>
@@ -109,33 +143,81 @@
       return { id: "", name: "Utente" };
     }
 
+    function formattaData(val) {
+      const raw = String(val || "").trim();
+      if (!raw) return "-";
+      const iso = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (iso) return `${iso[3].padStart(2, "0")}/${iso[2].padStart(2, "0")}/${iso[1]}`;
+      return raw;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderItems(items) {
+      const box = document.getElementById("listaScadenze");
+      if (!Array.isArray(items) || items.length === 0) {
+        box.innerHTML = '<div class="vuoto-msg">Nessuna scadenza trovata per questo nominativo.</div>';
+        return;
+      }
+      box.innerHTML = items.map((it) => {
+        const nom = escapeHtml(it.nominativo || "-");
+        const scad = escapeHtml(formattaData(it.scadenza));
+        const ora = it.orario_scadenza ? ` ${escapeHtml(it.orario_scadenza)}` : "";
+        const dataOp = escapeHtml(formattaData(it.data_operazione));
+        const tipo = escapeHtml(it.tipo || "rinnovo");
+        const imp = (it.importo !== undefined && it.importo !== null && String(it.importo) !== "")
+          ? ` &nbsp;|&nbsp; <strong>Importo:</strong> ${escapeHtml(it.importo)} €`
+          : "";
+        const note = it.note ? `<br><strong>Note:</strong> ${escapeHtml(it.note)}` : "";
+        return `
+          <div class="scadenza-item">
+            <div class="scadenza-titolo">${nom} — Scadenza: ${scad}${ora}</div>
+            <div class="scadenza-meta">
+              <strong>Data:</strong> ${dataOp} &nbsp;|&nbsp; <strong>Tipo:</strong> ${tipo}${imp}${note}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     async function avvia() {
       const user = getTelegramUser();
       const utenteInfo = document.getElementById("utenteInfo");
       const statoBox = document.getElementById("statoBox");
+      const listaScadenze = document.getElementById("listaScadenze");
 
       utenteInfo.textContent = `Utente: ${user.name} (ID: ${user.id || "-"})`;
 
       if (!user.id) {
         statoBox.className = "alert-err";
         statoBox.textContent = "Accesso allo scadenzario non consentito.";
+        listaScadenze.innerHTML = "";
         return;
       }
 
       try {
-        const res = await fetch(`/api/scadenziario?telegram_id=${encodeURIComponent(user.id)}`);
+        const res = await fetch(`/api/scadenziario?telegram_id=${encodeURIComponent(user.id)}&user_id=${encodeURIComponent(user.id)}`);
         const data = await res.json();
         if (data && data.autorizzato) {
           utenteInfo.textContent = `Utente: ${data.nominativo || user.name} (ID: ${data.telegram_id || user.id})`;
           statoBox.className = "ok-box";
           statoBox.textContent = `Accesso consentito per ${data.nominativo || user.name} (ID: ${data.telegram_id || user.id}).`;
+          renderItems(data.items || []);
         } else {
           statoBox.className = "alert-err";
           statoBox.textContent = (data && data.messaggio) || "Accesso allo scadenzario non consentito.";
+          listaScadenze.innerHTML = "";
         }
       } catch (err) {
         statoBox.className = "alert-err";
         statoBox.textContent = "Accesso allo scadenzario non consentito.";
+        listaScadenze.innerHTML = "";
       }
     }
 
