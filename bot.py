@@ -43,7 +43,8 @@ def get_main_keyboard():
          KeyboardButton("🗂️ Tabelle", web_app=WebAppInfo(url=f"https://agenda-webapp.onrender.com/tabelle.html?t={ts}"))],
 
         [KeyboardButton("🔐 Sicurezza", web_app=WebAppInfo(url=f"https://agenda-webapp.onrender.com/sicurezza.html?t={ts}")),
-         KeyboardButton("💰 Contabilità", web_app=WebAppInfo(url="https://agenda-webapp.onrender.com/contabilita.html"))]
+         KeyboardButton("💰 Contabilità", web_app=WebAppInfo(url="https://agenda-webapp.onrender.com/contabilita.html")),
+         KeyboardButton("⭐ Personale", web_app=WebAppInfo(url=f"https://agenda-webapp.onrender.com/personale.html?t={ts}"))]
     ]
     return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
 
