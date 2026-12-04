@@ -144,6 +144,7 @@ body {
         <div class="personale-actions">
             <button type="button" class="btn-personale-sub" onclick="apriScadenziario()">📅 Scadenziario</button>
             <button type="button" class="btn-personale-sub" onclick="apriRinnoviPersonali()">🔄 Rinnovi</button>
+            <button type="button" class="btn-personale-sub" onclick="apriFilesPersonali()">📁 Files</button>
         </div>
         <button type="button" class="btn-personale-close" onclick="chiudiModuloPersonale()">Chiudi</button>
     </div>
@@ -354,6 +355,10 @@ function apriScadenziario() {
 
 function apriRinnoviPersonali() {
     window.location.href = 'RinnovoPers.html';
+}
+
+function apriFilesPersonali() {
+    window.location.href = 'credenziali.html';
 }
 
 document.getElementById('f-cellulare').addEventListener('input', function() {
