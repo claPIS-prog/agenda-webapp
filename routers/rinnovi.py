@@ -154,6 +154,37 @@ async def api_crea_rinnovo(request: Request):
 
 
 # -----------------------------------------------------------------------------
+# 0B. ELIMINA RINNOVO
+# -----------------------------------------------------------------------------
+@router.delete("/api/rinnovi/{rinnovo_id}")
+@router.delete("/api/rinnovo/{rinnovo_id}")
+def api_elimina_rinnovo(rinnovo_id: int):
+    conn = db_conn()
+    try:
+        with conn.cursor() as cur:
+            _ensure_rinnovi_table(cur)
+            cur.execute("DELETE FROM rinnovi WHERE id = %s RETURNING id;", (rinnovo_id,))
+            deleted = cur.fetchone()
+            if not deleted:
+                raise HTTPException(status_code=404, detail="Rinnovo non trovato")
+        conn.commit()
+        return {"ok": True, "deleted_id": rinnovo_id}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise HTTPException(status_code=500, detail=f"Errore cancellazione rinnovo: {exc}") from exc
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+# -----------------------------------------------------------------------------
 # 1. LISTA RINNOVI
 # -----------------------------------------------------------------------------
 @router.get("/api/lista_rinnovi")
