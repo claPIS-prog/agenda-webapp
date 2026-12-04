@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Personale — AgendaGest</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #f4f4f5;
+    color: #111827;
+    min-height: 100vh;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .panel {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    text-align: center;
+  }
+  .panel h2 {
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  .menu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .menu-btn {
+    width: 100%;
+    padding: 13px 16px;
+    border: none;
+    border-radius: 10px;
+    background: #5a7fa8;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .menu-btn:active { opacity: 0.85; }
+  .close-btn {
+    width: 100%;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 8px;
+    background: #607d8b;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .close-btn:active { opacity: 0.85; }
+</style>
+</head>
+<body>
+  <div class="panel">
+    <h2>⭐ Personale</h2>
+    <div class="menu-list">
+      <button type="button" class="menu-btn" onclick="window.location.href='scadenziario.html'">📅 Scadenziario</button>
+      <button type="button" class="menu-btn" onclick="window.location.href='RinnovoPers.html'">🔄 Rinnovi</button>
+    </div>
+    <button type="button" class="close-btn" onclick="chiudiWebApp()">Chiudi</button>
+  </div>
+
+  <script>
+    try {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.expand();
+      }
+    } catch (e) {}
+
+    function chiudiWebApp() {
+      try {
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.close) {
+          window.Telegram.WebApp.close();
+          return;
+        }
+      } catch (e) {}
+      if (window.history.length > 1) {
+        window.history.back();
+      }
+    }
+  </script>
+</body>
+</html>

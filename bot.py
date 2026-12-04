@@ -107,7 +107,6 @@ def _is_amico_autorizzato(telegram_id: int) -> bool:
         from datetime import date
         conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
         with conn.cursor() as cur:
-            # Prima cerco senza filtri per vedere se esiste
             cur.execute(
                 "SELECT id, telegram_id, stato, data_inizio, data_fine FROM amici WHERE telegram_id = %s LIMIT 1",
                 (str(telegram_id),)
@@ -115,7 +114,6 @@ def _is_amico_autorizzato(telegram_id: int) -> bool:
             row = cur.fetchone()
             logging.getLogger(__name__).info(f"Check amici per telegram_id={telegram_id}: row={row}")
             if not row:
-                # Prova anche come intero
                 cur.execute(
                     "SELECT id, telegram_id, stato, data_inizio, data_fine FROM amici WHERE telegram_id = %s LIMIT 1",
                     (telegram_id,)
@@ -167,7 +165,6 @@ def _is_amico_autorizzato(telegram_id: int) -> bool:
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
-    # Autorizza se è in AUTHORIZED_IDS oppure se è un amico attivo
     if user_id not in AUTHORIZED_IDS and not _is_amico_autorizzato(user_id):
         await update.message.reply_text("⛔ Non sei autorizzato.")
         return
@@ -183,7 +180,6 @@ def _recupera_password_amico(telegram_id: int) -> str | None:
     try:
         conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
         with conn.cursor() as cur:
-            # Cerca con diversi formati di telegram_id
             for val in (str(telegram_id), telegram_id, f" {telegram_id}", f"{telegram_id} "):
                 cur.execute(
                     "SELECT * FROM amici WHERE telegram_id::text = %s LIMIT 1",
@@ -200,7 +196,6 @@ def _recupera_password_amico(telegram_id: int) -> str | None:
             if stato != "attivo":
                 logging.getLogger(__name__).info(f"Stato non attivo: '{stato}'")
                 return None
-            # Prova diversi nomi di colonna per la password
             pwd = None
             for col in ("password", "pwd", "pass", "password_bot"):
                 if row.get(col):
@@ -235,7 +230,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(f"Benvenuto {nome_nominativo}!")
             await update.message.reply_text("Seleziona un'operazione:")
         else:
-            # Debug temporaneo
             debug = f"inserita='{text.strip()}' | db='{pwd_amico}'"
             await update.message.reply_text(f"❌ Password errata.\n{debug}")
         return
