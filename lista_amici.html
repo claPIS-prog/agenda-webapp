@@ -823,13 +823,22 @@ async function inviaSalvataggio(payload) {
         tentativi.push({ url: `/api/amici/${idPath}`, method: 'PATCH' });
     }
 
-    let ultimoErrore = 'Method Not Allowed';
+    let post405 = false;
+    const dettagliTentativi = [];
 
     for (const t of tentativi) {
         const { res, errTxt, json } = await tentaRichiestaSalvataggio(t.url, t.method, payload);
 
         if (res.status === 405) {
-            ultimoErrore = `${t.method} ${t.url} -> Method Not Allowed (405)`;
+            if (t.method === 'POST' && t.url === '/api/amici') {
+                post405 = true;
+            }
+            dettagliTentativi.push(`${t.method} ${t.url} -> 405 Method Not Allowed`);
+            continue;
+        }
+
+        if (res.status === 404 && post405) {
+            dettagliTentativi.push(`${t.method} ${t.url} -> 404 Not Found`);
             continue;
         }
 
@@ -847,7 +856,14 @@ async function inviaSalvataggio(payload) {
         return json;
     }
 
-    throw new Error(ultimoErrore);
+    if (post405) {
+        throw new Error(
+            `Il server non accetta POST su /api/amici (405 Method Not Allowed) e le rotte PUT/PATCH non sono attive sul deploy corrente. ` +
+            `Verifica che amici.py sia aggiornato e registrato su Render. (${dettagliTentativi.join(' | ')})`
+        );
+    }
+
+    throw new Error(dettagliTentativi.join(' | ') || 'Salvataggio non riuscito');
 }
 
 async function salvaModifica(event) {
