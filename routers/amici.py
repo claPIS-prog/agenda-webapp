@@ -3,9 +3,8 @@ from datetime import date, datetime
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
-from db import db_conn
 
-BASE_DIR = Path(__file__).resolve().parent
+ROOT_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
 
 MODULI_AMMESSI = [
@@ -17,16 +16,33 @@ MODULI_AMMESSI = [
 ]
 
 
+def _get_db_conn():
+    for mod_name in ("database", "db"):
+        try:
+            mod = __import__(mod_name)
+            for fn_name in ("db_conn", "get_db_conn", "get_connection", "connect"):
+                fn = getattr(mod, fn_name, None)
+                if callable(fn):
+                    return fn()
+        except Exception:
+            continue
+    raise HTTPException(status_code=500, detail="Funzione connessione DB non trovata in database.py.")
+
+
 def _verifica_utente_se_disponibile(request: Request | None = None) -> None:
     if request is None:
         return
-    try:
-        from db import get_current_user
-        get_current_user(request)
-    except HTTPException:
-        raise
-    except Exception:
-        pass
+    for mod_name in ("auth", "database", "db"):
+        try:
+            mod = __import__(mod_name)
+            fn = getattr(mod, "get_current_user", None)
+            if callable(fn):
+                fn(request)
+                return
+        except HTTPException:
+            raise
+        except Exception:
+            continue
 
 
 def _parse_permessi(raw_val) -> dict:
@@ -180,7 +196,7 @@ def _formatta_record(r) -> dict:
 
 def _trova_html(nomi: list[str]) -> Path | None:
     for nome in nomi:
-        for base in (BASE_DIR, BASE_DIR / "static", BASE_DIR / "templates"):
+        for base in (ROOT_DIR, ROOT_DIR / "routers", ROOT_DIR / "static", ROOT_DIR / "templates"):
             p = base / nome
             if p.is_file():
                 return p
@@ -210,7 +226,7 @@ def schema_amici(request: Request):
     _verifica_utente_se_disponibile(request)
     conn = None
     try:
-        conn = db_conn()
+        conn = _get_db_conn()
         with conn.cursor() as cur:
             _ensure_schema(cur)
             cur.execute(
@@ -252,7 +268,7 @@ def lista_amici(request: Request):
     _verifica_utente_se_disponibile(request)
     conn = None
     try:
-        conn = db_conn()
+        conn = _get_db_conn()
         with conn.cursor() as cur:
             _ensure_schema(cur)
             cur.execute(
@@ -325,7 +341,7 @@ def _persisti_amico(raw_payload: dict, forzato_id: int | None = None) -> dict:
 
     conn = None
     try:
-        conn = db_conn()
+        conn = _get_db_conn()
         with conn.cursor() as cur:
             _ensure_schema(cur)
 
@@ -464,7 +480,7 @@ def elimina_amico(amico_id: int, request: Request):
     _verifica_utente_se_disponibile(request)
     conn = None
     try:
-        conn = db_conn()
+        conn = _get_db_conn()
         with conn.cursor() as cur:
             _ensure_schema(cur)
             cur.execute("DELETE FROM amici WHERE id = %s RETURNING id;", (int(amico_id),))
