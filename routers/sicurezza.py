@@ -1,10 +1,11 @@
+import base64
 import json
 import os
-import smtplib
+import urllib.error
+import urllib.request
 import uuid
 from datetime import date, datetime, time, timezone
 from decimal import Decimal
-from email.message import EmailMessage
 from typing import Any
 
 import psycopg2
@@ -23,10 +24,8 @@ DATABASE_URL = (
 )
 
 BACKUP_EMAIL_TO = os.environ.get("BACKUP_EMAIL_TO") or "claudiopiscopo@gmail.com"
-SMTP_HOST = os.environ.get("SMTP_HOST") or "smtp.gmail.com"
-SMTP_PORT = int(os.environ.get("SMTP_PORT") or "465")
-SMTP_USER = os.environ.get("SMTP_USER") or "claudiopiscopo@gmail.com"
-SMTP_PASS = os.environ.get("SMTP_PASS") or ""
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY") or ""
+RESEND_FROM = os.environ.get("RESEND_FROM") or "AgendaGest Backup <onboarding@resend.dev>"
 
 
 def _get_connection():
@@ -112,45 +111,59 @@ def _build_backup_payload() -> tuple[dict[str, Any], str]:
             conn.close()
 
 
-def _invia_backup_email(payload: dict[str, Any], filename: str, destinatario: str) -> tuple[bool, str]:
-    if not SMTP_USER or not SMTP_PASS:
-        return False, "Variabili SMTP_USER / SMTP_PASS non impostate su Render."
+def _invia_backup_email_http(payload: dict[str, Any], filename: str, destinatario: str) -> tuple[bool, str]:
+    if not RESEND_API_KEY:
+        return False, "Imposta RESEND_API_KEY su Render per inviare email via HTTPS."
 
     json_bytes = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
-    msg = EmailMessage()
-    msg["Subject"] = f"[AgendaGest] Backup Completo Database - {filename}"
-    msg["From"] = SMTP_USER
-    msg["To"] = destinatario
+    b64_content = base64.b64encode(json_bytes).decode("ascii")
 
     riepilogo_tabelle = "\n".join(
         f"- {tbl}: {cnt} record" for tbl, cnt in payload.get("conteggi_tabelle", {}).items()
     )
-    msg.set_content(
+    testo_email = (
         f"Backup completo del database AgendaGest.\n"
         f"Data esportazione (UTC): {payload.get('esportato_il')}\n"
         f"Tabelle totali: {payload.get('tabelle_count')}\n"
         f"Record totali: {payload.get('record_totali')}\n\n"
         f"Dettaglio tabelle:\n{riepilogo_tabelle}\n\n"
-        f"Il file JSON completo è allegato a questa email."
+        f"Il file JSON completo e' allegato a questa email."
     )
-    msg.add_attachment(
-        json_bytes,
-        maintype="application",
-        subtype="json",
-        filename=filename,
+
+    body_req = json.dumps(
+        {
+            "from": RESEND_FROM,
+            "to": [destinatario],
+            "subject": f"[AgendaGest] Backup Completo Database - {filename}",
+            "text": testo_email,
+            "attachments": [
+                {
+                    "filename": filename,
+                    "content": b64_content,
+                }
+            ],
+        }
+    ).encode("utf-8")
+
+    req = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=body_req,
+        headers={
+            "Authorization": f"Bearer {RESEND_API_KEY}",
+            "Content-Type": "application/json",
+            "User-Agent": "AgendaGest/1.0",
+        },
+        method="POST",
     )
 
     try:
-        if SMTP_PORT == 465:
-            with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=20) as server:
-                server.login(SMTP_USER, SMTP_PASS)
-                server.send_message(msg)
-        else:
-            with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as server:
-                server.starttls()
-                server.login(SMTP_USER, SMTP_PASS)
-                server.send_message(msg)
-        return True, f"Copia inviata a {destinatario}"
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            if 200 <= resp.status < 300:
+                return True, f"Copia inviata a {destinatario}"
+            return False, f"Risposta HTTP {resp.status} dal servizio email"
+    except urllib.error.HTTPError as exc:
+        err_detail = exc.read().decode("utf-8", errors="ignore")
+        return False, f"Errore API email ({exc.code}): {err_detail[:180]}"
     except Exception as exc:
         return False, f"Invio email non riuscito: {exc}"
 
@@ -163,7 +176,7 @@ def backup_database(invia_email: bool = True):
         email_msg = "Invio email disabilitato"
 
         if invia_email and BACKUP_EMAIL_TO:
-            email_ok, email_msg = _invia_backup_email(payload, filename, BACKUP_EMAIL_TO)
+            email_ok, email_msg = _invia_backup_email_http(payload, filename, BACKUP_EMAIL_TO)
 
         return JSONResponse(
             content=payload,
