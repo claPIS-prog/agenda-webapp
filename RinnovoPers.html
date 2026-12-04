@@ -1,97 +1,297 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dettagli Rinnovi Personali</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    min-height: 100%;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    background: #f5f5f5;
-  }
-  body {
-    padding: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .card-box {
-    width: 100%;
-    max-width: 520px;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 20px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-    text-align: center;
-  }
-  .card-title {
-    margin: 0 0 14px;
-    font-size: 18px;
-    font-weight: bold;
-    color: #222222;
-  }
-  .status-box {
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 16px 14px;
-    margin-bottom: 14px;
-    background: #fafafa;
-  }
-  .status-heading {
-    font-size: 15px;
-    font-weight: bold;
-    color: #1e293b;
-    margin-bottom: 6px;
-  }
-  .status-sub {
-    font-size: 13px;
-    color: #64748b;
-    line-height: 1.45;
-  }
-  .btn-back {
-    width: 100%;
-    padding: 10px 14px;
-    border: none;
-    border-radius: 6px;
-    background: #5a7fa8;
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: bold;
-    cursor: pointer;
-  }
-  .btn-back:active { opacity: 0.85; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dettagli Rinnovi Personali</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f7fb;
+      margin: 0;
+      padding: 24px;
+      color: #1e293b;
+    }
+    .card {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      text-decoration: none;
+    }
+    .utente-box {
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .alert-err {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 14px;
+    }
+    .ok-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 14px;
+    }
+    .search-row {
+      margin-top: 14px;
+      margin-bottom: 12px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      box-sizing: border-box;
+      background: #ffffff;
+      color: #1e293b;
+    }
+    .lista-rinnovi {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rinnovo-item {
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #2563eb;
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #ffffff;
+    }
+    .rinnovo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 6px;
+      color: #0f172a;
+      flex-wrap: wrap;
+    }
+    .rinnovo-importo {
+      color: #15803d;
+      font-weight: 700;
+    }
+    .rinnovo-meta {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.5;
+    }
+    .vuoto-msg {
+      padding: 14px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      color: #64748b;
+      font-size: 14px;
+      text-align: center;
+    }
+  </style>
 </head>
 <body>
-<div class="card-box">
-  <div class="card-title">🔄 Dettagli Rinnovi Personali</div>
-  <div class="status-box">
-    <div class="status-heading">Modulo / form in allestimento</div>
-    <div class="status-sub">Questa sezione è in fase di preparazione per l'uso riservato.</div>
+  <div class="card">
+    <div class="top">
+      <h2 style="margin: 0; font-size: 20px;">Dettagli Rinnovi Personali</h2>
+      <a class="btn" href="javascript:history.back()">&larr; Torna indietro</a>
+    </div>
+
+    <div id="utenteInfo" class="utente-box">Utente: Utente (ID: -)</div>
+    <div id="statoBox" class="alert-err">Accesso ai rinnovi personali non consentito.</div>
+
+    <div id="filtroWrap" class="search-row" style="display: none;">
+      <input
+        type="text"
+        id="filtroNominativo"
+        class="search-input"
+        placeholder="Filtra per nominativo, tipo o note..."
+        oninput="applicaFiltro()"
+      />
+    </div>
+
+    <div id="listaRinnovi" class="lista-rinnovi"></div>
   </div>
-  <button type="button" class="btn-back" onclick="tornaIndietro()">← Torna indietro</button>
-</div>
 
-<script>
-  try {
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.expand();
-    }
-  } catch (e) {}
+  <script>
+    let tuttiRinnovi = [];
 
-  function tornaIndietro() {
-    if (window.history.length > 1) {
-      window.history.back();
-    } else {
-      window.location.href = "personale.html";
+    function getSimulatoId() {
+      const params = new URLSearchParams(window.location.search);
+      for (const k of ["telegram_id", "user_id", "tg_id", "id"]) {
+        const v = params.get(k);
+        if (v && v.trim()) {
+          localStorage.setItem("sim_telegram_id", v.trim());
+          sessionStorage.setItem("sim_telegram_id", v.trim());
+          return v.trim();
+        }
+      }
+      for (const store of [sessionStorage, localStorage]) {
+        for (const k of ["sim_telegram_id", "telegram_id", "user_id", "tg_id"]) {
+          const v = store.getItem(k);
+          if (v && v.trim()) return v.trim();
+        }
+      }
+      return "";
     }
-  }
-</script>
+
+    function getTelegramUser() {
+      const simId = getSimulatoId();
+      if (simId) {
+        return { id: simId, name: "Utente Test" };
+      }
+      const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe
+        ? window.Telegram.WebApp.initDataUnsafe.user
+        : null;
+      if (tgUser && tgUser.id) {
+        const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || tgUser.username || "Utente";
+        return { id: String(tgUser.id), name: fullName };
+      }
+      return { id: "", name: "Utente" };
+    }
+
+    function formattaData(val) {
+      const raw = String(val || "").trim();
+      if (!raw) return "-";
+      const iso = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (iso) return `${iso[3].padStart(2, "0")}/${iso[2].padStart(2, "0")}/${iso[1]}`;
+      return raw;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderItems(items) {
+      const box = document.getElementById("listaRinnovi");
+      if (!Array.isArray(items) || items.length === 0) {
+        box.innerHTML = '<div class="vuoto-msg">Nessun rinnovo trovato.</div>';
+        return;
+      }
+
+      box.innerHTML = items.map((it) => {
+        const nom = escapeHtml(it.nominativo || "Senza nominativo");
+        const dataOp = escapeHtml(formattaData(it.data_operazione));
+        const scad = escapeHtml(formattaData(it.scadenza));
+        const ora = it.orario_scadenza ? ` ${escapeHtml(it.orario_scadenza)}` : "";
+        const tipo = escapeHtml(it.tipo || "rinnovo");
+        const pag = it.modalita_pagamento ? ` &nbsp;|&nbsp; <strong>Pagamento:</strong> ${escapeHtml(it.modalita_pagamento)}` : "";
+        const impNum = Number(it.importo || 0);
+        const impHtml = `<span class="rinnovo-importo">${Number.isFinite(impNum) ? impNum.toFixed(2) : "0.00"} €</span>`;
+        const note = it.note ? `<br><strong>Note:</strong> ${escapeHtml(it.note)}` : "";
+
+        return `
+          <div class="rinnovo-item">
+            <div class="rinnovo-header">
+              <span>${nom}</span>
+              ${impHtml}
+            </div>
+            <div class="rinnovo-meta">
+              <strong>Data:</strong> ${dataOp} &nbsp;|&nbsp;
+              <strong>Scadenza:</strong> ${scad}${ora} &nbsp;|&nbsp;
+              <strong>Tipo:</strong> ${tipo}${pag}${note}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function applicaFiltro() {
+      const q = (document.getElementById("filtroNominativo").value || "").trim().toLowerCase();
+      if (!q) {
+        renderItems(tuttiRinnovi);
+        return;
+      }
+      const filtrati = tuttiRinnovi.filter((it) => {
+        const testo = [
+          it.nominativo,
+          it.tipo,
+          it.modalita_pagamento,
+          it.note,
+          it.data_operazione,
+          it.scadenza
+        ].map((v) => String(v || "").toLowerCase()).join(" ");
+        return testo.includes(q);
+      });
+      renderItems(filtrati);
+    }
+
+    async function avvia() {
+      const user = getTelegramUser();
+      const utenteInfo = document.getElementById("utenteInfo");
+      const statoBox = document.getElementById("statoBox");
+      const filtroWrap = document.getElementById("filtroWrap");
+      const listaRinnovi = document.getElementById("listaRinnovi");
+
+      utenteInfo.textContent = `Utente: ${user.name} (ID: ${user.id || "-"})`;
+
+      if (!user.id) {
+        statoBox.className = "alert-err";
+        statoBox.textContent = "Accesso ai rinnovi personali non consentito.";
+        filtroWrap.style.display = "none";
+        listaRinnovi.innerHTML = "";
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/RinnoviPers?telegram_id=${encodeURIComponent(user.id)}&user_id=${encodeURIComponent(user.id)}`);
+        const data = await res.json();
+        if (data && data.autorizzato) {
+          tuttiRinnovi = Array.isArray(data.items) ? data.items : [];
+          utenteInfo.textContent = `Utente: ${data.nominativo || user.name} (ID: ${data.telegram_id || user.id})`;
+          statoBox.className = "ok-box";
+          statoBox.textContent = `Accesso consentito per ${data.nominativo || user.name} (ID: ${data.telegram_id || user.id}). Rinnovi trovati: ${tuttiRinnovi.length}.`;
+          filtroWrap.style.display = "block";
+          renderItems(tuttiRinnovi);
+        } else {
+          statoBox.className = "alert-err";
+          statoBox.textContent = (data && data.messaggio) || "Accesso ai rinnovi personali non consentito.";
+          filtroWrap.style.display = "none";
+          listaRinnovi.innerHTML = "";
+        }
+      } catch (err) {
+        statoBox.className = "alert-err";
+        statoBox.textContent = "Accesso ai rinnovi personali non consentito.";
+        filtroWrap.style.display = "none";
+        listaRinnovi.innerHTML = "";
+      }
+    }
+
+    avvia();
+  </script>
 </body>
 </html>
