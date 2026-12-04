@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import Optional
 from fastapi import APIRouter, Request, HTTPException, Query
 from db import db_conn, get_current_user
 
