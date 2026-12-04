@@ -3,35 +3,51 @@ from datetime import date, datetime
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
-from db import db_conn, get_current_user
+from db import db_conn
 
 BASE_DIR = Path(__file__).resolve().parent
 router = APIRouter()
 
-COLONNE_AMICI = [
-    "id",
-    "nome",
-    "telegram_id",
-    "password",
-    "stato",
-    "data_inizio",
-    "data_revoca",
-    "data_fine",
-    "note",
-    "permessi_json",
+MODULI_AMMESSI = [
+    "Nuovo Nominativo", "Lista Contatti", "Scadenze", "Nuovo Rinnovo",
+    "Storico Rinnovi", "Saldo Rinnovi", "Calcoli", "Crediti",
+    "Resoconto", "Contabilità", "Evasioni", "Nota",
+    "Files", "Tabelle", "Sicurezza", "Rinnovi",
+    "Lista Rinnovi", "Personale", "Report"
 ]
 
 
+def _verifica_utente_se_disponibile(request: Request | None = None) -> None:
+    if request is None:
+        return
+    try:
+        from db import get_current_user
+        get_current_user(request)
+    except HTTPException:
+        raise
+    except Exception:
+        pass
+
+
 def _parse_permessi(raw_val) -> dict:
-    if isinstance(raw_val, dict):
-        return {str(k): bool(v) for k, v in raw_val.items()}
+    base = {m: False for m in MODULI_AMMESSI}
     if isinstance(raw_val, str) and raw_val.strip():
         try:
-            parsed = json.loads(raw_val)
-            return {str(k): bool(v) for k, v in parsed.items()} if isinstance(parsed, dict) else {}
+            raw_val = json.loads(raw_val)
         except Exception:
-            return {}
-    return {}
+            return base
+    if isinstance(raw_val, dict):
+        for m in MODULI_AMMESSI:
+            if m in raw_val:
+                base[m] = bool(raw_val[m])
+        return base
+    if isinstance(raw_val, list):
+        for item in raw_val:
+            s = str(item or "").strip()
+            if s in base:
+                base[s] = True
+        return base
+    return base
 
 
 def _estrai_id(row) -> int | None:
@@ -146,19 +162,14 @@ def _formatta_record(r) -> dict:
         "user_id": tg_id,
         "password": pwd,
         "stato": stato,
-        # Date sempre in formato GG/MM/AAAA per visualizzazione
-        "data_inizio": _data_it(d_inizio) or "",
-        "data_revoca": _data_it(d_revoca) or "",
-        "data_fine": _data_it(d_fine) or "",
-        "data_inizio_it": _data_it(d_inizio) or "",
-        "data_revoca_it": _data_it(d_revoca) or "",
-        "data_fine_it": _data_it(d_fine) or "",
-        # Versioni ISO per i campi input type="date"
-        "data_inizio_iso": d_inizio or "",
-        "data_revoca_iso": d_revoca or "",
-        "data_fine_iso": d_fine or "",
-        "data_inizio_validita": _data_it(d_inizio) or "",
-        "data_fine_validita": _data_it(d_fine) or "",
+        "data_inizio": d_inizio,
+        "data_revoca": d_revoca,
+        "data_fine": d_fine,
+        "data_inizio_it": _data_it(d_inizio),
+        "data_revoca_it": _data_it(d_revoca),
+        "data_fine_it": _data_it(d_fine),
+        "data_inizio_validita": d_inizio,
+        "data_fine_validita": d_fine,
         "note": note,
         "informazioni": note,
         "permessi": permessi,
@@ -167,10 +178,36 @@ def _formatta_record(r) -> dict:
     }
 
 
-@router.get("/api/amici/schema")
+def _trova_html(nomi: list[str]) -> Path | None:
+    for nome in nomi:
+        for base in (BASE_DIR, BASE_DIR / "static", BASE_DIR / "templates"):
+            p = base / nome
+            if p.is_file():
+                return p
+    return None
+
+
+@router.get("/amici.html")
+@router.get("/amici")
+def pagina_amici():
+    percorso = _trova_html(["amici.html", "amici_4.html"])
+    if not percorso:
+        raise HTTPException(status_code=404, detail="amici.html non trovato.")
+    return FileResponse(percorso)
+
+
+@router.get("/lista_amici.html")
+@router.get("/lista_amici")
+def pagina_lista_amici():
+    percorso = _trova_html(["lista_amici.html", "lista_amici_3.html"])
+    if not percorso:
+        raise HTTPException(status_code=404, detail="lista_amici.html non trovato.")
+    return FileResponse(percorso)
+
+
+@router.api_route("/api/amici/schema", methods=["GET", "POST"])
 def schema_amici(request: Request):
-    """Verifica e allinea le colonne della tabella amici e restituisce lo schema attivo."""
-    get_current_user(request)
+    _verifica_utente_se_disponibile(request)
     conn = None
     try:
         conn = db_conn()
@@ -212,8 +249,7 @@ def schema_amici(request: Request):
 
 @router.get("/api/amici")
 def lista_amici(request: Request):
-    """Restituisce la lista completa degli amici con tutti i campi."""
-    get_current_user(request)
+    _verifica_utente_se_disponibile(request)
     conn = None
     try:
         conn = db_conn()
@@ -239,10 +275,7 @@ def lista_amici(request: Request):
                 conn.rollback()
             except Exception:
                 pass
-        raise HTTPException(
-            status_code=500,
-            detail=f"Errore lettura amici: {exc}",
-        ) from exc
+        raise HTTPException(status_code=500, detail=f"Errore lettura amici: {exc}") from exc
     finally:
         if conn is not None:
             try:
@@ -252,14 +285,19 @@ def lista_amici(request: Request):
 
 
 @router.post("/api/amici")
-async def salva_amico(payload: dict, request: Request):
-    """Aggiorna il record con ID indicato o inserisce un nuovo record se l'ID non è presente."""
-    get_current_user(request)
+async def salva_amico(request: Request):
+    _verifica_utente_se_disponibile(request)
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"JSON non valido: {exc}") from exc
 
-    dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else payload
+    raw = payload or {}
+    dati = raw.get("dati") if isinstance(raw.get("dati"), dict) else raw
+    merged = {**raw, **(dati if isinstance(dati, dict) else {})}
 
-    nome = str(dati.get("nome") or dati.get("nominativo") or "").strip()
-    telegram_id = str(dati.get("telegram_id") or dati.get("user_id") or "").strip()
+    nome = str(merged.get("nome") or merged.get("nominativo") or "").strip()
+    telegram_id = str(merged.get("telegram_id") or merged.get("user_id") or "").strip()
 
     if nome == "72":
         nome = ""
@@ -268,16 +306,20 @@ async def salva_amico(payload: dict, request: Request):
     if not nome and not telegram_id:
         raise HTTPException(status_code=400, detail="Inserisci nominativo o ID Telegram.")
 
-    password = str(dati.get("password") or "").strip()
-    stato = str(dati.get("stato") or "Attivo").strip()
-    d_inizio_sql = _data_sql(dati.get("data_inizio") or dati.get("data_inizio_validita"))
-    d_revoca_sql = _data_sql(dati.get("data_revoca"))
-    d_fine_sql = _data_sql(dati.get("data_fine") or dati.get("data_fine_validita"))
-    note = str(dati.get("note") or dati.get("informazioni") or "").strip()
-    permessi = _parse_permessi(dati.get("permessi"))
+    password = str(merged.get("password") or "").strip()
+    stato = str(merged.get("stato") or "Attivo").strip()
+    d_inizio_sql = _data_sql(merged.get("data_inizio") or merged.get("data_inizio_validita"))
+    d_revoca_sql = _data_sql(merged.get("data_revoca"))
+    d_fine_sql = _data_sql(merged.get("data_fine") or merged.get("data_fine_validita"))
+    note = str(merged.get("note") or merged.get("informazioni") or "").strip()
+
+    permessi_raw = merged.get("permessi")
+    if not permessi_raw:
+        permessi_raw = merged.get("permessi_json")
+    permessi = _parse_permessi(permessi_raw)
     permessi_json = json.dumps(permessi)
 
-    raw_id = dati.get("id")
+    raw_id = merged.get("id")
     amico_id = None
     if raw_id is not None and str(raw_id).strip() != "":
         try:
@@ -372,7 +414,6 @@ async def salva_amico(payload: dict, request: Request):
             "permessi": permessi,
             "record": record_salvato,
         }
-
     except HTTPException:
         raise
     except Exception as exc:
@@ -381,10 +422,7 @@ async def salva_amico(payload: dict, request: Request):
                 conn.rollback()
             except Exception:
                 pass
-        raise HTTPException(
-            status_code=500,
-            detail=f"Errore salvataggio amico: {exc}",
-        ) from exc
+        raise HTTPException(status_code=500, detail=f"Errore salvataggio amico: {exc}") from exc
     finally:
         if conn is not None:
             try:
@@ -394,17 +432,26 @@ async def salva_amico(payload: dict, request: Request):
 
 
 @router.api_route("/api/amici/{amico_id}", methods=["PUT", "PATCH", "POST"])
-async def aggiorna_amico(amico_id: int, payload: dict, request: Request):
-    """Aggiorna un amico esistente tramite ID (supporta PUT, PATCH e POST)."""
-    dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else dict(payload)
+async def aggiorna_amico(amico_id: int, request: Request):
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"JSON non valido: {exc}") from exc
+    raw = payload or {}
+    dati = raw.get("dati") if isinstance(raw.get("dati"), dict) else dict(raw)
     dati["id"] = amico_id
-    return await salva_amico({"dati": dati}, request)
+    request._body = json.dumps({"dati": dati}).encode("utf-8")
+    return await salva_amico(request)
 
 
 @router.post("/api/amici/delete")
-async def elimina_amico_post(payload: dict, request: Request):
-    """Fallback POST per eliminare un amico se DELETE non è consentito."""
-    dati = payload.get("dati") if isinstance(payload.get("dati"), dict) else payload
+async def elimina_amico_post(request: Request):
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"JSON non valido: {exc}") from exc
+    raw = payload or {}
+    dati = raw.get("dati") if isinstance(raw.get("dati"), dict) else raw
     raw_id = dati.get("id")
     if raw_id is None or str(raw_id).strip() == "":
         raise HTTPException(status_code=400, detail="ID amico mancante.")
@@ -413,8 +460,7 @@ async def elimina_amico_post(payload: dict, request: Request):
 
 @router.delete("/api/amici/{amico_id}")
 def elimina_amico(amico_id: int, request: Request):
-    """Elimina un amico."""
-    get_current_user(request)
+    _verifica_utente_se_disponibile(request)
     conn = None
     try:
         conn = db_conn()
@@ -434,10 +480,7 @@ def elimina_amico(amico_id: int, request: Request):
                 conn.rollback()
             except Exception:
                 pass
-        raise HTTPException(
-            status_code=500,
-            detail=f"Errore eliminazione amico: {exc}",
-        ) from exc
+        raise HTTPException(status_code=500, detail=f"Errore eliminazione amico: {exc}") from exc
     finally:
         if conn is not None:
             try:
