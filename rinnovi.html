@@ -224,7 +224,7 @@ function calcCredSaldo() {
 }
 
 async function inviaRinnovo(payload){
-    const endpoints = ['/api/rinnovo', '/api/rinnovi'];
+    const endpoints = ['/api/salva_rinnovo', '/api/rinnovo', '/api/rinnovi'];
     let ultimoErrore = null;
     for(let i = 0; i < endpoints.length; i++){
         const url = endpoints[i];

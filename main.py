@@ -1,7 +1,7 @@
 import json
 import os
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -65,6 +65,231 @@ def _verifica_utente_se_disponibile(request: Request = None):
     except Exception:
         pass
     return None
+
+
+def _estrai_payload_dati(raw_body) -> dict:
+    try:
+        from db import estrai_dati
+        d = estrai_dati(raw_body)
+        if isinstance(d, dict):
+            return d
+    except Exception:
+        pass
+    if isinstance(raw_body, dict):
+        if isinstance(raw_body.get("dati"), dict):
+            return raw_body["dati"]
+        return raw_body
+    return {}
+
+
+def _to_int_sicuro(val, default: int = 0) -> int:
+    if val is None or val == "":
+        return default
+    try:
+        return int(float(val))
+    except (ValueError, TypeError):
+        return default
+
+
+def _to_float_sicuro(val, default: float = 0.0) -> float:
+    if val is None or val == "":
+        return default
+    try:
+        return float(val)
+    except (ValueError, TypeError):
+        return default
+
+
+def _salva_rinnovo_db(d: dict) -> dict:
+    try:
+        from db import db_conn
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Modulo db non disponibile: {e}")
+
+    nominativo = str(d.get("nominativo") or d.get("nome") or d.get("cliente") or "").strip()
+    if not nominativo:
+        raise HTTPException(status_code=400, detail="Nominativo obbligatorio")
+
+    nominativo_id_raw = d.get("nominativo_id")
+    nominativo_id = _to_int_sicuro(nominativo_id_raw, None) if nominativo_id_raw not in (None, "") else None
+
+    tipo = str(d.get("tipo") or "rinnovo").strip()
+    data_op = str(d.get("data_operazione") or d.get("data") or date.today().isoformat()).strip()
+    mesi = _to_int_sicuro(d.get("mesi"), 12)
+    scadenza = str(d.get("scadenza") or d.get("data_fine") or "").strip()
+
+    acc = _to_float_sicuro(d.get("importo_acconto", d.get("acconto")), 0.0)
+    sal_raw = d.get("importo_saldo", d.get("importo_resta", d.get("saldo")))
+    imp_raw = d.get("importo")
+    if imp_raw not in (None, ""):
+        importo = _to_float_sicuro(imp_raw, 0.0)
+    elif sal_raw not in (None, ""):
+        importo = round(acc + _to_float_sicuro(sal_raw, 0.0), 2)
+    else:
+        importo = acc
+    saldo = round(importo - acc, 2)
+
+    mod_pag = str(
+        d.get("metodo_pagamento")
+        or d.get("modalita_pagamento")
+        or d.get("pagamento")
+        or ""
+    ).strip()
+
+    cred_id_raw = d.get("credito_id")
+    credito_id = _to_int_sicuro(cred_id_raw, None) if cred_id_raw not in (None, "") else None
+    numeraz_cred = str(
+        d.get("numeraz_trans_crediti")
+        or d.get("NumerazTransCrediti")
+        or (f"#{credito_id}" if credito_id else "")
+    ).strip()
+
+    cred_rich = _to_int_sicuro(d.get("num_credito_rich", d.get("credito_richiesto")), 0)
+    cred_dato = _to_int_sicuro(d.get("num_credito_dato", d.get("credito_dato")), 0)
+    cred_saldo_raw = d.get("num_credito_dare", d.get("credito_resta", d.get("credito_saldo")))
+    cred_saldo = _to_int_sicuro(cred_saldo_raw, cred_rich - cred_dato) if cred_saldo_raw not in (None, "") else (cred_rich - cred_dato)
+
+    data_cred_rich = str(d.get("data_credito_rinnovo_rich") or "").strip()
+    data_cred_dato = str(d.get("data_credito_rinnovo_dato") or "").strip()
+    note = str(d.get("note") or d.get("informazioni") or "").strip()
+    creato_il = datetime.now().isoformat()
+
+    mappa_valori = {
+        "nominativo_id": nominativo_id,
+        "nominativo": nominativo,
+        "nome": nominativo,
+        "cliente": nominativo,
+        "tipo": tipo,
+        "data": data_op,
+        "data_operazione": data_op,
+        "mesi": mesi,
+        "scadenza": scadenza,
+        "data_fine": scadenza,
+        "importo": importo,
+        "importo_acconto": acc,
+        "acconto": acc,
+        "importo_saldo": saldo,
+        "importo_resta": saldo,
+        "saldo": saldo,
+        "metodo_pagamento": mod_pag,
+        "modalita_pagamento": mod_pag,
+        "pagamento": mod_pag,
+        "credito_id": credito_id,
+        "numeraz_trans_crediti": numeraz_cred,
+        "NumerazTransCrediti": numeraz_cred,
+        "num_credito_rich": cred_rich,
+        "credito_richiesto": cred_rich,
+        "num_credito_dato": cred_dato,
+        "credito_dato": cred_dato,
+        "num_credito_dare": cred_saldo,
+        "credito_resta": cred_saldo,
+        "credito_saldo": cred_saldo,
+        "data_credito_rinnovo_rich": data_cred_rich,
+        "data_credito_rinnovo_dato": data_cred_dato,
+        "note": note,
+        "informazioni": note,
+        "creato_il": creato_il,
+    }
+
+    conn = db_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT to_regclass('public.rinnovi') AS tab")
+            tab_row = cur.fetchone()
+            tab_exists = bool(
+                tab_row and (tab_row["tab"] if isinstance(tab_row, dict) else tab_row[0])
+            )
+            if not tab_exists:
+                cur.execute(
+                    """
+                    CREATE TABLE rinnovi (
+                        id SERIAL PRIMARY KEY,
+                        nominativo_id INTEGER,
+                        nominativo TEXT NOT NULL,
+                        tipo TEXT,
+                        data TEXT,
+                        data_operazione TEXT,
+                        mesi INTEGER DEFAULT 12,
+                        scadenza TEXT,
+                        importo NUMERIC(12,2) DEFAULT 0,
+                        importo_acconto NUMERIC(12,2) DEFAULT 0,
+                        importo_saldo NUMERIC(12,2) DEFAULT 0,
+                        importo_resta NUMERIC(12,2) DEFAULT 0,
+                        metodo_pagamento TEXT,
+                        modalita_pagamento TEXT,
+                        credito_id INTEGER,
+                        numeraz_trans_crediti TEXT,
+                        num_credito_rich INTEGER DEFAULT 0,
+                        num_credito_dato INTEGER DEFAULT 0,
+                        num_credito_dare INTEGER DEFAULT 0,
+                        data_credito_rinnovo_rich TEXT,
+                        data_credito_rinnovo_dato TEXT,
+                        note TEXT,
+                        creato_il TEXT
+                    )
+                    """
+                )
+
+            cur.execute(
+                """
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'rinnovi' AND column_name <> 'id'
+                """
+            )
+            cols_rows = cur.fetchall() or []
+            colonne_db = [
+                (r["column_name"] if isinstance(r, dict) else r[0]) for r in cols_rows
+            ]
+
+            cols_insert = []
+            placeholders = []
+            params = []
+            for col in colonne_db:
+                if col in mappa_valori:
+                    cols_insert.append(col)
+                    placeholders.append("%s")
+                    params.append(mappa_valori[col])
+
+            if not cols_insert:
+                raise HTTPException(status_code=500, detail="Nessuna colonna compatibile nella tabella rinnovi")
+
+            sql = (
+                f"INSERT INTO rinnovi ({', '.join(cols_insert)}) "
+                f"VALUES ({', '.join(placeholders)}) RETURNING id"
+            )
+            cur.execute(sql, params)
+            row = cur.fetchone()
+            record_id = row["id"] if isinstance(row, dict) else (row[0] if row else None)
+
+            if scadenza and nominativo:
+                try:
+                    cur.execute("SELECT to_regclass('public.nominativi') AS tab_nom")
+                    nom_row = cur.fetchone()
+                    if nom_row and (nom_row["tab_nom"] if isinstance(nom_row, dict) else nom_row[0]):
+                        if nominativo_id is not None:
+                            cur.execute(
+                                "UPDATE nominativi SET data_fine = %s WHERE id = %s",
+                                (scadenza, nominativo_id),
+                            )
+                        else:
+                            cur.execute(
+                                "UPDATE nominativi SET data_fine = %s WHERE LOWER(TRIM(nominativo)) = LOWER(%s)",
+                                (scadenza, nominativo),
+                            )
+                except Exception:
+                    pass
+
+        conn.commit()
+        return {"ok": True, "id": record_id, "nominativo": nominativo, "importo": importo, "saldo": saldo}
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"Errore salvataggio rinnovo: {e}")
+    finally:
+        conn.close()
 
 
 def _parse_permessi_dict(raw_perm) -> dict:
@@ -290,92 +515,6 @@ def _leggi_tabella_semplice(table_name: str, order_col: str = "id"):
         conn.close()
 
 
-def _leggi_calcoli_fallback(
-    nominativo: str = "",
-    nominativo_da: str = "",
-    nominativo_a: str = "",
-    tipo: str = "",
-    data_da: str = "",
-    data_a: str = "",
-    request: Request = None,
-):
-    try:
-        from db import db_conn
-        _verifica_utente_se_disponibile(request)
-    except HTTPException:
-        raise
-    except Exception:
-        return {"righe": [], "items": [], "totale": 0, "count": 0, "nuovi": 0, "rinnovi": 0, "omaggi": 0}
-    conn = db_conn()
-    try:
-        with conn.cursor() as cur:
-            cur.execute("SELECT to_regclass('public.calcoli') AS tab")
-            tab_row = cur.fetchone()
-            tab_exists = bool(
-                tab_row and (tab_row["tab"] if isinstance(tab_row, dict) else tab_row[0])
-            )
-            if not tab_exists:
-                return {"righe": [], "items": [], "totale": 0, "count": 0, "nuovi": 0, "rinnovi": 0, "omaggi": 0}
-            cur.execute(
-                """
-                SELECT column_name
-                FROM information_schema.columns
-                WHERE table_schema = 'public' AND table_name = 'calcoli'
-                """
-            )
-            cols_rows = cur.fetchall() or []
-            colonne = {
-                (r["column_name"] if isinstance(r, dict) else r[0]) for r in cols_rows
-            }
-            col_nom = next((c for c in ("nominativo", "nome", "cliente") if c in colonne), None)
-            col_data = next((c for c in ("data", "data_operazione", "data_op") if c in colonne), None)
-            col_tipo = next((c for c in ("tipo", "categoria") if c in colonne), None)
-            query = "SELECT * FROM calcoli WHERE 1=1"
-            params = []
-            if nominativo and col_nom:
-                query += f" AND LOWER(COALESCE({col_nom}::text, '')) = LOWER(%s)"
-                params.append(nominativo.strip())
-            if data_da and col_data:
-                query += f" AND COALESCE({col_data}::text, '') >= %s"
-                params.append(data_da.strip())
-            if data_a and col_data:
-                query += f" AND COALESCE({col_data}::text, '') <= %s"
-                params.append(data_a.strip())
-            if nominativo_da and col_nom:
-                query += f" AND COALESCE({col_nom}::text, '') >= %s"
-                params.append(nominativo_da.strip())
-            if nominativo_a and col_nom:
-                query += f" AND COALESCE({col_nom}::text, '') <= %s"
-                params.append(nominativo_a.strip())
-            if tipo and col_tipo:
-                query += f" AND LOWER(COALESCE({col_tipo}::text, '')) LIKE LOWER(%s)"
-                params.append(f"%{tipo.strip()}%")
-            if "id" in colonne:
-                query += " ORDER BY id DESC"
-            cur.execute(query, params)
-            rows = cur.fetchall() or []
-            righe = []
-            for r in rows:
-                d = dict(r)
-                if "nominativo" not in d and col_nom and d.get(col_nom) is not None:
-                    d["nominativo"] = d[col_nom]
-                righe.append(d)
-            totale = len(righe)
-            return {
-                "righe": righe,
-                "items": righe,
-                "totale": totale,
-                "count": totale,
-                "nuovi": totale,
-                "rinnovi": 0,
-                "omaggi": 0,
-            }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Errore lettura calcoli: {e}")
-    finally:
-        conn.close()
-
-
 def _leggi_scadenze_aggregate(request: Request = None):
     _verifica_utente_se_disponibile(request)
     rows_tab = _leggi_tabella_semplice("scadenze", "id")
@@ -400,19 +539,17 @@ def _leggi_scadenze_aggregate(request: Request = None):
     return []
 
 
-@app.get("/")
-@app.head("/")
-def root():
-    percorso = _trova_file_html("index")
-    if percorso:
-        return FileResponse(percorso)
-    return {"ok": True, "service": "AgendaGest WebApp"}
-
-
-@app.get("/health")
-@app.head("/health")
-def health():
-    return {"ok": True}
+@app.post("/api/salva_rinnovo")
+@app.post("/api/rinnovo")
+@app.post("/api/rinnovi")
+async def api_salva_rinnovo(request: Request):
+    _verifica_utente_se_disponibile(request)
+    try:
+        raw_body = await request.json()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
+    d = _estrai_payload_dati(raw_body)
+    return _salva_rinnovo_db(d)
 
 
 @app.get("/api/scadenziario")
@@ -460,6 +597,21 @@ def api_metodi_pagamento(request: Request = None):
 def api_tabella_generica_lista(table_name: str, request: Request = None):
     _verifica_utente_se_disponibile(request)
     return _leggi_tabella_semplice(table_name, "id")
+
+
+@app.get("/")
+@app.head("/")
+def root():
+    percorso = _trova_file_html("index")
+    if percorso:
+        return FileResponse(percorso)
+    return {"ok": True, "service": "AgendaGest WebApp"}
+
+
+@app.get("/health")
+@app.head("/health")
+def health():
+    return {"ok": True}
 
 
 @app.get("/{page_name}.html")
