@@ -915,6 +915,8 @@
       informazioni_note: noteSaldo
     };
 
+    let okServer = false;
+    let ultimoEsito = "";
     for (const url of ["/api/saldo_rinnovi", "/api/rinnovi_saldati", "/api/rinnovi/saldo_credito"]) {
       try {
         const res = await fetch(url, {
@@ -922,14 +924,18 @@
           headers: getAuthHeaders(),
           body: JSON.stringify(recordSaldo)
         });
+        ultimoEsito = `${url} -> HTTP ${res.status}`;
         if (res.ok) {
+          okServer = true;
           try {
             const respJson = await res.json();
             if (respJson && respJson.id !== undefined) recordSaldo.id = respJson.id;
           } catch (e) {}
           break;
         }
-      } catch (e) {}
+      } catch (e) {
+        ultimoEsito = `${url} -> ${e && e.message ? e.message : "errore rete"}`;
+      }
     }
 
     salvaSaldoLocale(recordSaldo);
@@ -956,7 +962,12 @@
     tuttiRinnovi[idxCorrente] = aggiornato;
     applicaFiltro();
     chiudiModale("modalRinnovoSaldi");
-    mostraBanner(`Saldo registrato per "${nominativo}" in data ${dataSaldoIt}.`, true);
+    mostraBanner(
+      okServer
+        ? `Saldo registrato per "${nominativo}" in data ${dataSaldoIt}.`
+        : `Saldo salvato in locale per "${nominativo}", ma il server non ha confermato (${ultimoEsito}).`,
+      okServer
+    );
   }
 
   function apriNoteDettagli(idOrIdx) {
@@ -1092,7 +1103,7 @@
     tuttiRinnovi[idxCorrente] = aggiornato;
     applicaFiltro();
     chiudiModale("modalModifica");
-    mostraBanner(ok ? "Rinnovo modificato e salvato su server." : "Rinnovo aggiornato in elenco.", true);
+    mostraBanner(ok ? "Rinnovo modificato e salvato su server." : "Rinnovo aggiornato in elenco (verifica endpoint PUT sul server).", ok);
   }
 
   async function cancellaRinnovo(idOrIdx) {
@@ -1105,28 +1116,40 @@
     if (!window.confirm(`Vuoi davvero cancellare il rinnovo di "${nome}"?`)) return;
 
     const idRecord = item.id;
+    if (idRecord === undefined || idRecord === null) {
+      mostraBanner(`Impossibile cancellare "${nome}": ID record mancante.`, false);
+      return;
+    }
+
     let ok = false;
-    if (idRecord !== undefined && idRecord !== null) {
-      for (const url of [
-        `/api/rinnovi/${encodeURIComponent(idRecord)}`,
-        `/api/rinnovo/${encodeURIComponent(idRecord)}`
-      ]) {
-        try {
-          const res = await fetch(url, {
-            method: "DELETE",
-            headers: getAuthHeaders()
-          });
-          if (res.ok) {
-            ok = true;
-            break;
-          }
-        } catch (e) {}
+    let ultimoStato = "";
+    for (const url of [
+      `/api/rinnovi/${encodeURIComponent(idRecord)}`,
+      `/api/rinnovo/${encodeURIComponent(idRecord)}`
+    ]) {
+      try {
+        const res = await fetch(url, {
+          method: "DELETE",
+          headers: getAuthHeaders()
+        });
+        ultimoStato = `${url} -> HTTP ${res.status}`;
+        if (res.ok) {
+          ok = true;
+          break;
+        }
+      } catch (e) {
+        ultimoStato = `${url} -> ${e && e.message ? e.message : "errore rete"}`;
       }
+    }
+
+    if (!ok) {
+      mostraBanner(`Errore cancellazione di "${nome}" (${ultimoStato}).`, false);
+      return;
     }
 
     tuttiRinnovi.splice(realIdx, 1);
     applicaFiltro();
-    mostraBanner(ok ? `Rinnovo di "${nome}" cancellato dal database.` : `Rinnovo di "${nome}" rimosso dall'elenco.`, true);
+    mostraBanner(`Rinnovo di "${nome}" cancellato dal database.`, true);
   }
 
   async function caricaNominativi() {
@@ -1168,6 +1191,8 @@
     await caricaNominativi();
 
     let ultimoErrore = "";
+    let trovatoOkSenzaRighe = false;
+
     for (const url of ["/api/lista_rinnovi", "/api/rinnovi"]) {
       try {
         const res = await fetch(url, { headers: getAuthHeaders() });
@@ -1177,9 +1202,12 @@
         }
         const json = await res.json();
         const arr = estraiArray(json).map(appiattisciRecord);
-        tuttiRinnovi = arr;
-        applicaFiltro();
-        return;
+        if (arr.length > 0) {
+          tuttiRinnovi = arr;
+          applicaFiltro();
+          return;
+        }
+        trovatoOkSenzaRighe = true;
       } catch (e) {
         ultimoErrore = `${url} -> ${e && e.message ? e.message : "errore rete"}`;
       }
@@ -1187,7 +1215,7 @@
 
     tuttiRinnovi = [];
     renderRinnovi([]);
-    if (ultimoErrore) {
+    if (!trovatoOkSenzaRighe && ultimoErrore) {
       mostraBanner(`Errore caricamento rinnovi (${ultimoErrore}).`, false);
     }
   }
