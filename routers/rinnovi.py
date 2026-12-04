@@ -20,23 +20,53 @@ def _ensure_rinnovi_table(cur) -> None:
             importo_acconto NUMERIC(12, 2) DEFAULT 0,
             importo_saldo NUMERIC(12, 2) DEFAULT 0,
             modalita_pagamento TEXT DEFAULT '',
+            numeraz_trans_crediti TEXT DEFAULT '',
+            credito_richiesto NUMERIC(12, 2) DEFAULT 0,
+            credito_dato NUMERIC(12, 2) DEFAULT 0,
+            credito_resta NUMERIC(12, 2) DEFAULT 0,
+            num_credito_rich NUMERIC(12, 2) DEFAULT 0,
+            num_credito_dato NUMERIC(12, 2) DEFAULT 0,
+            num_credito_dare NUMERIC(12, 2) DEFAULT 0,
+            num_credito_saldo NUMERIC(12, 2) DEFAULT 0,
+            numero_credito_saldo TEXT DEFAULT '',
+            data_credito_rinnovo_rich TEXT DEFAULT '',
+            data_credito_rinnovo_dato TEXT DEFAULT '',
+            data_credito_saldo TEXT DEFAULT '',
+            data_saldo TEXT DEFAULT '',
             note TEXT DEFAULT '',
             creato_il TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
         """
     )
-    cur.execute("ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS nominativo_id INTEGER;")
-    cur.execute("ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS tipo TEXT DEFAULT 'rinnovo';")
-    cur.execute("ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS data_operazione TEXT DEFAULT '';")
-    cur.execute("ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS scadenza TEXT DEFAULT '';")
-    cur.execute("ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS orario_scadenza TEXT DEFAULT '';")
-    cur.execute("ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS mesi INTEGER DEFAULT 0;")
-    cur.execute("ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS importo NUMERIC(12, 2) DEFAULT 0;")
-    cur.execute("ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS importo_acconto NUMERIC(12, 2) DEFAULT 0;")
-    cur.execute("ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS importo_saldo NUMERIC(12, 2) DEFAULT 0;")
-    cur.execute("ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS modalita_pagamento TEXT DEFAULT '';")
-    cur.execute("ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS note TEXT DEFAULT '';")
-    cur.execute("ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS creato_il TIMESTAMP DEFAULT CURRENT_TIMESTAMP;")
+    alter_statements = [
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS nominativo_id INTEGER;",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS tipo TEXT DEFAULT 'rinnovo';",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS data_operazione TEXT DEFAULT '';",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS scadenza TEXT DEFAULT '';",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS orario_scadenza TEXT DEFAULT '';",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS mesi INTEGER DEFAULT 0;",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS importo NUMERIC(12, 2) DEFAULT 0;",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS importo_acconto NUMERIC(12, 2) DEFAULT 0;",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS importo_saldo NUMERIC(12, 2) DEFAULT 0;",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS modalita_pagamento TEXT DEFAULT '';",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS numeraz_trans_crediti TEXT DEFAULT '';",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS credito_richiesto NUMERIC(12, 2) DEFAULT 0;",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS credito_dato NUMERIC(12, 2) DEFAULT 0;",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS credito_resta NUMERIC(12, 2) DEFAULT 0;",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS num_credito_rich NUMERIC(12, 2) DEFAULT 0;",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS num_credito_dato NUMERIC(12, 2) DEFAULT 0;",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS num_credito_dare NUMERIC(12, 2) DEFAULT 0;",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS num_credito_saldo NUMERIC(12, 2) DEFAULT 0;",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS numero_credito_saldo TEXT DEFAULT '';",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS data_credito_rinnovo_rich TEXT DEFAULT '';",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS data_credito_rinnovo_dato TEXT DEFAULT '';",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS data_credito_saldo TEXT DEFAULT '';",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS data_saldo TEXT DEFAULT '';",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS note TEXT DEFAULT '';",
+        "ALTER TABLE rinnovi ADD COLUMN IF NOT EXISTS creato_il TIMESTAMP DEFAULT CURRENT_TIMESTAMP;",
+    ]
+    for stmt in alter_statements:
+        cur.execute(stmt)
 
 
 def _to_float(val, default: float = 0.0) -> float:
@@ -55,6 +85,13 @@ def _to_int(val, default: int = 0) -> int:
         return int(float(str(val).replace(",", ".").strip()))
     except ValueError:
         return default
+
+
+def _primo_valore(merged: dict, chiavi: list, default=""):
+    for k in chiavi:
+        if k in merged and merged[k] is not None and str(merged[k]).strip() != "":
+            return merged[k]
+    return default
 
 
 # -----------------------------------------------------------------------------
@@ -79,21 +116,57 @@ async def api_crea_rinnovo(request: Request):
 
     nominativo_testo = str(merged.get("nominativo") or "").strip()
     tipo = str(merged.get("tipo") or "rinnovo").strip()
-    data_operazione = str(merged.get("data_operazione") or "").strip()
-    scadenza = str(merged.get("scadenza") or "").strip()
+    data_operazione = str(_primo_valore(merged, ["data_operazione", "data"], "")).strip()
+    scadenza = str(_primo_valore(merged, ["scadenza", "data_scadenza"], "")).strip()
     orario_scadenza = str(merged.get("orario_scadenza") or "").strip()
     mesi = _to_int(merged.get("mesi"), default=0)
     importo = _to_float(merged.get("importo"), default=0.0)
     importo_acconto = _to_float(
-        merged.get("importo_acconto") if merged.get("importo_acconto") is not None else merged.get("acconto"),
+        _primo_valore(merged, ["importo_acconto", "acconto"], 0.0),
         default=0.0,
     )
     importo_saldo = _to_float(
-        merged.get("importo_saldo") if merged.get("importo_saldo") is not None else merged.get("saldo"),
+        _primo_valore(merged, ["importo_saldo", "saldo", "importo_resta", "resta"], 0.0),
         default=0.0,
     )
-    modalita_pagamento = str(merged.get("modalita_pagamento") or "").strip()
-    note = str(merged.get("note") or "").strip()
+    modalita_pagamento = str(_primo_valore(merged, ["modalita_pagamento", "metodo_pagamento", "pagamento"], "")).strip()
+
+    numeraz_trans_crediti = str(
+        _primo_valore(merged, ["numeraz_trans_crediti", "NumerazTransCrediti", "credito_id"], "")
+    ).strip()
+    cred_rich = _to_float(
+        _primo_valore(merged, ["credito_richiesto", "num_credito_rich", "CreditoRichiesto", "creditorichiesto"], 0.0),
+        default=0.0,
+    )
+    cred_dato = _to_float(
+        _primo_valore(merged, ["credito_dato", "num_credito_dato", "CreditoDato", "creditodato"], 0.0),
+        default=0.0,
+    )
+    cred_resta = _to_float(
+        _primo_valore(merged, ["credito_resta", "num_credito_dare", "CreditoResta", "creditoresta"], max(0.0, cred_rich - cred_dato)),
+        default=max(0.0, cred_rich - cred_dato),
+    )
+    cred_saldo = _to_float(
+        _primo_valore(merged, ["num_credito_saldo", "SaldoCrediti", "saldo_crediti"], 0.0),
+        default=0.0,
+    )
+    numero_credito_saldo = str(
+        _primo_valore(merged, ["numero_credito_saldo", "NumeroCreditoSaldo"], "")
+    ).strip()
+    data_cred_rich = str(
+        _primo_valore(merged, ["data_credito_rinnovo_rich", "data_cred_richiesto", "DataCreditoRichiesto"], "")
+    ).strip()
+    data_cred_dato = str(
+        _primo_valore(merged, ["data_credito_rinnovo_dato", "data_cred_dato", "DataCreditoDato"], "")
+    ).strip()
+    data_cred_saldo = str(
+        _primo_valore(merged, ["data_credito_saldo", "DataCreditoSaldo"], "")
+    ).strip()
+    data_saldo = str(
+        _primo_valore(merged, ["data_saldo", "DataSaldo", "data_credito_rinnovo_saldo"], data_cred_saldo)
+    ).strip()
+
+    note = str(_primo_valore(merged, ["note", "informazioni", "info", "informazioni_note"], "")).strip()
 
     conn = db_conn()
     try:
@@ -115,9 +188,20 @@ async def api_crea_rinnovo(request: Request):
                 """
                 INSERT INTO rinnovi (
                     nominativo_id, tipo, data_operazione, scadenza, orario_scadenza,
-                    mesi, importo, importo_acconto, importo_saldo, modalita_pagamento, note
+                    mesi, importo, importo_acconto, importo_saldo, modalita_pagamento,
+                    numeraz_trans_crediti, credito_richiesto, credito_dato, credito_resta,
+                    num_credito_rich, num_credito_dato, num_credito_dare, num_credito_saldo,
+                    numero_credito_saldo, data_credito_rinnovo_rich, data_credito_rinnovo_dato,
+                    data_credito_saldo, data_saldo, note
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (
+                    %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s,
+                    %s, %s, %s, %s,
+                    %s, %s, %s,
+                    %s, %s, %s
+                )
                 RETURNING id;
                 """,
                 (
@@ -131,6 +215,19 @@ async def api_crea_rinnovo(request: Request):
                     importo_acconto,
                     importo_saldo,
                     modalita_pagamento,
+                    numeraz_trans_crediti,
+                    cred_rich,
+                    cred_dato,
+                    cred_resta,
+                    cred_rich,
+                    cred_dato,
+                    cred_resta,
+                    cred_saldo,
+                    numero_credito_saldo,
+                    data_cred_rich,
+                    data_cred_dato,
+                    data_cred_saldo,
+                    data_saldo,
                     note,
                 ),
             )
@@ -207,8 +304,23 @@ def api_lista_rinnovi(request: Request):
                     r.note,
                     r.nominativo_id,
                     r.orario_scadenza,
+                    r.importo,
                     r.importo_acconto,
-                    r.importo_saldo
+                    r.importo_saldo,
+                    r.modalita_pagamento,
+                    r.numeraz_trans_crediti,
+                    r.credito_richiesto,
+                    r.credito_dato,
+                    r.credito_resta,
+                    r.num_credito_rich,
+                    r.num_credito_dato,
+                    r.num_credito_dare,
+                    r.num_credito_saldo,
+                    r.numero_credito_saldo,
+                    r.data_credito_rinnovo_rich,
+                    r.data_credito_rinnovo_dato,
+                    r.data_credito_saldo,
+                    r.data_saldo
                 FROM rinnovi r
                 ORDER BY r.id DESC
                 LIMIT 200
@@ -218,41 +330,47 @@ def api_lista_rinnovi(request: Request):
             result = []
             for row in rows:
                 if isinstance(row, dict):
-                    rec = {
-                        "id": row.get("id"),
-                        "nominativo": row.get("nominativo") or "N/D",
-                        "nominativo_id": row.get("nominativo_id"),
-                        "data_operazione": str(row.get("data_operazione") or "")[:10],
-                        "scadenza": str(row.get("scadenza") or "")[:10],
-                        "tipo": row.get("tipo") or "rinnovo",
-                        "note": row.get("note") or "",
-                        "orario_scadenza": row.get("orario_scadenza") or "",
-                        "importo_acconto": row.get("importo_acconto") or 0,
-                        "importo_saldo": row.get("importo_saldo") or 0,
-                        "num_credito_rich": row.get("num_credito_rich") or 0,
-                        "num_credito_dato": row.get("num_credito_dato") or 0,
-                        "num_credito_dare": row.get("num_credito_dare") or 0,
-                        "val_nc_rich": row.get("val_nc_rich") or 0,
-                        "val_singolo_nc_rich": row.get("val_singolo_nc_rich") or 0,
-                    }
+                    d = row
                 else:
-                    rec = {
-                        "id": row[0],
-                        "nominativo": row[1] or "N/D",
-                        "data_operazione": str(row[2] or "")[:10],
-                        "scadenza": str(row[3] or "")[:10],
-                        "tipo": row[4] or "rinnovo",
-                        "note": row[5] or "",
-                        "nominativo_id": row[6],
-                        "orario_scadenza": row[7] or "",
-                        "importo_acconto": row[8] or 0,
-                        "importo_saldo": row[9] or 0,
-                        "num_credito_rich": 0,
-                        "num_credito_dato": 0,
-                        "num_credito_dare": 0,
-                        "val_nc_rich": 0,
-                        "val_singolo_nc_rich": 0,
-                    }
+                    cols = [desc[0] for desc in cur.description]
+                    d = dict(zip(cols, row))
+
+                cred_rich = _to_float(_primo_valore(d, ["credito_richiesto", "num_credito_rich"], 0), 0.0)
+                cred_dato = _to_float(_primo_valore(d, ["credito_dato", "num_credito_dato"], 0), 0.0)
+                cred_resta = _to_float(_primo_valore(d, ["credito_resta", "num_credito_dare"], max(0.0, cred_rich - cred_dato)), max(0.0, cred_rich - cred_dato))
+                cred_saldo = _to_float(_primo_valore(d, ["num_credito_saldo", "saldo_crediti"], 0), 0.0)
+
+                rec = {
+                    "id": d.get("id"),
+                    "nominativo": d.get("nominativo") or "N/D",
+                    "nominativo_id": d.get("nominativo_id"),
+                    "data_operazione": str(d.get("data_operazione") or "")[:10],
+                    "scadenza": str(d.get("scadenza") or "")[:10],
+                    "tipo": d.get("tipo") or "rinnovo",
+                    "note": d.get("note") or "",
+                    "orario_scadenza": d.get("orario_scadenza") or "",
+                    "importo": _to_float(d.get("importo"), 0),
+                    "importo_acconto": _to_float(d.get("importo_acconto"), 0),
+                    "importo_saldo": _to_float(d.get("importo_saldo"), 0),
+                    "metodo_pagamento": d.get("modalita_pagamento") or "",
+                    "modalita_pagamento": d.get("modalita_pagamento") or "",
+                    "numeraz_trans_crediti": d.get("numeraz_trans_crediti") or "",
+                    "credito_richiesto": cred_rich,
+                    "credito_dato": cred_dato,
+                    "credito_resta": cred_resta,
+                    "num_credito_rich": cred_rich,
+                    "num_credito_dato": cred_dato,
+                    "num_credito_dare": cred_resta,
+                    "num_credito_saldo": cred_saldo,
+                    "SaldoCrediti": cred_saldo,
+                    "numero_credito_saldo": d.get("numero_credito_saldo") or "",
+                    "data_credito_rinnovo_rich": str(d.get("data_credito_rinnovo_rich") or "")[:10],
+                    "data_credito_rinnovo_dato": str(d.get("data_credito_rinnovo_dato") or "")[:10],
+                    "data_credito_saldo": str(d.get("data_credito_saldo") or "")[:10],
+                    "data_saldo": str(d.get("data_saldo") or "")[:10],
+                    "val_nc_rich": 0,
+                    "val_singolo_nc_rich": 0,
+                }
                 result.append(rec)
             return result
     except Exception as e:
