@@ -1,207 +1,145 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Scadenziario Personale — AgendaGest</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: #f4f4f5;
-    color: #111827;
-    padding: 16px;
-  }
-  .container {
-    max-width: 780px;
-    margin: 0 auto;
-    background: #ffffff;
-    border-radius: 12px;
-    padding: 18px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  }
-  .top-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 14px;
-    flex-wrap: wrap;
-  }
-  h2 {
-    font-size: 19px;
-    font-weight: 700;
-  }
-  .btn-back {
-    padding: 8px 14px;
-    border: none;
-    border-radius: 8px;
-    background: #5a7fa8;
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .user-banner {
-    font-size: 13px;
-    color: #374151;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-bottom: 14px;
-  }
-  .alert-box {
-    border: 1px solid #fecaca;
-    background: #fef2f2;
-    color: #991b1b;
-    border-radius: 8px;
-    padding: 14px;
-    font-size: 14px;
-    margin-bottom: 12px;
-    display: none;
-  }
-  .empty-box {
-    border: 1px solid #e2e8f0;
-    background: #f8fafc;
-    color: #475569;
-    border-radius: 8px;
-    padding: 16px;
-    font-size: 14px;
-    text-align: center;
-    display: none;
-  }
-  .table-wrap {
-    width: 100%;
-    overflow-x: auto;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-  th, td {
-    padding: 10px;
-    border-bottom: 1px solid #e5e7eb;
-    text-align: left;
-  }
-  th {
-    background: #f1f5f9;
-    font-weight: 700;
-    color: #1e293b;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scadenziario Personale</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f7fb;
+      margin: 0;
+      padding: 24px;
+      color: #1e293b;
+    }
+    .card {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      text-decoration: none;
+    }
+    .utente-box {
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .alert-err {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 14px;
+    }
+    .ok-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 14px;
+    }
+  </style>
 </head>
 <body>
-  <div class="container">
-    <div class="top-bar">
-      <h2>📅 Scadenziario Personale</h2>
-      <button type="button" class="btn-back" onclick="tornaIndietro()">← Torna indietro</button>
+  <div class="card">
+    <div class="top">
+      <h2 style="margin: 0; font-size: 20px;">Scadenziario Personale</h2>
+      <a class="btn" href="javascript:history.back()">&larr; Torna indietro</a>
     </div>
 
-    <div id="userBanner" class="user-banner">Caricamento profilo e scadenze...</div>
-    <div id="alertBox" class="alert-box"></div>
-    <div id="emptyBox" class="empty-box">Nessuna scadenza associata al tuo profilo.</div>
-
-    <div class="table-wrap" id="tableWrap" style="display:none;">
-      <table>
-        <thead>
-          <tr>
-            <th>Nominativo</th>
-            <th>Scadenza</th>
-            <th>Tipo / Dettagli</th>
-            <th>Note</th>
-          </tr>
-        </thead>
-        <tbody id="scadenzeBody"></tbody>
-      </table>
-    </div>
+    <div id="utenteInfo" class="utente-box">Utente: Utente (ID: -)</div>
+    <div id="statoBox" class="alert-err">Accesso allo scadenzario non consentito.</div>
   </div>
 
   <script>
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg) {
-      tg.expand();
-    }
-
-    function tornaIndietro() {
-      if (window.history.length > 1) {
-        window.history.back();
-      } else {
-        window.location.href = "personale.html";
+    function getSimulatoId() {
+      const params = new URLSearchParams(window.location.search);
+      for (const k of ["telegram_id", "user_id", "tg_id", "id"]) {
+        const v = params.get(k);
+        if (v && v.trim()) {
+          localStorage.setItem("sim_telegram_id", v.trim());
+          sessionStorage.setItem("sim_telegram_id", v.trim());
+          return v.trim();
+        }
       }
+      for (const store of [sessionStorage, localStorage]) {
+        for (const k of ["sim_telegram_id", "telegram_id", "user_id", "tg_id"]) {
+          const v = store.getItem(k);
+          if (v && v.trim()) return v.trim();
+        }
+      }
+      return "";
     }
 
-    function escapeHtml(val) {
-      return String(val ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function getTelegramUser() {
+      const simId = getSimulatoId();
+      if (simId) {
+        return { id: simId, name: "Utente Test" };
+      }
+      const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe
+        ? window.Telegram.WebApp.initDataUnsafe.user
+        : null;
+      if (tgUser && tgUser.id) {
+        const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || tgUser.username || "Utente";
+        return { id: String(tgUser.id), name: fullName };
+      }
+      return { id: "", name: "Utente" };
     }
 
-    async function caricaScadenziario() {
-      const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : {};
-      const params = new URLSearchParams();
-      if (user.id) params.set("telegram_id", String(user.id));
-      const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
-      if (fullName) params.set("tg_nome", fullName);
-      else if (user.username) params.set("tg_nome", user.username);
+    async function avvia() {
+      const user = getTelegramUser();
+      const utenteInfo = document.getElementById("utenteInfo");
+      const statoBox = document.getElementById("statoBox");
 
-      const banner = document.getElementById("userBanner");
-      const alertBox = document.getElementById("alertBox");
-      const emptyBox = document.getElementById("emptyBox");
-      const tableWrap = document.getElementById("tableWrap");
-      const tbody = document.getElementById("scadenzeBody");
+      utenteInfo.textContent = `Utente: ${user.name} (ID: ${user.id || "-"})`;
+
+      if (!user.id) {
+        statoBox.className = "alert-err";
+        statoBox.textContent = "Accesso allo scadenzario non consentito.";
+        return;
+      }
 
       try {
-        const res = await fetch(`/api/scadenziario?${params.toString()}`);
+        const res = await fetch(`/api/scadenziario?telegram_id=${encodeURIComponent(user.id)}`);
         const data = await res.json();
-
-        const nomeUtente = (data.utente && (data.utente.nome || data.utente.nominativo)) || fullName || "Utente";
-        const tgId = (data.utente && data.utente.telegram_id) || user.id || "-";
-        banner.textContent = `Utente: ${nomeUtente} (ID: ${tgId})`;
-
-        if (!res.ok || data.consentito === false) {
-          alertBox.textContent = data.messaggio || "Accesso allo scadenziario non consentito.";
-          alertBox.style.display = "block";
-          tableWrap.style.display = "none";
-          emptyBox.style.display = "none";
-          return;
+        if (data && data.autorizzato) {
+          utenteInfo.textContent = `Utente: ${data.nominativo || user.name} (ID: ${data.telegram_id || user.id})`;
+          statoBox.className = "ok-box";
+          statoBox.textContent = `Accesso consentito per ${data.nominativo || user.name} (ID: ${data.telegram_id || user.id}).`;
+        } else {
+          statoBox.className = "alert-err";
+          statoBox.textContent = (data && data.messaggio) || "Accesso allo scadenzario non consentito.";
         }
-
-        const righe = Array.isArray(data.scadenze) ? data.scadenze : (Array.isArray(data.righe) ? data.righe : []);
-        if (!righe.length) {
-          emptyBox.style.display = "block";
-          tableWrap.style.display = "none";
-          return;
-        }
-
-        tbody.innerHTML = righe.map(r => {
-          const nom = r.nominativo || r.nome || r.cliente || "-";
-          const scad = r.scadenza || r.data_fine || r.data_scadenza || "-";
-          const tipo = r.tipo || r.categoria || r.cadenza || "-";
-          const note = r.note || r.informazioni || r.info || "";
-          return `
-            <tr>
-              <td>${escapeHtml(nom)}</td>
-              <td>${escapeHtml(scad)}</td>
-              <td>${escapeHtml(tipo)}</td>
-              <td>${escapeHtml(note)}</td>
-            </tr>
-          `;
-        }).join("");
-        tableWrap.style.display = "block";
-        emptyBox.style.display = "none";
       } catch (err) {
-        banner.textContent = "Errore durante il caricamento";
-        alertBox.textContent = `Impossibile caricare lo scadenziario: ${err.message || err}`;
-        alertBox.style.display = "block";
+        statoBox.className = "alert-err";
+        statoBox.textContent = "Accesso allo scadenzario non consentito.";
       }
     }
 
-    caricaScadenziario();
+    avvia();
   </script>
 </body>
 </html>
