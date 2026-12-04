@@ -33,6 +33,7 @@ HTML_ALIASES = {
     "amici": ["amici_4.html", "amici.html"],
     "lista_amici": ["lista_amici_3.html", "lista_amici.html"],
     "scadenziario": ["scadenziario.html"],
+    "rinnovopers": ["RinnovoPers.html", "rinnovopers.html"],
 }
 
 
@@ -49,7 +50,7 @@ def _trova_file_html(page_name: str):
         safe_name = safe_name[:-5]
     if not safe_name:
         return None
-    nomi_candidati = HTML_ALIASES.get(safe_name, [f"{safe_name}.html"])
+    nomi_candidati = HTML_ALIASES.get(safe_name.lower(), [f"{safe_name}.html", f"{safe_name.lower()}.html"])
     search_dirs = ["", "static", "templates", "html", "public", "routers"]
     for nome in nomi_candidati:
         for base_dir in search_dirs:
@@ -1821,8 +1822,3 @@ def serve_page_without_ext(page_name: str):
 
 if os.path.isdir("static"):
     app.mount("/static", StaticFiles(directory="static"), name="static")
-```[cite: 19]
-
-### Come collegare l'apertura dal bot / menu per l'utente corrente
-* Quando apri `scadenziario.html` da Telegram WebApp, passa l'utente o il `telegram_id` nell'URL (es. `[https://agenda-webapp.onrender.com/scadenziario.html?utente=Claudio%20Sormano](https://agenda-webapp.onrender.com/scadenziario.html?utente=Claudio%20Sormano)`) oppure lascia che lo risolva tramite `initData` / record in `amici` e ultimo record in `ingressi`[cite: 17, 18, 19].
-* Verifica aprendo `/scadenziario.html` con l'utente **Claudio Sormano**: nel badge in alto compare `Utente: Claudio Sormano`, vengono mostrate solo le sue scadenze e sulle schede restano unicamente **Note / Dettaglio** e **Richiesta**[cite: 15, 19].
