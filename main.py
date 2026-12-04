@@ -1,6 +1,7 @@
+import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -31,6 +32,7 @@ HTML_ALIASES = {
     "rinnovi_saldati": ["rinnovi_saldati.html", "lista_rinnovi.html", "lista_rinnovi_2.html"],
     "amici": ["amici_4.html", "amici.html"],
     "lista_amici": ["lista_amici_3.html", "lista_amici.html"],
+    "scadenziario": ["scadenziario.html"],
 }
 
 
@@ -61,11 +63,204 @@ def _verifica_utente_se_disponibile(request: Request = None):
     try:
         from db import get_current_user
         if request is not None:
-            get_current_user(request)
+            return get_current_user(request)
     except HTTPException:
         raise
     except Exception:
         pass
+    return None
+
+
+def _parse_permessi_dict(raw_perm) -> dict:
+    if isinstance(raw_perm, dict):
+        return {str(k): bool(v) for k, v in raw_perm.items()}
+    if isinstance(raw_perm, str) and raw_perm.strip():
+        try:
+            parsed = json.loads(raw_perm)
+            if isinstance(parsed, dict):
+                return {str(k): bool(v) for k, v in parsed.items()}
+        except Exception:
+            pass
+    return {}
+
+
+def _parse_data_sicura(val):
+    if not val:
+        return None
+    if isinstance(val, datetime):
+        return val.date()
+    if isinstance(val, date):
+        return val
+    s = str(val).strip()
+    if not s or s == "-":
+        return None
+    if len(s) >= 10 and s[4] == "-" and s[7] == "-":
+        try:
+            return date.fromisoformat(s[:10])
+        except ValueError:
+            pass
+    if "/" in s:
+        parti = s[:10].split("/")
+        if len(parti) == 3:
+            try:
+                return date(int(parti[2]), int(parti[1]), int(parti[0]))
+            except ValueError:
+                pass
+    return None
+
+
+def _risolvi_utente_e_scadenziario(
+    request: Request = None,
+    utente_param: str = "",
+    telegram_id_param: str = "",
+    tg_nome_param: str = "",
+):
+    tg_user = _verifica_utente_se_disponibile(request)
+    tg_id = str(telegram_id_param or (tg_user.get("id") if isinstance(tg_user, dict) else "") or "").strip()
+    nome_richiesto = str(
+        utente_param
+        or tg_nome_param
+        or (tg_user.get("first_name") if isinstance(tg_user, dict) else "")
+        or ""
+    ).strip()
+
+    amico_record = None
+    permessi = {}
+    stato_valido = True
+    motivo_blocco = ""
+
+    try:
+        from db import db_conn
+        conn = db_conn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT to_regclass('public.amici') AS tab")
+                tab_r = cur.fetchone()
+                if tab_r and (tab_r["tab"] if isinstance(tab_r, dict) else tab_r[0]):
+                    if tg_id:
+                        cur.execute(
+                            "SELECT * FROM amici WHERE TRIM(COALESCE(telegram_id, '')) = %s LIMIT 1",
+                            (tg_id,),
+                        )
+                        row_a = cur.fetchone()
+                        if row_a:
+                            amico_record = dict(row_a)
+                    if not amico_record and nome_richiesto:
+                        cur.execute(
+                            "SELECT * FROM amici WHERE LOWER(TRIM(COALESCE(nome, ''))) = LOWER(%s) LIMIT 1",
+                            (nome_richiesto,),
+                        )
+                        row_a = cur.fetchone()
+                        if row_a:
+                            amico_record = dict(row_a)
+                    if not amico_record and not tg_id and not utente_param:
+                        cur.execute("SELECT to_regclass('public.ingressi') AS tab_ing")
+                        ing_r = cur.fetchone()
+                        if ing_r and (ing_r["tab_ing"] if isinstance(ing_r, dict) else ing_r[0]):
+                            cur.execute(
+                                """
+                                SELECT nominativo FROM ingressi
+                                WHERE COALESCE(TRIM(nominativo), '') <> ''
+                                ORDER BY id DESC LIMIT 1
+                                """
+                            )
+                            ing_row = cur.fetchone()
+                            if ing_row:
+                                ultimo_nom = str(
+                                    ing_row["nominativo"] if isinstance(ing_row, dict) else ing_row[0]
+                                ).strip()
+                                if ultimo_nom:
+                                    cur.execute(
+                                        "SELECT * FROM amici WHERE LOWER(TRIM(COALESCE(nome, ''))) = LOWER(%s) LIMIT 1",
+                                        (ultimo_nom,),
+                                    )
+                                    row_a = cur.fetchone()
+                                    if row_a:
+                                        amico_record = dict(row_a)
+                                    elif not nome_richiesto:
+                                        nome_richiesto = ultimo_nom
+        finally:
+            conn.close()
+    except Exception:
+        pass
+
+    if amico_record:
+        nome_utente = str(amico_record.get("nome") or nome_richiesto or "").strip()
+        tg_utente = str(amico_record.get("telegram_id") or tg_id or "").strip()
+        permessi = _parse_permessi_dict(amico_record.get("permessi_json"))
+        stato = str(amico_record.get("stato") or "Attivo").strip().lower()
+        oggi = date.today()
+        d_inizio = _parse_data_sicura(amico_record.get("data_inizio"))
+        d_revoca = _parse_data_sicura(amico_record.get("data_revoca"))
+        d_fine = _parse_data_sicura(amico_record.get("data_fine"))
+        if stato != "attivo":
+            stato_valido = False
+            motivo_blocco = f"Utente {nome_utente or tg_utente} non attivo (stato: {amico_record.get('stato') or 'n/d'})."
+        elif d_inizio and oggi < d_inizio:
+            stato_valido = False
+            motivo_blocco = f"Validità non ancora iniziata per {nome_utente or tg_utente}."
+        elif d_revoca and oggi >= d_revoca:
+            stato_valido = False
+            motivo_blocco = f"Accesso revocato per {nome_utente or tg_utente}."
+        elif d_fine and oggi > d_fine:
+            stato_valido = False
+            motivo_blocco = f"Validità scaduta per {nome_utente or tg_utente}."
+    else:
+        nome_utente = nome_richiesto
+        tg_utente = tg_id
+
+    def _ha_perm(chiavi, default=True):
+        if not permessi:
+            return default
+        lower_map = {k.lower(): bool(v) for k, v in permessi.items()}
+        for c in chiavi:
+            if c in permessi:
+                return bool(permessi[c])
+            if c.lower() in lower_map:
+                return lower_map[c.lower()]
+        return default
+
+    puo_vedere = _ha_perm(["Scadenziario", "scadenziario", "Scadenze", "scadenze"], True)
+    if stato_valido and not puo_vedere:
+        stato_valido = False
+        motivo_blocco = "Permesso Scadenziario non abilitato per questo utente."
+
+    scadenze_utente = []
+    if stato_valido and (nome_utente or tg_utente):
+        tutte = _leggi_scadenze_aggregate(request)
+        n_key = nome_utente.strip().lower()
+        for r in tutte:
+            r_tg = str(r.get("telegram_id") or r.get("user_id") or "").strip()
+            candidati = [
+                r.get("nominativo"),
+                r.get("nome"),
+                r.get("cliente"),
+                r.get("amico"),
+                r.get("proprietario"),
+                r.get("utente"),
+                r.get("creato_da"),
+                r.get("inserito_da"),
+                r.get("reseller"),
+            ]
+            nomi_riga = {str(c or "").strip().lower() for c in candidati if str(c or "").strip()}
+            match_tg = bool(tg_utente and r_tg and tg_utente == r_tg)
+            match_nome = bool(n_key and n_key in nomi_riga)
+            if match_tg or match_nome:
+                scadenze_utente.append(r)
+
+    return {
+        "ok": True,
+        "consentito": stato_valido,
+        "messaggio": motivo_blocco,
+        "utente": {
+            "nome": nome_utente,
+            "nominativo": nome_utente,
+            "telegram_id": tg_utente,
+        },
+        "permessi": permessi,
+        "scadenze": scadenze_utente,
+        "righe": scadenze_utente,
+    }
 
 
 def _leggi_tabella_semplice(table_name: str, order_col: str = "id"):
@@ -628,6 +823,26 @@ def root():
 @app.head("/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/api/scadenziario")
+def api_scadenziario_utente(
+    utente: str = "",
+    nominativo: str = "",
+    nome: str = "",
+    telegram_id: str = "",
+    user_id: str = "",
+    tg_nome: str = "",
+    request: Request = None,
+):
+    nome_f = utente or nominativo or nome or ""
+    tg_f = telegram_id or user_id or ""
+    return _risolvi_utente_e_scadenziario(
+        request=request,
+        utente_param=nome_f,
+        telegram_id_param=tg_f,
+        tg_nome_param=tg_nome,
+    )
 
 
 @app.get("/api/scadenze")
@@ -1412,7 +1627,6 @@ def _ensure_ingressi_schema(cur):
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
     """)
-    # Colonne aggiuntive se la tabella esisteva già
     for col, tipo in [
         ("nominativo", "TEXT DEFAULT ''"),
         ("data_ingresso", "TEXT DEFAULT ''"),
@@ -1434,7 +1648,6 @@ def _formatta_ingresso(r) -> dict:
     if isinstance(r, dict):
         d = dict(r)
     else:
-        # fallback tuple
         d = {
             "id": r[0] if len(r) > 0 else None,
             "nominativo": r[1] if len(r) > 1 else "",
@@ -1532,7 +1745,6 @@ async def api_ingressi_salva(request: Request):
     try:
         with conn.cursor() as cur:
             _ensure_ingressi_schema(cur)
-            # Sempre INSERT di un nuovo record di log (non sovrascrive)
             cur.execute("""
                 INSERT INTO ingressi (
                     nominativo, data_ingresso, ora_entrata,
@@ -1609,3 +1821,8 @@ def serve_page_without_ext(page_name: str):
 
 if os.path.isdir("static"):
     app.mount("/static", StaticFiles(directory="static"), name="static")
+```[cite: 19]
+
+### Come collegare l'apertura dal bot / menu per l'utente corrente
+* Quando apri `scadenziario.html` da Telegram WebApp, passa l'utente o il `telegram_id` nell'URL (es. `[https://agenda-webapp.onrender.com/scadenziario.html?utente=Claudio%20Sormano](https://agenda-webapp.onrender.com/scadenziario.html?utente=Claudio%20Sormano)`) oppure lascia che lo risolva tramite `initData` / record in `amici` e ultimo record in `ingressi`[cite: 17, 18, 19].
+* Verifica aprendo `/scadenziario.html` con l'utente **Claudio Sormano**: nel badge in alto compare `Utente: Claudio Sormano`, vengono mostrate solo le sue scadenze e sulle schede restano unicamente **Note / Dettaglio** e **Richiesta**[cite: 15, 19].
