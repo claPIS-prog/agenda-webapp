@@ -51,7 +51,7 @@ small { color: #666; font-size: 11px; display: block; margin-top: 2px; }
 </div>
 
 <div class="sec-title">🎫 Crediti</div>
-<label for="r_cred">Numeraz. Trans. Crediti:</label>
+<label for="r_cred">Selezione transazione (Crediti):</label>
 <select id="r_cred"><option value="">-- Seleziona Transazione --</option></select>
 <div class="row">
     <div><label>Credito Richiesto:</label><input type="number" id="r_cred_rich" value="0" oninput="calcCredSaldo()"></div>
@@ -90,11 +90,20 @@ function getH(t){
 function estraiLista(raw){
     if(Array.isArray(raw)) return raw;
     if(raw && typeof raw === 'object'){
-        for(const k of ['righe', 'items', 'metodi', 'metodi_pagamento', 'data', 'results']){
+        for(const k of ['righe', 'items', 'crediti', 'metodi', 'metodi_pagamento', 'data', 'results']){
             if(Array.isArray(raw[k])) return raw[k];
         }
     }
     return [];
+}
+
+function etichettaCredito(c){
+    const fornitore = (c.fornitore || c.nominativo || c.tipo || 'Movimento').toString().trim();
+    const dataAcq = (c.data_acquisto || c.data || '').toString().trim();
+    const qta = Number(c.quantita || 0);
+    const val = Number(c.valore || 0).toFixed(2);
+    const parteData = dataAcq ? ` · ${dataAcq}` : '';
+    return `${fornitore} #${c.id}${parteData} (Qta:${qta} €${val})`;
 }
 
 function syncImportoDaTotale(){
@@ -127,23 +136,48 @@ async function caricaMetodiPagamento(){
             if(!lista.length) continue;
             s.innerHTML = '<option value="">-- Seleziona Modalità --</option>';
             const visti = new Set();
-            lista.forEach(m => {
-                const nome = (typeof m === 'string'
+            lista
+                .map(m => (typeof m === 'string'
                     ? m
                     : (m.nome || m.metodo_pagamento || m.modalita || m.descrizione || m.valore || '')
-                ).trim();
-                if(!nome) return;
-                const chiave = nome.toLowerCase();
-                if(visti.has(chiave)) return;
-                visti.add(chiave);
-                const opt = document.createElement('option');
-                opt.value = nome;
-                opt.textContent = nome;
-                s.appendChild(opt);
-            });
+                ).trim())
+                .filter(Boolean)
+                .sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' }))
+                .forEach(nome => {
+                    const chiave = nome.toLowerCase();
+                    if(visti.has(chiave)) return;
+                    visti.add(chiave);
+                    const opt = document.createElement('option');
+                    opt.value = nome;
+                    opt.textContent = nome;
+                    s.appendChild(opt);
+                });
             return;
         } catch(e) { console.error("Errore caricamento modalità pagamento:", e); }
     }
+}
+
+async function caricaTransazioniCrediti(){
+    const s = document.getElementById('r_cred');
+    if(!s) return;
+    s.innerHTML = '<option value="">-- Seleziona Transazione --</option>';
+    try{
+        const r = await fetch('/api/crediti?nocache=' + Date.now(), {headers: getH()});
+        if(!r.ok) throw new Error('HTTP ' + r.status);
+        const raw = await r.json();
+        creds = estraiLista(raw).slice().sort((a, b) => {
+            const labelA = etichettaCredito(a);
+            const labelB = etichettaCredito(b);
+            const cmp = labelA.localeCompare(labelB, 'it', { sensitivity: 'base' });
+            return cmp !== 0 ? cmp : (Number(a.id || 0) - Number(b.id || 0));
+        });
+        creds.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = etichettaCredito(c);
+            s.appendChild(opt);
+        });
+    } catch(e) { console.error("Errore caricamento crediti:", e); }
 }
 
 async function init(){
@@ -151,12 +185,22 @@ async function init(){
         const r = await fetch('/api/nominativi', {headers: getH()});
         const n = await r.json();
         const s = document.getElementById('r_nom');
-        (Array.isArray(n) ? n : []).forEach(x => {
-            const nome = (x.nominativo || x.nome || x.cliente || '').trim();
-            if(!nome && x.id === undefined) return;
+        const ordinati = (Array.isArray(n) ? n : [])
+            .map(x => {
+                const nome = (x.nominativo || x.nome || x.cliente || '').trim();
+                return {
+                    raw: x,
+                    nome,
+                    label: nome || `#${x.id}`
+                };
+            })
+            .filter(item => item.nome || item.raw.id !== undefined)
+            .sort((a, b) => a.label.localeCompare(b.label, 'it', { sensitivity: 'base' }));
+
+        ordinati.forEach(({ raw: x, nome, label }) => {
             const opt = document.createElement('option');
             opt.value = x.id !== undefined ? x.id : nome;
-            opt.textContent = nome || `#${x.id}`;
+            opt.textContent = label;
             opt.dataset.nome = nome;
             s.appendChild(opt);
         });
@@ -166,21 +210,10 @@ async function init(){
     document.getElementById('r_data').value = today;
     document.getElementById('r_scad').value = today;
 
-    await caricaMetodiPagamento();
-
-    try{
-        const r = await fetch('/api/crediti_disponibili', {headers: getH()});
-        creds = await r.json();
-        const s = document.getElementById('r_cred');
-        (Array.isArray(creds) ? creds : []).forEach(c => {
-            const label = c.fornitore || c.tipo || 'Movimento';
-            const val = Number(c.valore || 0).toFixed(2);
-            const opt = document.createElement('option');
-            opt.value = c.id;
-            opt.textContent = `#${c.id} ${label} (Qta:${c.quantita} €${val})`;
-            s.appendChild(opt);
-        });
-    } catch(e) { console.error("Errore caricamento crediti:", e); }
+    await Promise.all([
+        caricaMetodiPagamento(),
+        caricaTransazioniCrediti()
+    ]);
 }
 
 function calcCredSaldo() {
