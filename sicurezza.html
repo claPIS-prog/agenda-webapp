@@ -175,6 +175,21 @@ body {
     opacity: 0.6;
     cursor: not-allowed;
 }
+.btn-project {
+    width: 100%;
+    padding: 11px 14px;
+    border: none;
+    border-radius: 8px;
+    background: #0f766e;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.btn-project:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 .danger-zone {
     border-color: #f5c2c7;
     background: #fff5f5;
@@ -269,12 +284,18 @@ body {
     <div class="modal-box">
         <button type="button" class="modal-close" onclick="chiudiUtilita()">×</button>
         <div class="modal-title">🛠️ Utilità Database e Bot</div>
-        <div class="modal-subtitle">Copia completa dei dati o azzeramento del database</div>
+        <div class="modal-subtitle">Copia dati, copia totale progetto o azzeramento database</div>
 
         <div class="util-section">
             <h4>2. Copia Dati (Tutto il Bot)</h4>
             <p>Salva una copia completa JSON su PC (seleziona <strong>C:\</strong> o una cartella su C:) e invia automaticamente una copia a <strong>claudiopiscopo@gmail.com</strong>.</p>
             <button type="button" class="btn-backup" id="btnBackup" onclick="eseguiBackup()">📥 Salva su C:\ e Invia Email</button>
+        </div>
+
+        <div class="util-section">
+            <h4>3. Copia Totale del Progetto</h4>
+            <p>Crea un archivio ZIP con tutti i file del progetto (<code>.py</code>, <code>.html</code>, <code>.css</code>, <code>.txt</code>, ecc.) e lo invia via email a <strong>claudiopiscopo@gmail.com</strong>.</p>
+            <button type="button" class="btn-project" id="btnBackupProgetto" onclick="eseguiBackupProgetto()">📦 Invia Progetto via Email</button>
         </div>
 
         <div class="util-section danger-zone">
@@ -407,7 +428,7 @@ async function eseguiBackup() {
         const esitoPc = await salvaFileLocalePc(blob, filename);
         const esitoEmail = emailSent
             ? 'Email inviata a claudiopiscopo@gmail.com'
-            : `Email non inviata (${emailStatus || 'configura SMTP_PASS su Render'})`;
+            : `Email non inviata (${emailStatus || 'configura RESEND_API_KEY su Render'})`;
 
         mostraStatoUtilita(
             emailSent ? 'ok' : 'err',
@@ -415,6 +436,32 @@ async function eseguiBackup() {
         );
     } catch (e) {
         mostraStatoUtilita('err', `Errore backup: ${e.message}`);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function eseguiBackupProgetto() {
+    const btn = document.getElementById('btnBackupProgetto');
+    btn.disabled = true;
+    mostraStatoUtilita('', '');
+    try {
+        const res = await fetch('/api/utilita/backup-progetto', {
+            method: 'POST',
+            headers: apiHeaders(),
+            body: JSON.stringify({})
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+            throw new Error(data.detail || data.error || ('HTTP ' + res.status));
+        }
+
+        mostraStatoUtilita(
+            'ok',
+            `${data.message || 'Copia totale del progetto inviata via email.'}\nArchivio: ${data.archivio || ''}\nFile inclusi: ${data.file_count ?? 0}`
+        );
+    } catch (e) {
+        mostraStatoUtilita('err', `Errore copia progetto: ${e.message}`);
     } finally {
         btn.disabled = false;
     }
