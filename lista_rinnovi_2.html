@@ -1167,22 +1167,29 @@
 
     await caricaNominativi();
 
-    for (const url of ["/api/rinnovi"]) {
+    let ultimoErrore = "";
+    for (const url of ["/api/lista_rinnovi", "/api/rinnovi"]) {
       try {
         const res = await fetch(url, { headers: getAuthHeaders() });
-        if (!res.ok) continue;
+        if (!res.ok) {
+          ultimoErrore = `${url} -> HTTP ${res.status}`;
+          continue;
+        }
         const json = await res.json();
         const arr = estraiArray(json).map(appiattisciRecord);
-        if (arr.length > 0) {
-          tuttiRinnovi = arr;
-          applicaFiltro();
-          return;
-        }
-      } catch (e) {}
+        tuttiRinnovi = arr;
+        applicaFiltro();
+        return;
+      } catch (e) {
+        ultimoErrore = `${url} -> ${e && e.message ? e.message : "errore rete"}`;
+      }
     }
 
     tuttiRinnovi = [];
     renderRinnovi([]);
+    if (ultimoErrore) {
+      mostraBanner(`Errore caricamento rinnovi (${ultimoErrore}).`, false);
+    }
   }
 
   caricaRinnovi();
