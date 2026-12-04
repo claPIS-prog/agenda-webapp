@@ -18,7 +18,7 @@ def build_main_keyboard(user_id: int | str | None = None) -> ReplyKeyboardMarkup
     qs = f"?telegram_id={user_id}&user_id={user_id}" if user_id else ""
     rows = [
         [
-            KeyboardButton("Nominativo"),
+            KeyboardButton("Nominativo", web_app=WebAppInfo(url=f"{WEBAPP_BASE_URL}/nominativi.html{qs}")),
             KeyboardButton("Lista"),
             KeyboardButton("Scadenza"),
         ],
@@ -57,6 +57,13 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     user = update.effective_user
     uid = user.id if user else ""
     qs = f"?telegram_id={uid}&user_id={uid}" if uid else ""
+
+    if txt == "Nominativo":
+        await update.message.reply_text(
+            f"Apri il form Nominativo da qui:\n{WEBAPP_BASE_URL}/nominativi.html{qs}",
+            reply_markup=build_main_keyboard(uid),
+        )
+        return
 
     if txt == "Files":
         await update.message.reply_text(
