@@ -1,11 +1,14 @@
 import base64
+import io
 import json
 import os
 import urllib.error
 import urllib.request
 import uuid
+import zipfile
 from datetime import date, datetime, time, timezone
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 import psycopg2
@@ -26,6 +29,67 @@ DATABASE_URL = (
 BACKUP_EMAIL_TO = os.environ.get("BACKUP_EMAIL_TO") or "claudiopiscopo@gmail.com"
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY") or ""
 RESEND_FROM = os.environ.get("RESEND_FROM") or "AgendaGest Backup <onboarding@resend.dev>"
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+EXCLUDED_DIRS = {
+    ".git",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "venv",
+    ".venv",
+    "env",
+    ".env",
+    "node_modules",
+    ".idea",
+    ".vscode",
+    "dist",
+    "build",
+}
+
+EXCLUDED_FILENAMES = {
+    ".env",
+    ".env.local",
+    ".env.production",
+    "credentials.json",
+    "service_account.json",
+}
+
+ALLOWED_EXTENSIONS = {
+    ".py",
+    ".html",
+    ".htm",
+    ".css",
+    ".scss",
+    ".js",
+    ".mjs",
+    ".ts",
+    ".jsx",
+    ".tsx",
+    ".txt",
+    ".md",
+    ".json",
+    ".xml",
+    ".sql",
+    ".toml",
+    ".ini",
+    ".cfg",
+    ".conf",
+    ".yml",
+    ".yaml",
+    ".sh",
+    ".bat",
+    ".ps1",
+    ".csv",
+    ".svg",
+    ".ico",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+}
 
 
 def _get_connection():
@@ -111,31 +175,23 @@ def _build_backup_payload() -> tuple[dict[str, Any], str]:
             conn.close()
 
 
-def _invia_backup_email_http(payload: dict[str, Any], filename: str, destinatario: str) -> tuple[bool, str]:
+def _invia_allegato_email_http(
+    attachment_bytes: bytes,
+    filename: str,
+    destinatario: str,
+    oggetto: str,
+    corpo_testo: str,
+) -> tuple[bool, str]:
     if not RESEND_API_KEY:
         return False, "Imposta RESEND_API_KEY su Render per inviare email via HTTPS."
 
-    json_bytes = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
-    b64_content = base64.b64encode(json_bytes).decode("ascii")
-
-    riepilogo_tabelle = "\n".join(
-        f"- {tbl}: {cnt} record" for tbl, cnt in payload.get("conteggi_tabelle", {}).items()
-    )
-    testo_email = (
-        f"Backup completo del database AgendaGest.\n"
-        f"Data esportazione (UTC): {payload.get('esportato_il')}\n"
-        f"Tabelle totali: {payload.get('tabelle_count')}\n"
-        f"Record totali: {payload.get('record_totali')}\n\n"
-        f"Dettaglio tabelle:\n{riepilogo_tabelle}\n\n"
-        f"Il file JSON completo e' allegato a questa email."
-    )
-
+    b64_content = base64.b64encode(attachment_bytes).decode("ascii")
     body_req = json.dumps(
         {
             "from": RESEND_FROM,
             "to": [destinatario],
-            "subject": f"[AgendaGest] Backup Completo Database - {filename}",
-            "text": testo_email,
+            "subject": oggetto,
+            "text": corpo_testo,
             "attachments": [
                 {
                     "filename": filename,
@@ -157,7 +213,7 @@ def _invia_backup_email_http(payload: dict[str, Any], filename: str, destinatari
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with urllib.request.urlopen(req, timeout=25) as resp:
             if 200 <= resp.status < 300:
                 return True, f"Copia inviata a {destinatario}"
             return False, f"Risposta HTTP {resp.status} dal servizio email"
@@ -166,6 +222,72 @@ def _invia_backup_email_http(payload: dict[str, Any], filename: str, destinatari
         return False, f"Errore API email ({exc.code}): {err_detail[:180]}"
     except Exception as exc:
         return False, f"Invio email non riuscito: {exc}"
+
+
+def _invia_backup_email_http(payload: dict[str, Any], filename: str, destinatario: str) -> tuple[bool, str]:
+    json_bytes = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+    riepilogo_tabelle = "\n".join(
+        f"- {tbl}: {cnt} record" for tbl, cnt in payload.get("conteggi_tabelle", {}).items()
+    )
+    testo_email = (
+        f"Backup completo del database AgendaGest.\n"
+        f"Data esportazione (UTC): {payload.get('esportato_il')}\n"
+        f"Tabelle totali: {payload.get('tabelle_count')}\n"
+        f"Record totali: {payload.get('record_totali')}\n\n"
+        f"Dettaglio tabelle:\n{riepilogo_tabelle}\n\n"
+        f"Il file JSON completo e' allegato a questa email."
+    )
+    return _invia_allegato_email_http(
+        attachment_bytes=json_bytes,
+        filename=filename,
+        destinatario=destinatario,
+        oggetto=f"[AgendaGest] Backup Completo Database - {filename}",
+        corpo_testo=testo_email,
+    )
+
+
+def _raccogli_file_progetto(root_dir: Path) -> list[tuple[Path, str]]:
+    file_trovati: list[tuple[Path, str]] = []
+    if not root_dir.exists():
+        return file_trovati
+
+    for current_root, dirs, files in os.walk(root_dir):
+        dirs[:] = [
+            d for d in sorted(dirs)
+            if d not in EXCLUDED_DIRS and not d.endswith(".egg-info")
+        ]
+        current_path = Path(current_root)
+        for fname in sorted(files):
+            if fname in EXCLUDED_FILENAMES or fname.endswith(".pyc") or fname.endswith(".pyo"):
+                continue
+            fpath = current_path / fname
+            ext = fpath.suffix.lower()
+            if ext not in ALLOWED_EXTENSIONS:
+                continue
+            try:
+                if fpath.stat().st_size > 8 * 1024 * 1024:
+                    continue
+            except OSError:
+                continue
+            rel_name = fpath.relative_to(root_dir).as_posix()
+            file_trovati.append((fpath, rel_name))
+
+    return file_trovati
+
+
+def _crea_zip_progetto(root_dir: Path) -> tuple[bytes, str, list[str]]:
+    now_utc = datetime.now(timezone.utc)
+    zip_filename = f"agendagest_progetto_{now_utc.strftime('%Y%m%d_%H%M%S')}.zip"
+    files = _raccogli_file_progetto(root_dir)
+
+    buf = io.BytesIO()
+    inclusi: list[str] = []
+    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for fpath, rel_name in files:
+            zf.write(fpath, arcname=rel_name)
+            inclusi.append(rel_name)
+
+    return buf.getvalue(), zip_filename, inclusi
 
 
 @router.get("/api/utilita/backup")
@@ -192,6 +314,54 @@ def backup_database(invia_email: bool = True):
         raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Errore backup database: {exc}") from exc
+
+
+@router.post("/api/utilita/backup-progetto")
+def backup_progetto_email():
+    try:
+        zip_bytes, zip_filename, inclusi = _crea_zip_progetto(PROJECT_ROOT)
+        if not inclusi:
+            raise HTTPException(
+                status_code=404,
+                detail="Nessun file di progetto trovato da includere nell'archivio.",
+            )
+
+        if not BACKUP_EMAIL_TO:
+            raise HTTPException(
+                status_code=400,
+                detail="Indirizzo email di destinazione non configurato.",
+            )
+
+        elenco_testo = "\n".join(f"- {name}" for name in inclusi)
+        corpo_email = (
+            f"Copia totale dei file del progetto AgendaGest.\n"
+            f"Data esportazione (UTC): {datetime.now(timezone.utc).isoformat()}\n"
+            f"File inclusi ({len(inclusi)}):\n{elenco_testo}\n\n"
+            f"L'archivio ZIP con tutti i file e' allegato a questa email."
+        )
+
+        email_ok, email_msg = _invia_allegato_email_http(
+            attachment_bytes=zip_bytes,
+            filename=zip_filename,
+            destinatario=BACKUP_EMAIL_TO,
+            oggetto=f"[AgendaGest] Copia Totale Progetto ({len(inclusi)} file) - {zip_filename}",
+            corpo_testo=corpo_email,
+        )
+
+        if not email_ok:
+            raise HTTPException(status_code=500, detail=email_msg)
+
+        return {
+            "ok": True,
+            "message": f"Copia totale del progetto inviata via email a {BACKUP_EMAIL_TO}.",
+            "archivio": zip_filename,
+            "file_count": len(inclusi),
+            "file_inclusi": inclusi,
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Errore copia totale progetto: {exc}") from exc
 
 
 @router.post("/api/utilita/reset")
