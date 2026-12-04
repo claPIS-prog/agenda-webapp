@@ -20,7 +20,13 @@ def _resolve_telegram_id(request: Request, explicit_id: Optional[str] = None) ->
 
 def _lookup_amico(cur, tg_id: str) -> dict:
     if not tg_id:
-        return {"autorizzato": False, "telegram_id": "", "nominativo": "Utente", "motivo": "ID mancante"}
+        return {
+            "autorizzato": False,
+            "telegram_id": "",
+            "amico_id": None,
+            "nominativo": "Utente",
+            "motivo": "ID mancante",
+        }
     try:
         cur.execute(
             """
@@ -36,7 +42,13 @@ def _lookup_amico(cur, tg_id: str) -> dict:
         row = None
 
     if not row:
-        return {"autorizzato": False, "telegram_id": tg_id, "nominativo": f"ID {tg_id}", "motivo": "Amico non trovato"}
+        return {
+            "autorizzato": False,
+            "telegram_id": tg_id,
+            "amico_id": None,
+            "nominativo": f"ID {tg_id}",
+            "motivo": "Amico non trovato",
+        }
 
     if not isinstance(row, dict):
         cols = [d[0] for d in cur.description]
@@ -50,12 +62,24 @@ def _lookup_amico(cur, tg_id: str) -> dict:
     )
     stato = str(row.get("stato") or "attivo").strip().lower()
     if stato in ("bloccato", "sospeso", "disattivo", "scaduto", "revocato"):
-        return {"autorizzato": False, "telegram_id": tg_id, "nominativo": nominativo, "motivo": f"Stato {stato}"}
+        return {
+            "autorizzato": False,
+            "telegram_id": tg_id,
+            "amico_id": row.get("id"),
+            "nominativo": nominativo,
+            "motivo": f"Stato {stato}",
+        }
 
-    return {"autorizzato": True, "telegram_id": tg_id, "nominativo": nominativo, "motivo": "OK"}
+    return {
+        "autorizzato": True,
+        "telegram_id": tg_id,
+        "amico_id": row.get("id"),
+        "nominativo": nominativo,
+        "motivo": "OK",
+    }
 
 
-def _carica_tutti_rinnovi(cur) -> list:
+def _carica_rinnovi_utente(cur, tg_id: str, nominativo: str, amico_id=None) -> list:
     items = []
     try:
         cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'rinnovi';")
@@ -96,6 +120,35 @@ def _carica_tutti_rinnovi(cur) -> list:
         note_expr = "COALESCE(r.note, '')" if "note" in cols else "''"
         order_col = "r.id DESC" if "id" in cols else "1 DESC"
 
+        where_clauses = []
+        params = []
+
+        if "telegram_id" in cols and tg_id:
+            where_clauses.append("CAST(r.telegram_id AS TEXT) = %s")
+            params.append(str(tg_id))
+
+        if "user_id" in cols and tg_id:
+            where_clauses.append("CAST(r.user_id AS TEXT) = %s")
+            params.append(str(tg_id))
+
+        if "amico_id" in cols and amico_id is not None:
+            where_clauses.append("CAST(r.amico_id AS TEXT) = %s")
+            params.append(str(amico_id))
+
+        if nominativo and nominativo.strip() and not nominativo.strip().startswith("ID "):
+            nom_pulito = nominativo.strip()
+            if has_nominativi and "nominativo_id" in cols:
+                where_clauses.append(
+                    "LOWER(TRIM(COALESCE((SELECT n.nominativo FROM nominativi n WHERE n.id = r.nominativo_id LIMIT 1), ''))) = LOWER(TRIM(%s))"
+                )
+                params.append(nom_pulito)
+            if "nominativo" in cols:
+                where_clauses.append("LOWER(TRIM(COALESCE(r.nominativo, ''))) = LOWER(TRIM(%s))")
+                params.append(nom_pulito)
+
+        if not where_clauses:
+            return []
+
         sql = f"""
             SELECT
                 {id_expr} AS id,
@@ -110,10 +163,11 @@ def _carica_tutti_rinnovi(cur) -> list:
                 {pag_expr} AS modalita_pagamento,
                 {note_expr} AS note
             FROM rinnovi r
+            WHERE ({ " OR ".join(where_clauses) })
             ORDER BY {order_col}
-            LIMIT 500;
+            LIMIT 200;
         """
-        cur.execute(sql)
+        cur.execute(sql, params)
         rows = cur.fetchall()
         for r in rows:
             if not isinstance(r, dict):
@@ -122,7 +176,7 @@ def _carica_tutti_rinnovi(cur) -> list:
             items.append(
                 {
                     "id": r.get("id"),
-                    "nominativo": r.get("nominativo") or "Senza nominativo",
+                    "nominativo": r.get("nominativo") or nominativo or f"ID {tg_id}",
                     "data_operazione": str(r.get("data_operazione") or "")[:10],
                     "scadenza": str(r.get("scadenza") or "")[:10],
                     "orario_scadenza": str(r.get("orario_scadenza") or ""),
@@ -161,7 +215,12 @@ def api_rinnovi_personali(
                     "messaggio": "Accesso ai rinnovi personali non consentito.",
                     "items": [],
                 }
-            items = _carica_tutti_rinnovi(cur)
+            items = _carica_rinnovi_utente(
+                cur,
+                auth["telegram_id"],
+                auth["nominativo"],
+                auth.get("amico_id"),
+            )
             return {
                 "autorizzato": True,
                 "telegram_id": auth["telegram_id"],
