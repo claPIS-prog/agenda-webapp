@@ -1,81 +1,350 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lista Nominativi</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body {
-      font-family: system-ui, sans-serif;
-      padding: 16px;
-      background: var(--tg-theme-bg-color, #fff);
-      color: var(--tg-theme-text-color, #000);
-    }
-    input {
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
       width: 100%;
-      padding: 12px;
-      margin-bottom: 16px;
-      border-radius: 8px;
-      border: 1px solid #ccc;
-      font-size: 16px;
-      box-sizing: border-box;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f5f5f5;
+      color: #222222;
     }
-    .card {
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 12px;
-      background: var(--tg-theme-secondary-bg-color, #f9f9f9);
+    body {
+      padding: 16px;
     }
-    .name {
-      font-weight: bold;
-      font-size: 1.1em;
-      margin-bottom: 4px;
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
     }
-    .info {
-      color: #666;
-      font-size: 0.9em;
-      margin-bottom: 2px;
-    }
-    .empty {
+    h2 {
       text-align: center;
-      color: #999;
-      margin-top: 40px;
+      margin: 0 0 6px;
+      color: #222222;
+      font-size: 20px;
     }
-    .actions {
+    .badge-wrap {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-block;
+      background: #0088cc;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      flex: 1;
+      width: 100%;
+      min-width: 220px;
+      padding: 10px 12px;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #ffffff;
+      color: #222222;
+    }
+    .btn {
+      padding: 9px 13px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #ffffff;
+      background: #0088cc;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-info { background: #0277bd; }
+    .btn-warn { background: #ef6c00; }
+    .btn-danger { background: #c62828; }
+    .btn-wa { background: #25D366; color: #ffffff; }
+    .btn-green { background: #2e7d32; }
+    .btn-gray { background: #607d8b; }
+    .btn-purple { background: #6a1b9a; }
+
+    .empty-box {
+      text-align: center;
+      padding: 28px 16px;
+      color: #666666;
+      font-size: 14px;
+      background: #fafafa;
+      border: 1px dashed #d0d7de;
+      border-radius: 8px;
+    }
+    .card-item {
+      border: 1px solid #e2e8f0;
+      border-left-width: 6px;
+      border-left-color: #0088cc;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #ffffff;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: bold;
+      color: #1e293b;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .period-tag {
+      font-size: 11px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: #ffffff;
+      background: #0088cc;
+    }
+    .card-meta {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+    .credito-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .credito-alert { color: #b91c1c; font-weight: bold; }
+    .credito-ok { color: #15803d; font-weight: bold; }
+    .card-actions {
       display: flex;
       gap: 8px;
-      margin-top: 10px;
+      flex-wrap: wrap;
     }
     .btn-mod {
-      flex: 1;
-      padding: 8px;
+      flex: 1 1 110px;
+      padding: 8px 10px;
       background: #1769aa;
-      color: white;
+      color: #ffffff;
       border: none;
       border-radius: 6px;
       cursor: pointer;
       font-weight: bold;
+      font-size: 12px;
     }
     .btn-del {
-      flex: 1;
-      padding: 8px;
+      flex: 1 1 110px;
+      padding: 8px 10px;
       background: #d32f2f;
-      color: white;
+      color: #ffffff;
       border: none;
       border-radius: 6px;
       cursor: pointer;
       font-weight: bold;
+      font-size: 12px;
+    }
+
+    .status-banner {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      display: none;
+    }
+    .status-banner.ok {
+      display: block;
+      background: #e8f5e9;
+      color: #1b5e20;
+      border: 1px solid #a5d6a7;
+    }
+    .status-banner.err {
+      display: block;
+      background: #ffebee;
+      color: #b71c1c;
+      border: 1px solid #ef9a9a;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 10px;
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: bold;
+      color: #222222;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      color: #444444;
+      margin-bottom: 4px;
+    }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #222222;
+      background: #ffffff;
+    }
+    .field textarea {
+      min-height: 72px;
+      resize: vertical;
+    }
+    .detail-row {
+      padding: 6px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+      color: #333333;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
     }
   </style>
 </head>
 <body>
-  <h1>📋 Lista Nominativi</h1>
+  <div class="container">
+    <h2>📋 Lista Nominativi</h2>
+    <div class="badge-wrap"><span class="badge" id="badgeCount">Totale: 0</span></div>
 
-  <input type="text" id="search" placeholder="Cerca per nome o userId..." oninput="filtra()">
+    <div class="toolbar">
+      <input type="text" id="search" class="search-input" list="listaNominativi" placeholder="Cerca per nome o userId..." oninput="filtra()" onchange="filtra()" />
+      <datalist id="listaNominativi"></datalist>
+      <button type="button" class="btn btn-green btn-sm" onclick="nuovoNominativo()">➕ Nuovo</button>
+      <button type="button" class="btn btn-gray btn-sm" onclick="caricaContatti()">🔄 Aggiorna</button>
+    </div>
 
-  <div id="lista"></div>
+    <div id="statusBanner" class="status-banner"></div>
+    <div id="lista"></div>
+  </div>
+
+  <!-- Modale Note / Dettaglio -->
+  <div id="modalDettaglio" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalDettaglio')">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title" id="dettaglioTitolo">Dettaglio Nominativo</div>
+        <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalDettaglio')">✕</button>
+      </div>
+      <div id="dettaglioCorpo"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-warn btn-sm" id="btnDettaglioModifica">✏️ Modifica</button>
+        <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalDettaglio')">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Modifica Completa -->
+  <div id="modalModifica" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalModifica')">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">✏️ Modifica Record Nominativo</div>
+        <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">✕</button>
+      </div>
+      <form id="formModificaNominativo" onsubmit="salvaModifica(event)">
+        <div id="editCampiDinamici" class="grid-2"></div>
+        <div class="field" style="margin-top:10px;">
+          <label for="edit_note">Note / Informazioni</label>
+          <textarea id="edit_note"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">Annulla</button>
+          <button type="submit" class="btn btn-green btn-sm">💾 Salva Modifiche</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale Ricarica Saldo Credito -->
+  <div id="modalSaldoCredito" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalSaldoCredito')">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">⚡ Ricarica Saldo Credito</div>
+        <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalSaldoCredito')">✕</button>
+      </div>
+      <form id="formRicaricaSaldo" onsubmit="confermaRicaricaSaldoCredito(event)">
+        <div class="detail-row" id="saldoRiepilogoNominativo"></div>
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="field">
+            <label for="DataCreditoSaldo">DataCreditoSaldo</label>
+            <input type="date" id="DataCreditoSaldo" name="DataCreditoSaldo" required />
+          </div>
+          <div class="field">
+            <label for="NumeroCreditoSaldo">NumeroCreditoSaldo</label>
+            <input type="text" id="NumeroCreditoSaldo" name="NumeroCreditoSaldo" list="listaCreditiDisponibili" placeholder="Seleziona o inserisci numero transazione" required />
+            <datalist id="listaCreditiDisponibili"></datalist>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalSaldoCredito')">Annulla</button>
+          <button type="submit" class="btn btn-purple btn-sm">⚡ Conferma Ricarica Saldo</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script>
     const tg = window.Telegram?.WebApp;
@@ -85,10 +354,55 @@
     }
 
     const API_BASE = "";
+    const qs = new URLSearchParams(window.location.search);
+    const telegramId = qs.get("telegram_id") || tg?.initDataUnsafe?.user?.id || "";
+    const userIdParam = qs.get("user_id") || tg?.initDataUnsafe?.user?.id || "";
+    const nomeParam = qs.get("nome") || tg?.initDataUnsafe?.user?.first_name || "";
 
     let contatti = [];
+    let mappaRinnoviPerNominativo = {};
+    let idxCorrente = -1;
+
     const listaDiv = document.getElementById("lista");
     const searchInput = document.getElementById("search");
+
+    function getAuthHeaders() {
+      const headers = { Accept: "application/json", "Content-Type": "application/json" };
+      try {
+        if (tg && tg.initData) {
+          headers["X-Telegram-Init-Data"] = tg.initData;
+        }
+      } catch (e) {}
+      return headers;
+    }
+
+    function authQueryString(extra = {}) {
+      const p = new URLSearchParams();
+      if (telegramId) p.set("telegram_id", String(telegramId));
+      if (userIdParam) p.set("user_id", String(userIdParam));
+      if (nomeParam) p.set("nome", String(nomeParam));
+      for (const [k, v] of Object.entries(extra)) {
+        if (v !== undefined && v !== null && v !== "") p.set(k, String(v));
+      }
+      return p.toString();
+    }
+
+    function buildApiUrl(path, extra = {}) {
+      const q = authQueryString({ nocache: Date.now(), ...extra });
+      return `${API_BASE}${path}${path.includes("?") ? "&" : "?"}${q}`;
+    }
+
+    function mostraBanner(testo, ok = true) {
+      const el = document.getElementById("statusBanner");
+      el.textContent = testo;
+      el.className = "status-banner " + (ok ? "ok" : "err");
+    }
+
+    function nascondiBanner() {
+      const el = document.getElementById("statusBanner");
+      el.textContent = "";
+      el.className = "status-banner";
+    }
 
     function escapeHtml(val) {
       return String(val ?? "")
@@ -99,46 +413,222 @@
         .replaceAll("'", "&#39;");
     }
 
-    async function caricaContatti() {
+    function estraiArray(data) {
+      if (Array.isArray(data)) return data;
+      if (data && typeof data === "object") {
+        for (const k of ["righe", "items", "scadenze", "contatti", "nominativi", "rinnovi", "data", "results"]) {
+          if (Array.isArray(data[k])) return data[k];
+        }
+      }
+      return [];
+    }
+
+    function leggiNome(it) {
+      if (typeof it === "string") return it;
+      return it.nominativo || it.nome || it.cliente || it.user_id || "Senza nominativo";
+    }
+
+    function normalizzaChiaveNome(nome) {
+      return String(nome || "").trim().toLowerCase();
+    }
+
+    function numVal(v) {
+      if (v === null || v === undefined || v === "") return 0;
+      const n = parseFloat(String(v).replace(",", "."));
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function formattaDataIT(str) {
+      if (!str) return "-";
+      const s = String(str).trim();
+      const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (iso) {
+        return `${String(iso[3]).padStart(2, "0")}/${String(iso[2]).padStart(2, "0")}/${iso[1]}`;
+      }
+      return s;
+    }
+
+    function aggiornaCache(lista) {
       try {
-        listaDiv.innerHTML = "<div class='empty'>Caricamento in corso...</div>";
+        const serialized = JSON.stringify(lista);
+        sessionStorage.setItem("nominativi_cache", serialized);
+        localStorage.setItem("nominativi_cache", serialized);
+      } catch (err) {}
+    }
 
-        const r = await fetch(`${API_BASE}/api/contatti`);
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        contatti = await r.json();
+    function popolaDatalistNominativi(lista) {
+      const dl = document.getElementById("listaNominativi");
+      if (!dl) return;
+      const visti = new Set();
+      const unici = [];
+      for (const c of lista) {
+        const nome = String(leggiNome(c) || "").trim();
+        if (!nome) continue;
+        const key = nome.toLowerCase();
+        if (!visti.has(key)) {
+          visti.add(key);
+          unici.push(nome);
+        }
+      }
+      unici.sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }));
+      dl.innerHTML = unici.map((n) => `<option value="${escapeHtml(n)}"></option>`).join("");
+    }
 
+    function trovaInfoCreditoPerNominativo(item) {
+      const nomeKey = normalizzaChiaveNome(leggiNome(item));
+      const rinn = mappaRinnoviPerNominativo[nomeKey] || null;
+      const sorgente = rinn || item;
+
+      const credRich = numVal(sorgente.credito_richiesto ?? sorgente.CreditoRichiesto);
+      const credDato = numVal(sorgente.credito_dato ?? sorgente.CreditoDato);
+      let credResta = numVal(sorgente.credito_resta ?? sorgente.CreditoResta);
+      if (credResta === 0 && credRich > credDato) {
+        credResta = credRich - credDato;
+      }
+
+      const trans = sorgente.numeraz_trans_crediti || sorgente.NumerazTransCrediti || "";
+      const dataSaldo = sorgente.data_credito_saldo || sorgente.DataCreditoSaldo || "";
+      const numSaldo = sorgente.numero_credito_saldo || sorgente.NumeroCreditoSaldo || "";
+
+      return {
+        rinnovoRecord: rinn,
+        creditoRichiesto: credRich,
+        creditoDato: credDato,
+        creditoResta: credResta,
+        numerazTransCrediti: trans,
+        dataCreditoSaldo: dataSaldo,
+        numeroCreditoSaldo: numSaldo
+      };
+    }
+
+    async function caricaRinnoviMappa() {
+      for (const urlRinn of ["/api/rinnovi", "/api/calcoli?tipo=Rinnovo"]) {
         try {
-          sessionStorage.setItem("nominativi_cache", JSON.stringify(contatti));
-          localStorage.setItem("nominativi_cache", JSON.stringify(contatti));
-        } catch (err) {}
-
-        render(contatti);
-      } catch (e) {
-        listaDiv.innerHTML = `<div class='empty'>Errore caricamento: ${escapeHtml(e.message)}</div>`;
+          const resR = await fetch(buildApiUrl(urlRinn), { headers: getAuthHeaders() });
+          if (!resR.ok) continue;
+          const jsonR = await resR.json();
+          const arrR = estraiArray(jsonR);
+          if (arrR.length > 0) {
+            mappaRinnoviPerNominativo = {};
+            arrR.forEach((r) => {
+              const k = normalizzaChiaveNome(leggiNome(r));
+              if (k && !mappaRinnoviPerNominativo[k]) {
+                mappaRinnoviPerNominativo[k] = r;
+              }
+            });
+            return;
+          }
+        } catch (e) {}
       }
     }
 
-    function render(lista) {
-      listaDiv.innerHTML = "";
-      if (!Array.isArray(lista) || lista.length === 0) {
-        listaDiv.innerHTML = "<div class='empty'>Nessun nominativo trovato.</div>";
+    async function caricaContatti() {
+      nascondiBanner();
+      listaDiv.innerHTML = "<div class='empty-box'>Caricamento in corso...</div>";
+
+      await caricaRinnoviMappa();
+
+      let trovate = null;
+      for (const endpoint of ["/api/contatti", "/api/nominativi"]) {
+        try {
+          const r = await fetch(buildApiUrl(endpoint), { headers: getAuthHeaders() });
+          if (!r.ok) continue;
+          const data = await r.json();
+          const arr = estraiArray(data);
+          if (Array.isArray(arr)) {
+            trovate = arr;
+            if (arr.length > 0) break;
+          }
+        } catch (err) {}
+      }
+
+      if (trovate !== null) {
+        contatti = trovate;
+        aggiornaCache(contatti);
+        popolaDatalistNominativi(contatti);
+        filtra();
         return;
       }
-      lista.forEach((c, idx) => {
+
+      try {
+        const cached = sessionStorage.getItem("nominativi_cache") || localStorage.getItem("nominativi_cache");
+        if (cached) {
+          contatti = estraiArray(JSON.parse(cached));
+          popolaDatalistNominativi(contatti);
+          filtra();
+          mostraBanner("Mostrati i dati salvati in cache locale.", true);
+          return;
+        }
+      } catch (e) {}
+
+      listaDiv.innerHTML = "<div class='empty-box'>Errore caricamento nominativi.</div>";
+    }
+
+    function render(lista) {
+      const badge = document.getElementById("badgeCount");
+      if (badge) {
+        badge.textContent = `Totale: ${lista.length}`;
+      }
+
+      listaDiv.innerHTML = "";
+      if (!Array.isArray(lista) || lista.length === 0) {
+        listaDiv.innerHTML = "<div class='empty-box'>Nessun nominativo trovato.</div>";
+        return;
+      }
+
+      lista.forEach((c) => {
+        const idx = contatti.indexOf(c);
         const div = document.createElement("div");
-        div.className = "card";
-        const safeNome = escapeHtml(c.nominativo || "");
+        div.className = "card-item";
+
+        const safeNome = escapeHtml(leggiNome(c));
         const safeUserId = escapeHtml(c.user_id || "-");
         const safePrezzo = escapeHtml(c.prezzo ?? 0);
         const safeCadenza = escapeHtml(c.cadenza || "-");
+        const safeTel = escapeHtml(c.telefono || c.cellulare || c.num_cellulare || "-");
+        const safeScad = escapeHtml(formattaDataIT(c.data_fine || c.scadenza || c.data_scadenza || ""));
+        const srv = c.server ? ` &nbsp;|&nbsp; <strong>Server:</strong> ${escapeHtml(c.server)}` : "";
+        const res = c.reseller ? ` &nbsp;|&nbsp; <strong>Reseller:</strong> ${escapeHtml(c.reseller)}` : "";
+        const noteVal = c.informazioni || c.note || "";
+        const noteHtml = noteVal ? `<br><strong>Note:</strong> ${escapeHtml(noteVal)}` : "";
+
+        const cred = trovaInfoCreditoPerNominativo(c);
+        const haResiduo = cred.creditoResta > 0;
+        const infoSaldoExtra = cred.dataCreditoSaldo
+          ? ` (Saldato il ${escapeHtml(formattaDataIT(cred.dataCreditoSaldo))}${cred.numeroCreditoSaldo ? ` - Rif. ${escapeHtml(cred.numeroCreditoSaldo)}` : ""})`
+          : "";
+        const infoTransParziale = cred.numerazTransCrediti
+          ? ` &nbsp;|&nbsp; Ultima ricarica: <strong>${escapeHtml(cred.numerazTransCrediti)}</strong>`
+          : "";
 
         div.innerHTML = `
-          <div class="name">${safeNome}</div>
-          <div class="info">🆔 ${safeUserId}</div>
-          <div class="info">💶 ${safePrezzo}€ / ${safeCadenza}</div>
-          <div class="actions">
-            <button class="btn-mod" data-action="edit" data-idx="${idx}">✏️ Modifica</button>
-            <button class="btn-del" data-action="del" data-idx="${idx}">🗑️ Cancella</button>
+          <div class="card-top">
+            <span>${safeNome}</span>
+            <span class="period-tag">🆔 ${safeUserId}</span>
+          </div>
+          <div class="card-meta">
+            <strong>💶 Quota:</strong> ${safePrezzo}€ / ${safeCadenza}
+            &nbsp;|&nbsp; <strong>Tel:</strong> ${safeTel}${srv}${res}
+            ${safeScad !== "-" ? `&nbsp;|&nbsp; <strong>Scadenza:</strong> ${safeScad}` : ""}
+            ${noteHtml}
+          </div>
+          <div class="credito-box">
+            <div>
+              <strong>Saldo Credito (ultima ricarica parziale):</strong>
+              <span class="${haResiduo ? "credito-alert" : "credito-ok"}">
+                ${cred.creditoResta.toFixed(2)}
+              </span>
+              ${infoTransParziale}${infoSaldoExtra}
+            </div>
+            <button type="button" class="btn btn-purple btn-sm" onclick="apriRicaricaSaldo(${idx})">
+              ⚡ Ricarica Saldo Credito
+            </button>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="btn btn-info btn-sm" onclick="apriNoteDettaglio(${idx})">📝 Note / Dettaglio</button>
+            <button type="button" class="btn-mod" data-action="edit" data-idx="${idx}">✏️ Modifica</button>
+            <button type="button" class="btn-del" data-action="del" data-idx="${idx}">🗑️ Cancella</button>
+            <button type="button" class="btn btn-wa btn-sm" onclick="inviaWhatsApp(${idx})">💬 WhatsApp</button>
           </div>
         `;
         listaDiv.appendChild(div);
@@ -153,57 +643,319 @@
       if (!item) return;
 
       if (btn.getAttribute("data-action") === "edit") {
-        modifica(item.id);
+        modifica(item.id, idx);
       } else if (btn.getAttribute("data-action") === "del") {
-        cancella(item.id, item.nominativo || "");
+        cancella(item.id, leggiNome(item), idx);
       }
     });
 
-    function modifica(id) {
-      const record = contatti.find(c => String(c.id) === String(id)) || null;
+    function modifica(id, idx = -1) {
+      const record = (idx >= 0 && contatti[idx]) ? contatti[idx] : (contatti.find((c) => String(c.id) === String(id)) || null);
+      aggiornaCache(contatti);
       try {
         if (record) {
           const serialized = JSON.stringify(record);
           sessionStorage.setItem("nominativo_in_modifica", serialized);
           localStorage.setItem("nominativo_in_modifica", serialized);
         }
-        const listSerialized = JSON.stringify(contatti);
-        sessionStorage.setItem("nominativi_cache", listSerialized);
-        localStorage.setItem("nominativi_cache", listSerialized);
       } catch (err) {}
 
-      window.location.href = `modifica.html?id=${encodeURIComponent(id)}`;
+      const q = authQueryString({ id });
+      window.location.href = `modifica.html${q ? "?" + q : ""}`;
     }
 
-    async function cancella(id, nome) {
+    async function cancella(id, nome, idx = -1) {
       if (!confirm(`Sei sicuro di voler cancellare definitivamente ${nome}?`)) return;
       try {
-        const r = await fetch(`${API_BASE}/api/azione`, {
+        const r = await fetch(buildApiUrl("/api/azione"), {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ dati: { azione: "cancella", id } })
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            telegram_id: telegramId || undefined,
+            user_id: userIdParam || undefined,
+            nome: nomeParam || undefined,
+            dati: { azione: "cancella", id }
+          })
         });
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        contatti = contatti.filter(c => String(c.id) !== String(id));
-        try {
-          const listSerialized = JSON.stringify(contatti);
-          sessionStorage.setItem("nominativi_cache", listSerialized);
-          localStorage.setItem("nominativi_cache", listSerialized);
-        } catch (err) {}
-        render(contatti);
+
+        if (idx >= 0) {
+          contatti.splice(idx, 1);
+        } else {
+          contatti = contatti.filter((c) => String(c.id) !== String(id));
+        }
+        aggiornaCache(contatti);
+        popolaDatalistNominativi(contatti);
+        filtra();
+        mostraBanner(`Nominativo "${nome}" cancellato.`, true);
       } catch (e) {
-        alert("Errore: " + e.message);
+        mostraBanner("Errore cancellazione: " + e.message, false);
       }
     }
 
     function filtra() {
-      const q = searchInput.value.toLowerCase();
-      render(contatti.filter(c =>
-        (c.nominativo && c.nominativo.toLowerCase().includes(q)) ||
+      const q = (searchInput.value || "").trim().toLowerCase();
+      if (!q) {
+        render(contatti);
+        return;
+      }
+      render(contatti.filter((c) =>
+        (leggiNome(c) && leggiNome(c).toLowerCase().includes(q)) ||
         (c.user_id && String(c.user_id).toLowerCase().includes(q))
       ));
+    }
+
+    function nuovoNominativo() {
+      const q = authQueryString();
+      window.location.href = `nominativi.html${q ? "?" + q : ""}`;
+    }
+
+    function inviaWhatsApp(idx) {
+      const item = contatti[idx];
+      if (!item) return;
+
+      const nome = leggiNome(item);
+      const scadRaw = item.data_fine || item.scadenza || item.data_scadenza;
+      const messaggio = scadRaw
+        ? `Ciao ${nome} il tuo rinnovo scade il ${formattaDataIT(scadRaw)}`
+        : `Ciao ${nome}`;
+
+      let tel = String(item.telefono || item.cellulare || item.num_cellulare || "").replace(/[^\d+]/g, "");
+      if (tel.startsWith("+")) tel = tel.slice(1);
+      if (tel && tel.length === 10 && tel.startsWith("3")) {
+        tel = "39" + tel;
+      }
+
+      const url = tel
+        ? `https://wa.me/${tel}?text=${encodeURIComponent(messaggio)}`
+        : `https://wa.me/?text=${encodeURIComponent(messaggio)}`;
+
+      window.open(url, "_blank");
+    }
+
+    function chiudiModale(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("open");
+    }
+
+    function chiudiModaleSeSfondo(ev, id) {
+      if (ev && ev.target && ev.target.id === id) {
+        chiudiModale(id);
+      }
+    }
+
+    function apriNoteDettaglio(idx) {
+      const item = contatti[idx];
+      if (!item) return;
+      idxCorrente = idx;
+
+      document.getElementById("dettaglioTitolo").textContent = `📄 Dettaglio: ${leggiNome(item)}`;
+      const corpo = document.getElementById("dettaglioCorpo");
+      corpo.innerHTML = Object.entries(item).map(([k, v]) => {
+        const val = v === null || v === undefined || v === "" ? "-" : String(v);
+        return `<div class="detail-row"><strong>${escapeHtml(k)}:</strong> ${escapeHtml(val)}</div>`;
+      }).join("");
+
+      document.getElementById("btnDettaglioModifica").onclick = function () {
+        chiudiModale("modalDettaglio");
+        apriModifica(idx);
+      };
+
+      document.getElementById("modalDettaglio").classList.add("open");
+    }
+
+    function apriModifica(idx) {
+      const item = contatti[idx];
+      if (!item) return;
+      idxCorrente = idx;
+
+      const campiNoteKeys = ["note", "informazioni", "info"];
+      let noteVal = "";
+      for (const k of campiNoteKeys) {
+        if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== "") {
+          noteVal = String(item[k]);
+          break;
+        }
+      }
+      document.getElementById("edit_note").value = noteVal;
+
+      const contenitore = document.getElementById("editCampiDinamici");
+      const escluse = new Set(["id", ...campiNoteKeys]);
+      const chiavi = Object.keys(item).filter((k) => !escluse.has(k));
+
+      contenitore.innerHTML = chiavi.map((chiave) => {
+        const val = item[chiave] === null || item[chiave] === undefined ? "" : String(item[chiave]);
+        return `
+          <div class="field">
+            <label for="edit_field_${escapeHtml(chiave)}">${escapeHtml(chiave)}</label>
+            <input type="text" id="edit_field_${escapeHtml(chiave)}" data-campo="${escapeHtml(chiave)}" value="${escapeHtml(val)}" />
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("modalModifica").classList.add("open");
+    }
+
+    async function salvaModifica(ev) {
+      ev.preventDefault();
+      const item = contatti[idxCorrente];
+      if (!item) return;
+
+      const aggiornato = { ...item };
+      document.querySelectorAll("#editCampiDinamici input[data-campo]").forEach((inp) => {
+        aggiornato[inp.getAttribute("data-campo")] = inp.value;
+      });
+
+      const noteNuove = document.getElementById("edit_note").value;
+      if ("note" in aggiornato || !("informazioni" in aggiornato)) aggiornato.note = noteNuove;
+      if ("informazioni" in aggiornato) aggiornato.informazioni = noteNuove;
+
+      const idRecord = item.id;
+      let ok = false;
+      if (idRecord !== undefined && idRecord !== null) {
+        for (const url of [
+          `/api/contatti/${encodeURIComponent(idRecord)}`,
+          `/api/nominativi/${encodeURIComponent(idRecord)}`,
+          `/api/scadenze/${encodeURIComponent(idRecord)}`
+        ]) {
+          try {
+            const res = await fetch(buildApiUrl(url), {
+              method: "PUT",
+              headers: getAuthHeaders(),
+              body: JSON.stringify(aggiornato)
+            });
+            if (res.ok) {
+              ok = true;
+              break;
+            }
+          } catch (e) {}
+        }
+
+        if (!ok) {
+          try {
+            const resAz = await fetch(buildApiUrl("/api/azione"), {
+              method: "POST",
+              headers: getAuthHeaders(),
+              body: JSON.stringify({
+                telegram_id: telegramId || undefined,
+                user_id: userIdParam || undefined,
+                nome: nomeParam || undefined,
+                dati: { azione: "modifica", id: idRecord, ...aggiornato }
+              })
+            });
+            if (resAz.ok) ok = true;
+          } catch (e) {}
+        }
+      }
+
+      contatti[idxCorrente] = aggiornato;
+      aggiornaCache(contatti);
+      filtra();
+      chiudiModale("modalModifica");
+      mostraBanner(ok ? "Nominativo modificato e salvato su server." : "Nominativo aggiornato in elenco.", true);
+    }
+
+    async function caricaCreditiDisponibiliDatalist() {
+      const dl = document.getElementById("listaCreditiDisponibili");
+      if (!dl) return;
+      dl.innerHTML = "";
+      try {
+        const res = await fetch(buildApiUrl("/api/crediti"), { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const json = await res.json();
+        const righe = estraiArray(json);
+        righe.forEach((r) => {
+          const idVal = r.id != null ? String(r.id).trim() : "";
+          const codice = r.NumerazTransCrediti || r.numeraz_trans_crediti || (idVal ? `CRED-${idVal}` : "");
+          if (codice) {
+            const opt = document.createElement("option");
+            opt.value = codice;
+            opt.label = `${codice} - ${r.fornitore || ""} (${r.data_acquisto || ""})`;
+            dl.appendChild(opt);
+          }
+        });
+      } catch (e) {}
+    }
+
+    async function apriRicaricaSaldo(idx) {
+      const item = contatti[idx];
+      if (!item) return;
+      idxCorrente = idx;
+
+      const nome = leggiNome(item);
+      const cred = trovaInfoCreditoPerNominativo(item);
+      const oggi = new Date().toISOString().slice(0, 10);
+
+      document.getElementById("saldoRiepilogoNominativo").innerHTML =
+        `<strong>Nominativo:</strong> ${escapeHtml(nome)} &nbsp;|&nbsp; <strong>Saldo Credito da saldare:</strong> ${cred.creditoResta.toFixed(2)}`;
+      document.getElementById("DataCreditoSaldo").value = oggi;
+      document.getElementById("NumeroCreditoSaldo").value = cred.numeroCreditoSaldo || "";
+
+      await caricaCreditiDisponibiliDatalist();
+      document.getElementById("modalSaldoCredito").classList.add("open");
+    }
+
+    async function confermaRicaricaSaldoCredito(ev) {
+      ev.preventDefault();
+      const item = contatti[idxCorrente];
+      if (!item) return;
+
+      const nome = leggiNome(item);
+      const nomeKey = normalizzaChiaveNome(nome);
+      const dataCreditoSaldo = document.getElementById("DataCreditoSaldo").value.trim();
+      const numeroCreditoSaldo = document.getElementById("NumeroCreditoSaldo").value.trim();
+
+      if (!dataCreditoSaldo || !numeroCreditoSaldo) {
+        mostraBanner("Compila DataCreditoSaldo e NumeroCreditoSaldo.", false);
+        return;
+      }
+
+      const cred = trovaInfoCreditoPerNominativo(item);
+      const payload = {
+        nominativo: nome,
+        rinnovo_id: cred.rinnovoRecord ? cred.rinnovoRecord.id : null,
+        contatto_id: item.id || null,
+        DataCreditoSaldo: dataCreditoSaldo,
+        data_credito_saldo: dataCreditoSaldo,
+        NumeroCreditoSaldo: numeroCreditoSaldo,
+        numero_credito_saldo: numeroCreditoSaldo
+      };
+
+      let salvato = false;
+      try {
+        const res = await fetch(buildApiUrl("/api/rinnovi/saldo_credito"), {
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) salvato = true;
+      } catch (e) {}
+
+      if (cred.rinnovoRecord) {
+        cred.rinnovoRecord.data_credito_saldo = dataCreditoSaldo;
+        cred.rinnovoRecord.DataCreditoSaldo = dataCreditoSaldo;
+        cred.rinnovoRecord.numero_credito_saldo = numeroCreditoSaldo;
+        cred.rinnovoRecord.NumeroCreditoSaldo = numeroCreditoSaldo;
+        cred.rinnovoRecord.credito_dato = cred.creditoRichiesto || cred.creditoDato;
+        cred.rinnovoRecord.credito_resta = 0;
+        mappaRinnoviPerNominativo[nomeKey] = cred.rinnovoRecord;
+      }
+
+      item.data_credito_saldo = dataCreditoSaldo;
+      item.DataCreditoSaldo = dataCreditoSaldo;
+      item.numero_credito_saldo = numeroCreditoSaldo;
+      item.NumeroCreditoSaldo = numeroCreditoSaldo;
+      item.credito_resta = 0;
+
+      aggiornaCache(contatti);
+      chiudiModale("modalSaldoCredito");
+      filtra();
+      mostraBanner(
+        salvato
+          ? `Saldo credito aggiornato su "${nome}" (Data: ${formattaDataIT(dataCreditoSaldo)}, Rif: ${numeroCreditoSaldo}).`
+          : `Saldo credito aggiornato localmente per "${nome}".`,
+        true
+      );
     }
 
     caricaContatti();
