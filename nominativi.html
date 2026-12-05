@@ -248,7 +248,12 @@
       <div class="row">
         <div>
           <label for="tipo">Tipo</label>
-          <input type="text" id="tipo" name="tipo" />
+          <select id="tipo" name="tipo">
+            <option value="">-- Seleziona --</option>
+            <option value="Nuova">Nuova</option>
+            <option value="Rinnovo">Rinnovo</option>
+            <option value="Test">Test</option>
+          </select>
         </div>
         <div></div>
       </div>
@@ -344,7 +349,6 @@
       "citta",
       "quale_vpn",
       "vpn",
-      "tipo",
       "data_iscrizione",
       "data",
       "data_fine",
@@ -364,20 +368,21 @@
       "buffett",
       "tipo_linea",
       "operatore_it",
+      "tipo",
       "cadenza",
       "metodo_pagamento"
     ];
 
     const LOOKUP_ENDPOINTS = {
-      server: ["/api/servers", "/api/server"],
-      reseller: ["/api/resellers", "/api/reseller"],
-      procuratore: ["/api/procuratori", "/api/procuratore"],
-      applicazioni: ["/api/apk", "/api/applicazioni"],
-      dispositivo: ["/api/dispositivi", "/api/dispositivo"],
-      sistema_operativo: ["/api/sistemi_operativi", "/api/sistema_operativo"],
-      buffett: ["/api/buffett", "/api/buffetts"],
-      operatore_it: ["/api/operatori_it", "/api/operatore_it"],
-      metodo_pagamento: ["/api/metodi_pagamento", "/api/metodo_pagamento"]
+      server: ["/api/servers"],
+      reseller: ["/api/resellers"],
+      procuratore: ["/api/procuratori"],
+      applicazioni: ["/api/apk"],
+      dispositivo: ["/api/dispositivi"],
+      sistema_operativo: ["/api/sistemi_operativi"],
+      buffett: ["/api/buffett"],
+      operatore_it: ["/api/operatori_it"],
+      metodo_pagamento: ["/api/metodi_pagamento"]
     };
 
     function mostraMessaggio(testo, tipo = "ok") {
@@ -406,9 +411,19 @@
         return String(item).trim();
       }
       if (!item || typeof item !== "object") return "";
-      for (const key of ["nome", "valore", "label", "titolo", "descrizione", "server", "reseller", "procuratore", "apk", "applicazione", "dispositivo", "sistema_operativo", "buffett", "operatore_it", "metodo_pagamento"]) {
+      const candidates = [
+        "nome", "server", "nome_server", "valore", "label", "titolo",
+        "descrizione", "reseller", "procuratore", "apk", "applicazione",
+        "dispositivo", "sistema_operativo", "buffett", "operatore_it", "metodo_pagamento"
+      ];
+      for (const key of candidates) {
         if (item[key] !== undefined && item[key] !== null && String(item[key]).trim() !== "") {
           return String(item[key]).trim();
+        }
+      }
+      for (const [k, v] of Object.entries(item)) {
+        if (k !== "id" && v !== undefined && v !== null && String(v).trim() !== "" && typeof v !== "object") {
+          return String(v).trim();
         }
       }
       return "";
@@ -417,6 +432,8 @@
     async function populateSelectFromEndpoints(selectId, urls) {
       const selectEl = document.getElementById(selectId);
       if (!selectEl) return;
+      const currentVal = selectEl.value;
+      let addedAny = false;
 
       for (const url of urls) {
         try {
@@ -425,7 +442,7 @@
           const data = await r.json();
           const rows = Array.isArray(data)
             ? data
-            : (Array.isArray(data?.items) ? data.items : (Array.isArray(data?.rows) ? data.rows : []));
+            : (Array.isArray(data?.items) ? data.items : (Array.isArray(data?.rows) ? data.rows : (Array.isArray(data?.data) ? data.data : [])));
 
           if (!Array.isArray(rows) || rows.length === 0) continue;
 
@@ -438,10 +455,15 @@
               opt.value = label;
               opt.textContent = label;
               selectEl.appendChild(opt);
+              addedAny = true;
             }
           }
-          return;
+          if (addedAny) break;
         } catch (e) {}
+      }
+
+      if (currentVal && typeof ensureSelectValue === "function") {
+        ensureSelectValue(selectEl, currentVal);
       }
     }
 
