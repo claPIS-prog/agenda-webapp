@@ -9,7 +9,6 @@ def _parse_env_value(raw_val: str) -> str:
     val = raw_val.strip()
     if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
         return val[1:-1]
-    # Rimuove eventuali commenti inline solo se non racchiusi tra apici
     if " #" in val:
         val = val.split(" #", 1)[0].strip()
     return val
@@ -38,7 +37,6 @@ def _load_env_files() -> None:
             if not key:
                 continue
             parsed = _parse_env_value(val)
-            # Carica se non già impostata oppure se l'attuale è vuota/segnaposto
             current = (os.environ.get(key) or "").strip()
             if not current or current.upper() in ("MIO-TOKEN", "YOUR_BOT_TOKEN", "TOKEN_BOT"):
                 os.environ[key] = parsed
@@ -172,11 +170,3 @@ if __name__ == "__main__":
     else:
         print("Bot avviato in polling...")
         app_bot.run_polling(allowed_updates=Update.ALL_TYPES)
-```[cite: 6]
-
-### Cosa devi fare una sola volta
-* Nel tuo file `.env` sostituisci `BOT_TOKEN=MIO-TOKEN` con il token reale del bot (senza virgolette o spazi superflui).
-* Se vuoi che funzioni anche se lanci lo script da fuori `C:\agenda_bot` o senza `.env`, puoi salvare una volta in PowerShell:
-  `[Environment]::SetEnvironmentVariable("BOT_TOKEN", "TUO_TOKEN_REALE", "User")`
-
-Vuoi che applichiamo la stessa logica di caricamento `.env` anche a `routers/sicurezza.py` così anche backup, reset e invio email non dipendono mai dalla shell?
