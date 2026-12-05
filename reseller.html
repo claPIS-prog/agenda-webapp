@@ -511,6 +511,30 @@ function fmtVal(v) {
     return String(v);
 }
 
+function normalizzaRecord(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const base = raw.record && typeof raw.record === "object" ? raw.record : raw;
+    return {
+        id: base.id,
+        nominativo: base.nominativo ?? base.nome ?? "",
+        codice: base.codice ?? "",
+        ruolo: base.ruolo ?? "Reseller",
+        telegram_id: base.telegram_id ?? "",
+        telegram_username: base.telegram_username ?? "",
+        telefono: base.telefono ?? "",
+        whatsapp: base.whatsapp ?? "",
+        email: base.email ?? "",
+        canale_telegram: base.canale_telegram !== undefined ? Boolean(base.canale_telegram) : true,
+        canale_email: base.canale_email !== undefined ? Boolean(base.canale_email) : true,
+        canale_sms: base.canale_sms !== undefined ? Boolean(base.canale_sms) : true,
+        canale_whatsapp: base.canale_whatsapp !== undefined ? Boolean(base.canale_whatsapp) : true,
+        attivo: base.attivo !== undefined ? Boolean(base.attivo) : true,
+        note: base.note ?? "",
+        created_at: base.created_at ?? "",
+        updated_at: base.updated_at ?? ""
+    };
+}
+
 function apriDettaglio(id) {
     const r = resellers.find((item) => Number(item.id) === Number(id));
     if (!r) return;
@@ -573,12 +597,13 @@ function apriModifica(id) {
 }
 
 function aggiornaRecordLocale(rec) {
-    if (!rec || rec.id === undefined || rec.id === null) return;
-    const idx = resellers.findIndex((item) => Number(item.id) === Number(rec.id));
+    const norm = normalizzaRecord(rec);
+    if (!norm || norm.id === undefined || norm.id === null) return;
+    const idx = resellers.findIndex((item) => Number(item.id) === Number(norm.id));
     if (idx >= 0) {
-        resellers[idx] = { ...resellers[idx], ...rec };
+        resellers[idx] = { ...resellers[idx], ...norm };
     } else {
-        resellers.push(rec);
+        resellers.push(norm);
     }
     renderLista();
 }
@@ -632,9 +657,7 @@ async function salvaModificaReseller() {
         if (!res.ok) {
             throw new Error(data.detail || `Errore modifica reseller (HTTP ${res.status})`);
         }
-        if (data.record) {
-            aggiornaRecordLocale(data.record);
-        }
+        aggiornaRecordLocale(data.record || { id, ...dati });
         chiudiModale("modalModifica");
         showOk("Reseller aggiornato.");
         await caricaResellers();
@@ -750,8 +773,26 @@ async function caricaResellers() {
             showErr(`Errore caricamento resellers (HTTP ${res.status})`);
             return;
         }
-        const rows = await res.json();
-        resellers = Array.isArray(rows) ? rows : [];
+        const payload = await res.json();
+        const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.items) ? payload.items : []);
+        const mapById = new Map();
+        for (const item of resellers) {
+            if (item && item.id !== undefined) mapById.set(Number(item.id), item);
+        }
+        resellers = rows.map((raw) => {
+            const norm = normalizzaRecord(raw);
+            if (!norm) return null;
+            const prev = mapById.get(Number(norm.id));
+            if (prev) {
+                return {
+                    ...prev,
+                    ...Object.fromEntries(
+                        Object.entries(norm).filter(([, v]) => v !== "" && v !== null && v !== undefined)
+                    )
+                };
+            }
+            return norm;
+        }).filter(Boolean);
         renderLista();
     } catch (e) {
         showErr(`Errore di rete: ${e.message}`);
