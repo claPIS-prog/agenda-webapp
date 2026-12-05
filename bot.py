@@ -1,9 +1,16 @@
+import json
 import os
+from datetime import date
 from pathlib import Path
 from urllib.parse import quote
 from fastapi import APIRouter, Request
 from telegram import Update, ReplyKeyboardMarkup, KeyboardButton, WebAppInfo
 from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
+
+try:
+    from db import db_conn
+except Exception:
+    db_conn = None
 
 
 def _parse_env_value(raw_val: str) -> str:
@@ -39,7 +46,7 @@ def _load_env_files() -> None:
                 continue
             parsed = _parse_env_value(val)
             current = (os.environ.get(key) or "").strip()
-            if not current or current.upper() in ("9171637536:AAE4gPKdg-9SPK3iYRCdp7qmnvpSLYDAuhc", "YOUR_BOT_TOKEN", "TOKEN_BOT"):
+            if not current or current.upper() in ("MIO-TOKEN", "YOUR_BOT_TOKEN", "TOKEN_BOT"):
                 os.environ[key] = parsed
 
 
@@ -81,83 +88,272 @@ WEBAPP_BASE_URL = (
     or "https://agenda-webapp.onrender.com"
 ).strip().rstrip("/")
 
+# (label_pulsante, file_html, etichetta_testo, chiavi_permesso_in_amici_html)
+PULSANTI_CONFIG: list[tuple[str, str, str, tuple[str, ...]]] = [
+    ("Nominativo", "nominativi.html", "form Nominativo", ("Nominativo", "Nuovo Nominativo")),
+    ("Lista", "elenco.html", "Elenco", ("Lista", "Lista Contatti")),
+    ("Scadenza", "scadenze.html", "Scadenze", ("Scadenza", "Scadenze")),
+    ("Rinnovi", "rinnovi.html", "Rinnovi", ("Rinnovi", "Nuovo Rinnovo")),
+    ("Lista Rinnovi", "lista_rinnovi.html", "Lista Rinnovi", ("Lista Rinnovi", "Storico Rinnovi")),
+    ("Note", "note.html", "Note", ("Note", "Nota")),
+    ("Tabelle", "tabelle.html", "Tabelle", ("Tabelle",)),
+    ("Sicurezza", "sicurezza.html", "Sicurezza", ("Sicurezza",)),
+    ("Contabilità", "contabilita.html", "Contabilità", ("Contabilità",)),
+    ("Personale", "personale.html", "Area Personale", ("Personale",)),
+]
+
 COMANDI_PAGINE: dict[str, tuple[str, str]] = {
-    "Nominativo": ("nominativi.html", "form Nominativo"),
-    "Lista": ("elenco.html", "Elenco"),
-    "Scadenza": ("scadenze.html", "Scadenze"),
-    "Rinnovi": ("rinnovi.html", "Rinnovi"),
-    "Lista Rinnovi": ("lista_rinnovi.html", "Lista Rinnovi"),
-    "Note": ("note.html", "Note"),
-    "Tabelle": ("tabelle.html", "Tabelle"),
-    "Sicurezza": ("sicurezza.html", "Sicurezza"),
-    "Contabilità": ("contabilita.html", "Contabilità"),
-    "Personale": ("personale.html", "Area Personale"),
+    label: (page, etichetta) for label, page, etichetta, _ in PULSANTI_CONFIG
 }
 
 router = APIRouter()
 telegram_app: Application | None = None
 
-# Sessioni autenticate in memoria (valide sia in polling che in webhook)
-_AUTH_SESSIONS: set[str] = set()
+# uid -> {"is_admin": bool, "nome": str, "permessi": dict[str, bool]}
+_AUTH_SESSIONS: dict[str, dict] = {}
+
+
+def _parse_data_db(val) -> date | None:
+    if not val:
+        return None
+    if isinstance(val, date):
+        return val
+    s = str(val).strip()
+    if not s or s == "-":
+        return None
+    try:
+        if "/" in s:
+            p = s.split("/")
+            if len(p) == 3:
+                return date(int(p[2]), int(p[1]), int(p[0]))
+        if "-" in s and len(s) >= 10:
+            p = s[:10].split("-")
+            if len(p) == 3:
+                return date(int(p[0]), int(p[1]), int(p[2]))
+    except Exception:
+        pass
+    return None
+
+
+def _parse_permessi_db(raw_val) -> dict[str, bool]:
+    if isinstance(raw_val, dict):
+        return {str(k): bool(v) for k, v in raw_val.items()}
+    if isinstance(raw_val, str) and raw_val.strip():
+        try:
+            parsed = json.loads(raw_val)
+            if isinstance(parsed, dict):
+                return {str(k): bool(v) for k, v in parsed.items()}
+        except Exception:
+            pass
+    return {}
 
 
 def _is_admin_id(telegram_id: int | str | None) -> bool:
     if telegram_id in (None, ""):
         return False
-    tid_str = str(telegram_id).strip()
-    admin_ids = _resolve_admin_ids()
-    return tid_str in admin_ids
+    return str(telegram_id).strip() in _resolve_admin_ids()
 
 
-def _verifica_admin_env(telegram_id: int | str | None, password_inserita: str) -> tuple[bool, str]:
+def _get_amico_record(telegram_id: int | str | None) -> dict | None:
     """
-    Doppia chiave admin letta esclusivamente dal file .env:
-    1) telegram_id presente in AUTHORIZED_IDS
-    2) password corrispondente a BOT_PASSWORD
+    Recupera l'amico dalla tabella `amici` verificando stato Attivo e validità date.
+    Restituisce un dict normalizzato oppure None se non attivo/non valido.
+    """
+    if telegram_id in (None, "") or db_conn is None:
+        return None
+    tid_str = str(telegram_id).strip()
+
+    try:
+        conn = db_conn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, nome, telegram_id, password, stato,
+                           data_inizio, data_revoca, data_fine, permessi_json
+                    FROM amici
+                    WHERE CAST(telegram_id AS TEXT) = %s
+                    ORDER BY id DESC
+                    LIMIT 1
+                    """,
+                    (tid_str,),
+                )
+                row = cur.fetchone()
+                if not row:
+                    return None
+
+                if isinstance(row, dict):
+                    nome = str(row.get("nome") or "").strip()
+                    pwd = str(row.get("password") or "").strip()
+                    stato = str(row.get("stato") or "").strip().lower()
+                    d_inizio = _parse_data_db(row.get("data_inizio"))
+                    d_revoca = _parse_data_db(row.get("data_revoca"))
+                    d_fine = _parse_data_db(row.get("data_fine"))
+                    permessi = _parse_permessi_db(row.get("permessi_json"))
+                else:
+                    nome = str(row[1] or "").strip() if len(row) > 1 else ""
+                    pwd = str(row[3] or "").strip() if len(row) > 3 else ""
+                    stato = str(row[4] or "").strip().lower() if len(row) > 4 else ""
+                    d_inizio = _parse_data_db(row[5]) if len(row) > 5 else None
+                    d_revoca = _parse_data_db(row[6]) if len(row) > 6 else None
+                    d_fine = _parse_data_db(row[7]) if len(row) > 7 else None
+                    permessi = _parse_permessi_db(row[8]) if len(row) > 8 else {}
+
+                if stato != "attivo":
+                    return None
+
+                oggi = date.today()
+                if d_inizio and oggi < d_inizio:
+                    return None
+                if d_fine and oggi > d_fine:
+                    return None
+                if d_revoca and oggi >= d_revoca:
+                    return None
+
+                return {
+                    "nome": nome,
+                    "password": pwd,
+                    "permessi": permessi,
+                }
+        finally:
+            conn.close()
+    except Exception:
+        return None
+
+
+def _verifica_accesso_iniziale(telegram_id: int | str | None) -> tuple[str, dict | None, str]:
+    """
+    Determina il ruolo iniziale dell'utente:
+    - 'admin': ID presente in AUTHORIZED_IDS (.env)
+    - 'amico': record attivo e valido nella tabella `amici`
+    - 'negato': accesso non consentito
     """
     tid_str = str(telegram_id or "").strip()
-    if not _is_admin_id(tid_str):
-        return False, f"Accesso negato: ID Telegram ({tid_str}) non autorizzato."
+    if _is_admin_id(tid_str):
+        return "admin", None, ""
 
-    expected_pwd = _resolve_bot_password()
-    if not expected_pwd:
-        return False, "BOT_PASSWORD non configurata nel file .env."
+    amico = _get_amico_record(tid_str)
+    if amico is not None:
+        return "amico", amico, ""
 
-    if (password_inserita or "").strip() == expected_pwd:
-        return True, ""
+    return "negato", None, f"Accesso negato: ID Telegram ({tid_str}) non autorizzato."
 
-    return False, "Password errata."
+
+def _verifica_password_utente(telegram_id: int | str | None, password_inserita: str) -> tuple[bool, str, dict, str]:
+    """
+    Verifica la password per admin (BOT_PASSWORD da .env) o amico (password su tabella `amici`).
+    Se l'amico non ha una password impostata sul record, considera verificata l'identità attiva.
+    """
+    tid_str = str(telegram_id or "").strip()
+    pwd_in = (password_inserita or "").strip()
+
+    if _is_admin_id(tid_str):
+        expected_pwd = _resolve_bot_password()
+        if not expected_pwd:
+            return False, "", {}, "BOT_PASSWORD non configurata nel file .env."
+        if pwd_in == expected_pwd:
+            return True, "Admin", {}, ""
+        return False, "", {}, "Password errata."
+
+    amico = _get_amico_record(tid_str)
+    if amico is None:
+        return False, "", {}, f"Accesso negato: ID Telegram ({tid_str}) non autorizzato o non attivo."
+
+    expected_amico_pwd = amico.get("password") or ""
+    if not expected_amico_pwd or pwd_in == expected_amico_pwd:
+        return True, amico.get("nome") or "Amico", amico.get("permessi") or {}, ""
+
+    return False, "", {}, "Password errata."
 
 
 def _is_authenticated(user_id: int | str | None, context: ContextTypes.DEFAULT_TYPE | None = None) -> bool:
     if user_id in (None, ""):
         return False
     uid_str = str(user_id).strip()
-    if not _is_admin_id(uid_str):
-        _AUTH_SESSIONS.discard(uid_str)
+    ruolo, _, _ = _verifica_accesso_iniziale(uid_str)
+    if ruolo == "negato":
+        _AUTH_SESSIONS.pop(uid_str, None)
         return False
     if uid_str in _AUTH_SESSIONS:
         return True
     if context and context.user_data and context.user_data.get("authenticated") is True:
-        _AUTH_SESSIONS.add(uid_str)
+        _AUTH_SESSIONS[uid_str] = {
+            "is_admin": ruolo == "admin",
+            "nome": str(context.user_data.get("nome_autorizzato") or ""),
+            "permessi": context.user_data.get("permessi_autorizzati") or {},
+        }
         return True
     return False
 
 
-def _set_authenticated(user_id: int | str, context: ContextTypes.DEFAULT_TYPE | None = None) -> None:
+def _set_authenticated(
+    user_id: int | str,
+    is_admin: bool,
+    nome_autorizzato: str,
+    permessi: dict[str, bool],
+    context: ContextTypes.DEFAULT_TYPE | None = None,
+) -> None:
     uid_str = str(user_id).strip()
-    _AUTH_SESSIONS.add(uid_str)
+    _AUTH_SESSIONS[uid_str] = {
+        "is_admin": is_admin,
+        "nome": nome_autorizzato,
+        "permessi": permessi,
+    }
     if context is not None:
         context.user_data["authenticated"] = True
         context.user_data["awaiting_password"] = False
+        context.user_data["is_admin"] = is_admin
+        context.user_data["nome_autorizzato"] = nome_autorizzato
+        context.user_data["permessi_autorizzati"] = permessi
 
 
 def _clear_authenticated(user_id: int | str, context: ContextTypes.DEFAULT_TYPE | None = None) -> None:
     uid_str = str(user_id).strip()
-    _AUTH_SESSIONS.discard(uid_str)
+    _AUTH_SESSIONS.pop(uid_str, None)
     if context is not None:
         context.user_data["authenticated"] = False
         context.user_data["awaiting_password"] = True
+
+
+def _get_session_info(user_id: int | str | None, context: ContextTypes.DEFAULT_TYPE | None = None) -> dict:
+    uid_str = str(user_id or "").strip()
+    if uid_str in _AUTH_SESSIONS:
+        return _AUTH_SESSIONS[uid_str]
+    if context and context.user_data:
+        return {
+            "is_admin": bool(context.user_data.get("is_admin")),
+            "nome": str(context.user_data.get("nome_autorizzato") or ""),
+            "permessi": context.user_data.get("permessi_autorizzati") or {},
+        }
+    return {"is_admin": False, "nome": "", "permessi": {}}
+
+
+def _has_module_permission(
+    user_id: int | str | None,
+    label: str,
+    context: ContextTypes.DEFAULT_TYPE | None = None,
+) -> bool:
+    info = _get_session_info(user_id, context)
+    if info.get("is_admin"):
+        return True
+
+    # Ricarica permessi aggiornati dal DB se l'utente è un amico attivo
+    amico = _get_amico_record(user_id)
+    if amico is None:
+        return False
+
+    permessi = amico.get("permessi") or {}
+    info["permessi"] = permessi
+    if str(user_id).strip() in _AUTH_SESSIONS:
+        _AUTH_SESSIONS[str(user_id).strip()]["permessi"] = permessi
+
+    chiavi_ammessi = (label,)
+    for cfg_label, _, _, keys in PULSANTI_CONFIG:
+        if cfg_label == label:
+            chiavi_ammessi = keys
+            break
+
+    return any(bool(permessi.get(k)) for k in chiavi_ammessi)
 
 
 def _build_webapp_url(path_and_file: str, user_id: int | str | None = None, nome: str = "") -> str:
@@ -172,30 +368,27 @@ def _build_webapp_url(path_and_file: str, user_id: int | str | None = None, nome
     return f"{WEBAPP_BASE_URL}/{path_and_file.lstrip('/')}{query}"
 
 
-def build_main_keyboard(user_id: int | str | None = None, nome: str = "") -> ReplyKeyboardMarkup:
+def build_main_keyboard(
+    user_id: int | str | None = None,
+    nome: str = "",
+    context: ContextTypes.DEFAULT_TYPE | None = None,
+) -> ReplyKeyboardMarkup:
     def _btn(label: str, page: str) -> KeyboardButton:
         return KeyboardButton(label, web_app=WebAppInfo(url=_build_webapp_url(page, user_id, nome)))
 
-    rows = [
-        [
-            _btn("Nominativo", "nominativi.html"),
-            _btn("Lista", "elenco.html"),
-            _btn("Scadenza", "scadenze.html"),
-        ],
-        [
-            _btn("Rinnovi", "rinnovi.html"),
-            _btn("Lista Rinnovi", "lista_rinnovi.html"),
-            _btn("Note", "note.html"),
-        ],
-        [
-            _btn("Tabelle", "tabelle.html"),
-            _btn("Sicurezza", "sicurezza.html"),
-            _btn("Contabilità", "contabilita.html"),
-        ],
-        [
-            _btn("Personale", "personale.html"),
-        ],
-    ]
+    rows: list[list[KeyboardButton]] = []
+    current_row: list[KeyboardButton] = []
+
+    for label, page, _, _ in PULSANTI_CONFIG:
+        if _has_module_permission(user_id, label, context):
+            current_row.append(_btn(label, page))
+            if len(current_row) == 3:
+                rows.append(current_row)
+                current_row = []
+
+    if current_row:
+        rows.append(current_row)
+
     return ReplyKeyboardMarkup(rows, resize_keyboard=True)
 
 
@@ -204,26 +397,39 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
     user = update.effective_user
     uid = user.id if user else ""
-    nome = (user.first_name or user.username or "Admin") if user else "Admin"
+    nome_tg = (user.first_name or user.username or "Utente") if user else "Utente"
 
-    if not _is_admin_id(uid):
-        await update.message.reply_text(
-            f"Accesso negato: ID Telegram ({uid}) non autorizzato."
-        )
+    ruolo, amico, err_msg = _verifica_accesso_iniziale(uid)
+    if ruolo == "negato":
+        await update.message.reply_text(err_msg)
         return
 
     if _is_authenticated(uid, context):
+        info = _get_session_info(uid, context)
+        nome_auth = info.get("nome") or nome_tg
         await update.message.reply_text(
-            f"Benvenuto {nome}!\nSeleziona un'operazione:",
-            reply_markup=build_main_keyboard(uid, nome),
+            f"Benvenuto {nome_auth}!\nSeleziona un'operazione:",
+            reply_markup=build_main_keyboard(uid, nome_auth, context),
+        )
+        return
+
+    # Se l'amico non ha password impostata sul record, autenticazione immediata con ID + stato attivo
+    if ruolo == "amico" and amico and not (amico.get("password") or "").strip():
+        nome_auth = amico.get("nome") or nome_tg
+        permessi = amico.get("permessi") or {}
+        _set_authenticated(uid, False, nome_auth, permessi, context)
+        await update.message.reply_text(
+            f"Benvenuto {nome_auth}!\nSeleziona un'operazione:",
+            reply_markup=build_main_keyboard(uid, nome_auth, context),
         )
         return
 
     if context and context.user_data is not None:
         context.user_data["awaiting_password"] = True
 
+    ruolo_label = "Admin" if ruolo == "admin" else "Amico"
     await update.message.reply_text(
-        f"Doppia chiave di accesso (Admin ID: {uid}).\nInserisci la password:"
+        f"Doppia chiave di accesso ({ruolo_label} ID: {uid}).\nInserisci la password:"
     )
 
 
@@ -245,39 +451,47 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     txt = update.message.text.strip()
     user = update.effective_user
     uid = user.id if user else ""
-    nome = (user.first_name or user.username or "Admin") if user else "Admin"
+    nome_tg = (user.first_name or user.username or "Utente") if user else "Utente"
 
-    if not _is_admin_id(uid):
-        await update.message.reply_text(
-            f"Accesso negato: ID Telegram ({uid}) non autorizzato."
-        )
+    ruolo, _, err_msg = _verifica_accesso_iniziale(uid)
+    if ruolo == "negato":
+        await update.message.reply_text(err_msg)
         return
 
     if not _is_authenticated(uid, context):
-        ok, err_msg = _verifica_admin_env(uid, txt)
+        ok, nome_db, permessi_db, pwd_err = _verifica_password_utente(uid, txt)
         if ok:
-            _set_authenticated(uid, context)
+            nome_finale = nome_db or nome_tg
+            _set_authenticated(uid, ruolo == "admin", nome_finale, permessi_db, context)
             try:
                 await update.message.delete()
             except Exception:
                 pass
             await update.message.reply_text(
-                f"Accesso verificato! Benvenuto {nome}.\nSeleziona un'operazione:",
-                reply_markup=build_main_keyboard(uid, nome),
+                f"Accesso verificato! Benvenuto {nome_finale}.\nSeleziona un'operazione:",
+                reply_markup=build_main_keyboard(uid, nome_finale, context),
             )
         else:
             if context and context.user_data is not None:
                 context.user_data["awaiting_password"] = True
             await update.message.reply_text(
-                f"{err_msg}\nID Telegram: {uid}\nRiprova inserendo la password:"
+                f"{pwd_err}\nID Telegram: {uid}\nRiprova inserendo la password:"
             )
         return
 
-    markup = build_main_keyboard(uid, nome)
+    info = _get_session_info(uid, context)
+    nome_auth = info.get("nome") or nome_tg
+    markup = build_main_keyboard(uid, nome_auth, context)
 
     if txt in COMANDI_PAGINE:
+        if not _has_module_permission(uid, txt, context):
+            await update.message.reply_text(
+                f"Permesso non abilitato per il modulo: {txt}",
+                reply_markup=markup,
+            )
+            return
         pagina, etichetta = COMANDI_PAGINE[txt]
-        url = _build_webapp_url(pagina, uid, nome)
+        url = _build_webapp_url(pagina, uid, nome_auth)
         await update.message.reply_text(
             f"Apri {etichetta} da qui:\n{url}",
             reply_markup=markup,
