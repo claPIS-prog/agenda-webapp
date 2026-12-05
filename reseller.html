@@ -2,131 +2,703 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Reseller</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="/auth.js"></script>
 <style>
-body { font-family: -apple-system, Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 15px; }
-.container { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
-h2 { text-align: center; margin-top: 0; color: #333; }
-.counter { text-align: center; background: #0088cc; color: white; padding: 8px 15px; border-radius: 20px; font-size: 14px; font-weight: bold; margin: 0 auto 15px; display: inline-block; }
-.counter-wrapper { text-align: center; }
-.input-row { display: flex; gap: 10px; margin-bottom: 15px; }
-.input-row input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 15px; }
-.btn-add { padding: 10px 20px; background: #4caf50; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
-.btn-add:active { background: #388e3c; }
-.item { background: #f9f9f9; padding: 12px; margin: 8px 0; border-radius: 6px; border-left: 4px solid #0088cc; display: flex; justify-content: space-between; align-items: center; }
-.item strong { color: #222; font-size: 15px; }
-.item-actions { display: flex; gap: 6px; }
-.btn { padding: 6px 12px; border: none; border-radius: 4px; font-size: 13px; cursor: pointer; font-weight: bold; }
-.btn-edit { background: #ff9800; color: white; }
-.btn-del { background: #f44336; color: white; }
-.empty { text-align: center; color: #888; padding: 30px; }
-.error { text-align: center; color: #c62828; padding: 20px; background: #ffebee; border-radius: 6px; }
-.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
-.modal-overlay.active { display: flex; }
-.modal { background: white; border-radius: 10px; padding: 20px; width: 90%; max-width: 400px; }
-.modal h3 { margin-top: 0; }
-.modal input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 15px; margin: 10px 0; }
-.modal-actions { display: flex; gap: 10px; }
-.modal-actions button { flex: 1; padding: 10px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
-.btn-save { background: #4caf50; color: white; }
-.btn-cancel { background: #9e9e9e; color: white; }
-.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 10px 20px; border-radius: 6px; z-index: 200; opacity: 0; transition: opacity 0.3s; }
-.toast.show { opacity: 1; }
+:root {
+    --bg: #eef2f6;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --radius: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--tg-theme-bg-color, var(--bg));
+    color: var(--tg-theme-text-color, var(--text));
+    padding: 16px 14px 36px;
+}
+.container {
+    max-width: 720px;
+    margin: 0 auto;
+}
+.header {
+    text-align: center;
+    margin-bottom: 14px;
+}
+.header .icon {
+    font-size: 28px;
+    margin-bottom: 4px;
+}
+.header h2 {
+    font-size: 20px;
+    font-weight: 700;
+}
+.badge-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 14px;
+}
+.total-badge {
+    background: var(--primary);
+    color: #ffffff;
+    padding: 4px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    margin-bottom: 14px;
+}
+.add-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.add-bar input {
+    flex: 1;
+}
+.btn-add {
+    background: var(--success);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.btn-toggle-campi {
+    background: #f1f5f9;
+    color: var(--text);
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.extra-fields {
+    display: none;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+.extra-fields.open {
+    display: block;
+}
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 8px;
+}
+.form-group.full {
+    grid-column: 1 / -1;
+}
+label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+}
+input[type="text"], input[type="email"], select, textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+}
+textarea {
+    min-height: 60px;
+    resize: vertical;
+}
+.checks-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 6px 0 10px;
+}
+.check-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.list-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.item-main {
+    min-width: 0;
+    flex: 1;
+}
+.item-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text);
+}
+.item-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    word-break: break-word;
+}
+.actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+.btn-action {
+    border: none;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+    cursor: pointer;
+}
+.btn-detail {
+    background: var(--primary);
+}
+.btn-edit {
+    background: var(--warning);
+}
+.btn-del {
+    background: var(--danger);
+}
+.msg-box {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: none;
+}
+.msg-ok {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+}
+.msg-err {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+}
+.modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+}
+.modal-backdrop.active {
+    display: flex;
+}
+.modal-box {
+    width: 100%;
+    max-width: 560px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #ffffff;
+    color: #1e293b;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+}
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+}
+.modal-title {
+    font-size: 16px;
+    font-weight: 700;
+}
+.btn-close-x {
+    background: none;
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--muted);
+}
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 13px;
+}
+.detail-label {
+    font-weight: 700;
+    color: var(--muted);
+}
+.detail-val {
+    text-align: right;
+    word-break: break-word;
+}
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+}
+.btn-secondary {
+    background: #e2e8f0;
+    color: #1e293b;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+@media (max-width: 520px) {
+    .add-bar { flex-wrap: wrap; }
+    .grid-2 { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
 <div class="container">
-<h2>🏢 Reseller</h2>
-<div class="counter-wrapper"><div class="counter" id="counter">Totale: 0</div></div>
-<div class="input-row">
-<input type="text" id="nuovo" placeholder="Nuovo reseller...">
-<button class="btn-add" onclick="aggiungi()">Aggiungi</button>
+    <div class="header">
+        <div class="icon">🏢</div>
+        <h2>Reseller</h2>
+    </div>
+
+    <div class="badge-wrap">
+        <span class="total-badge" id="totalBadge">Totale: 0</span>
+    </div>
+
+    <div class="card">
+        <div class="add-bar">
+            <input type="text" id="new-nominativo" placeholder="Nuovo reseller...">
+            <button type="button" class="btn-toggle-campi" onclick="toggleCampiNuovo()">Campi</button>
+            <button type="button" class="btn-add" onclick="aggiungiReseller()">Aggiungi</button>
+        </div>
+
+        <div class="extra-fields" id="extraCampiNuovo">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="new-codice">Codice</label>
+                    <input type="text" id="new-codice" placeholder="Es. RES-03">
+                </div>
+                <div class="form-group">
+                    <label for="new-ruolo">Ruolo</label>
+                    <input type="text" id="new-ruolo" value="Reseller">
+                </div>
+                <div class="form-group">
+                    <label for="new-telegram-id">Telegram ID</label>
+                    <input type="text" id="new-telegram-id" placeholder="Es. 123456789">
+                </div>
+                <div class="form-group">
+                    <label for="new-telegram-username">Telegram Username</label>
+                    <input type="text" id="new-telegram-username" placeholder="@username">
+                </div>
+                <div class="form-group">
+                    <label for="new-telefono">Telefono (SMS)</label>
+                    <input type="text" id="new-telefono" placeholder="+39...">
+                </div>
+                <div class="form-group">
+                    <label for="new-whatsapp">WhatsApp</label>
+                    <input type="text" id="new-whatsapp" placeholder="+39...">
+                </div>
+                <div class="form-group full">
+                    <label for="new-email">Email</label>
+                    <input type="email" id="new-email" placeholder="nome@dominio.it">
+                </div>
+            </div>
+
+            <div class="checks-row">
+                <label class="check-item"><input type="checkbox" id="new-canale-telegram" checked> Telegram</label>
+                <label class="check-item"><input type="checkbox" id="new-canale-email" checked> Email</label>
+                <label class="check-item"><input type="checkbox" id="new-canale-sms" checked> SMS</label>
+                <label class="check-item"><input type="checkbox" id="new-canale-whatsapp" checked> WhatsApp</label>
+                <label class="check-item"><input type="checkbox" id="new-attivo" checked> Attivo</label>
+            </div>
+
+            <div class="form-group">
+                <label for="new-note">Note</label>
+                <textarea id="new-note" placeholder="Note reseller..."></textarea>
+            </div>
+        </div>
+
+        <div class="msg-box msg-ok" id="msgOk"></div>
+        <div class="msg-box msg-err" id="msgErr"></div>
+    </div>
+
+    <div id="listaResellers"></div>
 </div>
-<div id="lista"><div class="empty">Caricamento...</div></div>
+
+<!-- Modale Dettaglio -->
+<div class="modal-backdrop" id="modalDettaglio" onclick="chiudiOverlay(event, 'modalDettaglio')">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-title" id="dettaglioTitolo">Dettaglio Reseller</div>
+            <button type="button" class="btn-close-x" onclick="chiudiModale('modalDettaglio')">×</button>
+        </div>
+        <div id="dettaglioContenuto"></div>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" onclick="chiudiModale('modalDettaglio')">Chiudi</button>
+        </div>
+    </div>
 </div>
-<div class="modal-overlay" id="modal"><div class="modal">
-<h3>✏️ Modifica Reseller</h3>
-<input type="text" id="m_nome">
-<div class="modal-actions">
-<button class="btn-cancel" onclick="chiudiModal()">Annulla</button>
-<button class="btn-save" onclick="salvaModifica()">Salva</button>
+
+<!-- Modale Modifica -->
+<div class="modal-backdrop" id="modalModifica" onclick="chiudiOverlay(event, 'modalModifica')">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-title">Modifica Reseller</div>
+            <button type="button" class="btn-close-x" onclick="chiudiModale('modalModifica')">×</button>
+        </div>
+        <input type="hidden" id="edit-id">
+        <div class="grid-2">
+            <div class="form-group">
+                <label for="edit-nominativo">Nominativo</label>
+                <input type="text" id="edit-nominativo">
+            </div>
+            <div class="form-group">
+                <label for="edit-codice">Codice</label>
+                <input type="text" id="edit-codice">
+            </div>
+            <div class="form-group">
+                <label for="edit-ruolo">Ruolo</label>
+                <input type="text" id="edit-ruolo">
+            </div>
+            <div class="form-group">
+                <label for="edit-telegram-id">Telegram ID</label>
+                <input type="text" id="edit-telegram-id">
+            </div>
+            <div class="form-group">
+                <label for="edit-telegram-username">Telegram Username</label>
+                <input type="text" id="edit-telegram-username">
+            </div>
+            <div class="form-group">
+                <label for="edit-telefono">Telefono (SMS)</label>
+                <input type="text" id="edit-telefono">
+            </div>
+            <div class="form-group">
+                <label for="edit-whatsapp">WhatsApp</label>
+                <input type="text" id="edit-whatsapp">
+            </div>
+            <div class="form-group">
+                <label for="edit-email">Email</label>
+                <input type="email" id="edit-email">
+            </div>
+        </div>
+
+        <div class="checks-row">
+            <label class="check-item"><input type="checkbox" id="edit-canale-telegram"> Telegram</label>
+            <label class="check-item"><input type="checkbox" id="edit-canale-email"> Email</label>
+            <label class="check-item"><input type="checkbox" id="edit-canale-sms"> SMS</label>
+            <label class="check-item"><input type="checkbox" id="edit-canale-whatsapp"> WhatsApp</label>
+            <label class="check-item"><input type="checkbox" id="edit-attivo"> Attivo</label>
+        </div>
+
+        <div class="form-group">
+            <label for="edit-note">Note</label>
+            <textarea id="edit-note"></textarea>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" onclick="chiudiModale('modalModifica')">Annulla</button>
+            <button type="button" class="btn-add" onclick="salvaModificaReseller()">Salva Modifiche</button>
+        </div>
+    </div>
 </div>
-</div></div>
-<div class="toast" id="toast"></div>
+
 <script>
-const tg = window.Telegram.WebApp; tg.expand();
-let items = []; let idModifica = null;
-
-async function carica() {
-  const box = document.getElementById('lista');
-  try {
-    const res = await fetch('/api/resellers');
-    if (!res.ok) { box.innerHTML = '<div class="error">Errore: HTTP ' + res.status + '</div>'; return; }
-    items = await res.json();
-    aggiornaContatore(items.length);
-    render();
-  } catch (e) { box.innerHTML = '<div class="error">Errore: ' + e.message + '</div>'; }
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) {
+    tg.ready();
+    tg.expand();
 }
 
-function aggiornaContatore(totale) { document.getElementById('counter').textContent = 'Totale: ' + totale; }
+let resellers = [];
 
-function render() {
-  if (items.length === 0) { document.getElementById('lista').innerHTML = '<div class="empty">Nessun reseller.</div>'; return; }
-  document.getElementById('lista').innerHTML = items.map(i =>
-    '<div class="item"><strong>' + (i.nominativo || i.nome) + '</strong>' +
-    '<div class="item-actions"><button class="btn btn-edit" onclick="apriModifica(' + i.id + ')">✏️</button>' +
-    '<button class="btn btn-del" onclick="cancella(' + i.id + ')">🗑️</button></div></div>'
-  ).join('');
+function showOk(text) {
+    const ok = document.getElementById("msgOk");
+    const err = document.getElementById("msgErr");
+    err.style.display = "none";
+    ok.textContent = text;
+    ok.style.display = "block";
 }
 
-async function aggiungi() {
-  const nome = document.getElementById('nuovo').value.trim();
-  if (!nome) { mostraToast('⚠️ Inserisci un nome'); return; }
-  try {
-    const res = await fetch('/api/lista/nuovo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: nome, tabella: 'resellers' }) });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    document.getElementById('nuovo').value = '';
-    mostraToast('✅ Aggiunto'); await carica();
-  } catch (e) { mostraToast('❌ Errore: ' + e.message); }
+function showErr(text) {
+    const ok = document.getElementById("msgOk");
+    const err = document.getElementById("msgErr");
+    ok.style.display = "none";
+    err.textContent = text;
+    err.style.display = "block";
+}
+
+function toggleCampiNuovo() {
+    document.getElementById("extraCampiNuovo").classList.toggle("open");
+}
+
+function apriModale(id) {
+    document.getElementById(id).classList.add("active");
+}
+
+function chiudiModale(id) {
+    document.getElementById(id).classList.remove("active");
+}
+
+function chiudiOverlay(event, id) {
+    if (event.target && event.target.id === id) {
+        chiudiModale(id);
+    }
+}
+
+function fmtVal(v) {
+    if (v === true) return "Sì";
+    if (v === false) return "No";
+    if (v === null || v === undefined || String(v).trim() === "") return "-";
+    return String(v);
+}
+
+function apriDettaglio(id) {
+    const r = resellers.find((item) => Number(item.id) === Number(id));
+    if (!r) return;
+
+    document.getElementById("dettaglioTitolo").textContent = `Dettaglio Reseller: ${r.nominativo || r.id}`;
+    const campi = [
+        ["ID", r.id],
+        ["Nominativo", r.nominativo],
+        ["Codice", r.codice],
+        ["Ruolo", r.ruolo],
+        ["Telegram ID", r.telegram_id],
+        ["Telegram Username", r.telegram_username],
+        ["Telefono", r.telefono],
+        ["WhatsApp", r.whatsapp],
+        ["Email", r.email],
+        ["Canale Telegram", r.canale_telegram],
+        ["Canale Email", r.canale_email],
+        ["Canale SMS", r.canale_sms],
+        ["Canale WhatsApp", r.canale_whatsapp],
+        ["Attivo", r.attivo],
+        ["Note", r.note],
+        ["Creato il", r.created_at],
+        ["Aggiornato il", r.updated_at]
+    ];
+
+    document.getElementById("dettaglioContenuto").innerHTML = campi
+        .map(([label, val]) => `
+            <div class="detail-row">
+                <span class="detail-label">${label}</span>
+                <span class="detail-val">${fmtVal(val)}</span>
+            </div>
+        `)
+        .join("");
+
+    apriModale("modalDettaglio");
 }
 
 function apriModifica(id) {
-  const i = items.find(x => x.id === id); if (!i) return;
-  idModifica = id;
-  document.getElementById('m_nome').value = i.nominativo || i.nome || '';
-  document.getElementById('modal').classList.add('active');
-}
-function chiudiModal() { document.getElementById('modal').classList.remove('active'); idModifica = null; }
+    const r = resellers.find((item) => Number(item.id) === Number(id));
+    if (!r) return;
 
-async function salvaModifica() {
-  if (!idModifica) return;
-  const nome = document.getElementById('m_nome').value.trim();
-  if (!nome) { mostraToast('⚠️ Il nome è obbligatorio'); return; }
-  try {
-    const res = await fetch('/api/lista/modifica?id=' + idModifica + '&nome=' + encodeURIComponent(nome) + '&tabella=resellers', { method: 'POST' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    chiudiModal(); mostraToast('✅ Modificato'); await carica();
-  } catch (e) { mostraToast('❌ Errore: ' + e.message); }
-}
+    document.getElementById("edit-id").value = r.id;
+    document.getElementById("edit-nominativo").value = r.nominativo || "";
+    document.getElementById("edit-codice").value = r.codice || "";
+    document.getElementById("edit-ruolo").value = r.ruolo || "Reseller";
+    document.getElementById("edit-telegram-id").value = r.telegram_id || "";
+    document.getElementById("edit-telegram-username").value = r.telegram_username || "";
+    document.getElementById("edit-telefono").value = r.telefono || "";
+    document.getElementById("edit-whatsapp").value = r.whatsapp || "";
+    document.getElementById("edit-email").value = r.email || "";
+    document.getElementById("edit-canale-telegram").checked = r.canale_telegram !== false;
+    document.getElementById("edit-canale-email").checked = r.canale_email !== false;
+    document.getElementById("edit-canale-sms").checked = r.canale_sms !== false;
+    document.getElementById("edit-canale-whatsapp").checked = r.canale_whatsapp !== false;
+    document.getElementById("edit-attivo").checked = r.attivo !== false;
+    document.getElementById("edit-note").value = r.note || "";
 
-async function cancella(id) {
-  const i = items.find(x => x.id === id); if (!i) return;
-  if (!confirm('Cancellare "' + (i.nominativo || i.nome) + '"?')) return;
-  try {
-    const res = await fetch('/api/lista/cancella/' + id + '?tabella=resellers', { method: 'DELETE' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    mostraToast('🗑️ Cancellato'); await carica();
-  } catch (e) { mostraToast('❌ Errore: ' + e.message); }
+    apriModale("modalModifica");
 }
 
-function mostraToast(msg) {
-  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2000);
+async function salvaModificaReseller() {
+    const id = document.getElementById("edit-id").value;
+    const nominativo = document.getElementById("edit-nominativo").value.trim();
+    if (!nominativo) {
+        showErr("Il nominativo non può essere vuoto.");
+        return;
+    }
+
+    const dati = {
+        nominativo,
+        codice: document.getElementById("edit-codice").value.trim(),
+        ruolo: document.getElementById("edit-ruolo").value.trim() || "Reseller",
+        telegram_id: document.getElementById("edit-telegram-id").value.trim(),
+        telegram_username: document.getElementById("edit-telegram-username").value.trim(),
+        telefono: document.getElementById("edit-telefono").value.trim(),
+        whatsapp: document.getElementById("edit-whatsapp").value.trim(),
+        email: document.getElementById("edit-email").value.trim(),
+        canale_telegram: document.getElementById("edit-canale-telegram").checked,
+        canale_email: document.getElementById("edit-canale-email").checked,
+        canale_sms: document.getElementById("edit-canale-sms").checked,
+        canale_whatsapp: document.getElementById("edit-canale-whatsapp").checked,
+        attivo: document.getElementById("edit-attivo").checked,
+        note: document.getElementById("edit-note").value.trim()
+    };
+
+    try {
+        const res = await fetch(`/api/resellers/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ dati })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Errore modifica reseller");
+        chiudiModale("modalModifica");
+        showOk("Reseller aggiornato.");
+        await caricaResellers();
+    } catch (e) {
+        showErr(e.message);
+    }
 }
-carica();
+
+async function aggiungiReseller() {
+    const nominativo = document.getElementById("new-nominativo").value.trim();
+    if (!nominativo) {
+        showErr("Inserisci il nominativo del reseller.");
+        return;
+    }
+
+    const dati = {
+        nominativo,
+        codice: document.getElementById("new-codice").value.trim(),
+        ruolo: document.getElementById("new-ruolo").value.trim() || "Reseller",
+        telegram_id: document.getElementById("new-telegram-id").value.trim(),
+        telegram_username: document.getElementById("new-telegram-username").value.trim(),
+        telefono: document.getElementById("new-telefono").value.trim(),
+        whatsapp: document.getElementById("new-whatsapp").value.trim(),
+        email: document.getElementById("new-email").value.trim(),
+        canale_telegram: document.getElementById("new-canale-telegram").checked,
+        canale_email: document.getElementById("new-canale-email").checked,
+        canale_sms: document.getElementById("new-canale-sms").checked,
+        canale_whatsapp: document.getElementById("new-canale-whatsapp").checked,
+        attivo: document.getElementById("new-attivo").checked,
+        note: document.getElementById("new-note").value.trim()
+    };
+
+    try {
+        const res = await fetch("/api/resellers", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ dati })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Errore salvataggio reseller");
+
+        document.getElementById("new-nominativo").value = "";
+        document.getElementById("new-codice").value = "";
+        document.getElementById("new-telegram-id").value = "";
+        document.getElementById("new-telegram-username").value = "";
+        document.getElementById("new-telefono").value = "";
+        document.getElementById("new-whatsapp").value = "";
+        document.getElementById("new-email").value = "";
+        document.getElementById("new-note").value = "";
+
+        showOk("Reseller salvato.");
+        await caricaResellers();
+    } catch (e) {
+        showErr(e.message);
+    }
+}
+
+async function eliminaReseller(id) {
+    try {
+        const res = await fetch(`/api/resellers/${id}`, { method: "DELETE" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Errore cancellazione reseller");
+        showOk("Reseller cancellato.");
+        await caricaResellers();
+    } catch (e) {
+        showErr(e.message);
+    }
+}
+
+function renderLista() {
+    document.getElementById("totalBadge").textContent = `Totale: ${resellers.length}`;
+    const box = document.getElementById("listaResellers");
+    if (!resellers.length) {
+        box.innerHTML = '<div class="card"><div class="item-sub">Nessun reseller presente.</div></div>';
+        return;
+    }
+
+    box.innerHTML = resellers.map((r) => {
+        const infoExtra = [
+            r.codice ? `Cod: ${r.codice}` : "",
+            r.telegram_id ? `TG: ${r.telegram_id}` : "",
+            r.telefono ? `Tel: ${r.telefono}` : "",
+            r.email ? `Mail: ${r.email}` : "",
+            r.attivo === false ? "Non attivo" : ""
+        ].filter(Boolean).join(" · ");
+
+        return `
+            <div class="list-item">
+                <div class="item-main">
+                    <div class="item-title">${r.nominativo || "-"}</div>
+                    <div class="item-sub">${infoExtra || "Nessun recapito impostato"}</div>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn-action btn-detail" onclick="apriDettaglio(${r.id})">Dettaglio</button>
+                    <button type="button" class="btn-action btn-edit" onclick="apriModifica(${r.id})">Modifica</button>
+                    <button type="button" class="btn-action btn-del" onclick="eliminaReseller(${r.id})">🗑</button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+async function caricaResellers() {
+    try {
+        const res = await fetch("/api/resellers?nocache=" + Date.now());
+        if (!res.ok) return;
+        const rows = await res.json();
+        resellers = Array.isArray(rows) ? rows : [];
+        renderLista();
+    } catch (_) {}
+}
+
+caricaResellers();
 </script>
 </body>
-</html>
+</html> 
