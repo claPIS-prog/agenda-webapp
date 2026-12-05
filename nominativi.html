@@ -40,8 +40,39 @@
       gap: 10px;
       margin-bottom: 10px;
     }
-    .price-short {
-      max-width: 140px;
+    .row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .row-4 input {
+      padding: 8px 8px;
+      font-size: 13px;
+    }
+    .row-vpn-compact {
+      display: grid;
+      grid-template-columns: 110px 160px;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: end;
+    }
+    .row-vpn-compact input,
+    .row-vpn-compact select {
+      padding: 7px 8px;
+      font-size: 13px;
+    }
+    .row-payment-compact {
+      display: grid;
+      grid-template-columns: 120px 150px 160px;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: end;
+    }
+    .row-payment-compact input,
+    .row-payment-compact select {
+      padding: 7px 8px;
+      font-size: 13px;
     }
     .dates-compact .row {
       gap: 6px 8px;
@@ -106,8 +137,15 @@
     }
     .btn-save { background: #1769aa; color: #fff; }
     .btn-back { background: #64748b; color: #fff; }
+    @media (max-width: 640px) {
+      .row-4 { grid-template-columns: 1fr 1fr; }
+      .row-payment-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
     @media (max-width: 560px) {
       .row { grid-template-columns: 1fr; }
+      .row-4 { grid-template-columns: 1fr 1fr; }
+      .row-vpn-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .row-payment-compact { grid-template-columns: 1fr; }
       .dates-compact .row { grid-template-columns: 1fr 1fr; }
     }
   </style>
@@ -124,32 +162,29 @@
         <input type="text" id="nominativo" name="nominativo" required />
       </div>
 
-      <div class="row">
+      <div class="row-4">
         <div>
-          <label for="user_id">UserID</label>
+          <label for="user_id">User-ID</label>
           <input type="text" id="user_id" name="user_id" />
         </div>
         <div>
           <label for="password">Password</label>
           <input type="text" id="password" name="password" />
         </div>
-      </div>
-
-      <div class="row">
         <div>
           <label for="cellulare">Cellulare</label>
           <input type="text" id="cellulare" name="cellulare" />
         </div>
         <div>
-          <label for="whatsapp">WhatsApp</label>
-          <input type="text" id="whatsapp" name="whatsapp" />
+          <label for="telefono">Telefono</label>
+          <input type="text" id="telefono" name="telefono" />
         </div>
       </div>
 
       <div class="row">
         <div>
-          <label for="telefono">Telefono</label>
-          <input type="text" id="telefono" name="telefono" />
+          <label for="whatsapp">WhatsApp</label>
+          <input type="text" id="whatsapp" name="whatsapp" />
         </div>
         <div>
           <label for="citta">Città</label>
@@ -192,6 +227,10 @@
             <option value="">-- Seleziona --</option>
           </select>
         </div>
+        <div></div>
+      </div>
+
+      <div class="row-vpn-compact">
         <div>
           <label for="uso_vpn">Uso VPN</label>
           <select id="uso_vpn" name="uso_vpn">
@@ -199,17 +238,18 @@
             <option value="1">Si</option>
           </select>
         </div>
-      </div>
-
-      <div class="row">
         <div>
           <label for="quale_vpn">Quale VPN</label>
           <input type="text" id="quale_vpn" name="quale_vpn" />
         </div>
+      </div>
+
+      <div class="row">
         <div>
           <label for="vpn">VPN</label>
           <input type="text" id="vpn" name="vpn" />
         </div>
+        <div></div>
       </div>
 
       <div class="row">
@@ -277,10 +317,10 @@
       </div>
 
       <div class="section-title">Pagamenti, Date e Informazioni</div>
-      <div class="row">
+      <div class="row-payment-compact">
         <div>
           <label for="prezzo">Prezzo (€)</label>
-          <input type="number" step="any" id="prezzo" name="prezzo" class="price-short" />
+          <input type="number" step="any" id="prezzo" name="prezzo" />
         </div>
         <div>
           <label for="cadenza">Cadenza</label>
@@ -294,16 +334,12 @@
             <option value="Test">Test</option>
           </select>
         </div>
-      </div>
-
-      <div class="row">
         <div>
           <label for="metodo_pagamento">Metodo Pagamento</label>
           <select id="metodo_pagamento" name="metodo_pagamento">
             <option value="">-- Seleziona --</option>
           </select>
         </div>
-        <div></div>
       </div>
 
       <div class="dates-compact">
