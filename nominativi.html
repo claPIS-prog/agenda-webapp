@@ -617,12 +617,12 @@
       return 0;
     }
 
-    function parseNullableNumber(val) {
-      if (val === undefined || val === null) return null;
+    function parseNumberDefaultZero(val) {
+      if (val === undefined || val === null) return 0;
       const s = String(val).trim().replace(",", ".");
-      if (s === "") return null;
+      if (s === "") return 0;
       const num = Number(s);
-      return Number.isFinite(num) ? num : null;
+      return Number.isFinite(num) ? num : 0;
     }
 
     function extractOptionLabel(item, fieldId = "") {
@@ -690,50 +690,12 @@
       await Promise.all(tasks);
     }
 
-    function aggiornaCacheDopoCreazione(payload, parsedResponse) {
-      try {
-        const createdObj =
-          (parsedResponse && typeof parsedResponse.item === "object" && parsedResponse.item) ||
-          (parsedResponse && typeof parsedResponse.data === "object" && !Array.isArray(parsedResponse.data) && parsedResponse.data) ||
-          (parsedResponse && typeof parsedResponse.record === "object" && parsedResponse.record) ||
-          null;
-
-        const recordDaAggiungere = createdObj
-          ? { ...payload, ...createdObj }
-          : {
-              ...payload,
-              id: parsedResponse?.id ?? parsedResponse?.insertId ?? parsedResponse?.new_id ?? `tmp_${Date.now()}`
-            };
-
-        const rawCache = sessionStorage.getItem("nominativi_cache") || localStorage.getItem("nominativi_cache");
-        let arr = [];
-        if (rawCache) {
-          const parsedCache = JSON.parse(rawCache);
-          if (Array.isArray(parsedCache)) {
-            arr = parsedCache;
-          } else if (parsedCache && typeof parsedCache === "object") {
-            for (const k of ["righe", "items", "contatti", "nominativi", "data", "results"]) {
-              if (Array.isArray(parsedCache[k])) {
-                arr = parsedCache[k];
-                break;
-              }
-            }
-          }
-        }
-
-        arr.unshift(recordDaAggiungere);
-        const serialized = JSON.stringify(arr);
-        sessionStorage.setItem("nominativi_cache", serialized);
-        localStorage.setItem("nominativi_cache", serialized);
-      } catch (e) {}
-    }
-
     document.getElementById("createForm").addEventListener("submit", async (e) => {
       e.preventDefault();
 
       const payload = {
         uso_vpn: normalizeUsoVpn(document.getElementById("uso_vpn").value),
-        prezzo: parseNullableNumber(document.getElementById("prezzo").value)
+        prezzo: parseNumberDefaultZero(document.getElementById("prezzo").value)
       };
 
       for (const field of TEXT_FIELDS) {
@@ -768,6 +730,8 @@
         }
       }
 
+      payload.apk_utilizzata = payload.applicazione || "";
+
       if (!payload.nominativo) {
         mostraMessaggio("Il campo Nominativo è obbligatorio.", "err");
         return;
@@ -777,10 +741,8 @@
         telegram_id: telegramId || undefined,
         user_id: userIdParam || undefined,
         nome: nomeParam || undefined,
-        dati: { azione: "crea", ...payload }
+        dati: { azione: "nuovo", ...payload }
       };
-
-      console.log("[nominativi.html] Invio /api/azione:", bodyObj);
 
       try {
         const r = await fetch(apiUrl("/api/azione"), {
@@ -792,8 +754,6 @@
         let parsed = null;
         try { parsed = JSON.parse(rawText); } catch (_) {}
 
-        console.log("[nominativi.html] Risposta /api/azione:", r.status, parsed || rawText);
-
         if (!r.ok) {
           const detail = parsed?.detail || parsed?.error || parsed?.message || rawText || `HTTP ${r.status}`;
           throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
@@ -804,7 +764,11 @@
           throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
         }
 
-        aggiornaCacheDopoCreazione(payload, parsed);
+        try {
+          sessionStorage.removeItem("nominativi_cache");
+          localStorage.removeItem("nominativi_cache");
+        } catch (_) {}
+
         mostraMessaggio("Nominativo salvato correttamente.", "ok");
         document.getElementById("createForm").reset();
       } catch (err) {
