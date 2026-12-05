@@ -81,6 +81,10 @@ body {
     cursor: pointer;
     white-space: nowrap;
 }
+.btn-add:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 .btn-toggle-campi {
     background: #f1f5f9;
     color: var(--text);
@@ -436,9 +440,11 @@ textarea {
             <textarea id="edit-note"></textarea>
         </div>
 
+        <div class="msg-box msg-err" id="editMsgErr"></div>
+
         <div class="modal-footer">
             <button type="button" class="btn-secondary" onclick="chiudiModale('modalModifica')">Annulla</button>
-            <button type="button" class="btn-add" onclick="salvaModificaReseller()">Salva Modifiche</button>
+            <button type="button" class="btn-add" id="btnSalvaModifica" onclick="salvaModificaReseller()">Salva Modifiche</button>
         </div>
     </div>
 </div>
@@ -466,6 +472,18 @@ function showErr(text) {
     ok.style.display = "none";
     err.textContent = text;
     err.style.display = "block";
+}
+
+function showEditErr(text) {
+    const el = document.getElementById("editMsgErr");
+    el.textContent = text;
+    el.style.display = "block";
+}
+
+function clearEditErr() {
+    const el = document.getElementById("editMsgErr");
+    el.textContent = "";
+    el.style.display = "none";
 }
 
 function toggleCampiNuovo() {
@@ -534,6 +552,7 @@ function apriModifica(id) {
     const r = resellers.find((item) => Number(item.id) === Number(id));
     if (!r) return;
 
+    clearEditErr();
     document.getElementById("edit-id").value = r.id;
     document.getElementById("edit-nominativo").value = r.nominativo || "";
     document.getElementById("edit-codice").value = r.codice || "";
@@ -553,11 +572,27 @@ function apriModifica(id) {
     apriModale("modalModifica");
 }
 
+function aggiornaRecordLocale(rec) {
+    if (!rec || rec.id === undefined || rec.id === null) return;
+    const idx = resellers.findIndex((item) => Number(item.id) === Number(rec.id));
+    if (idx >= 0) {
+        resellers[idx] = { ...resellers[idx], ...rec };
+    } else {
+        resellers.push(rec);
+    }
+    renderLista();
+}
+
 async function salvaModificaReseller() {
-    const id = document.getElementById("edit-id").value;
+    clearEditErr();
+    const id = String(document.getElementById("edit-id").value || "").trim();
     const nominativo = document.getElementById("edit-nominativo").value.trim();
+    if (!id) {
+        showEditErr("ID reseller mancante.");
+        return;
+    }
     if (!nominativo) {
-        showErr("Il nominativo non può essere vuoto.");
+        showEditErr("Il nominativo non può essere vuoto.");
         return;
     }
 
@@ -578,19 +613,35 @@ async function salvaModificaReseller() {
         note: document.getElementById("edit-note").value.trim()
     };
 
+    const btn = document.getElementById("btnSalvaModifica");
+    btn.disabled = true;
     try {
-        const res = await fetch(`/api/resellers/${id}`, {
+        const res = await fetch(`/api/resellers/${encodeURIComponent(id)}?t=${Date.now()}`, {
             method: "PUT",
+            cache: "no-store",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ dati })
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.detail || "Errore modifica reseller");
+        const text = await res.text();
+        let data = {};
+        try {
+            data = text ? JSON.parse(text) : {};
+        } catch (_) {
+            data = { detail: text || `HTTP ${res.status}` };
+        }
+        if (!res.ok) {
+            throw new Error(data.detail || `Errore modifica reseller (HTTP ${res.status})`);
+        }
+        if (data.record) {
+            aggiornaRecordLocale(data.record);
+        }
         chiudiModale("modalModifica");
         showOk("Reseller aggiornato.");
         await caricaResellers();
     } catch (e) {
-        showErr(e.message);
+        showEditErr(e.message || "Errore durante il salvataggio.");
+    } finally {
+        btn.disabled = false;
     }
 }
 
@@ -619,13 +670,14 @@ async function aggiungiReseller() {
     };
 
     try {
-        const res = await fetch("/api/resellers", {
+        const res = await fetch(`/api/resellers?t=${Date.now()}`, {
             method: "POST",
+            cache: "no-store",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ dati })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.detail || "Errore salvataggio reseller");
+        if (!res.ok) throw new Error(data.detail || `Errore salvataggio reseller (HTTP ${res.status})`);
 
         document.getElementById("new-nominativo").value = "";
         document.getElementById("new-codice").value = "";
@@ -645,9 +697,12 @@ async function aggiungiReseller() {
 
 async function eliminaReseller(id) {
     try {
-        const res = await fetch(`/api/resellers/${id}`, { method: "DELETE" });
+        const res = await fetch(`/api/resellers/${encodeURIComponent(id)}?t=${Date.now()}`, {
+            method: "DELETE",
+            cache: "no-store"
+        });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.detail || "Errore cancellazione reseller");
+        if (!res.ok) throw new Error(data.detail || `Errore cancellazione reseller (HTTP ${res.status})`);
         showOk("Reseller cancellato.");
         await caricaResellers();
     } catch (e) {
@@ -690,15 +745,20 @@ function renderLista() {
 
 async function caricaResellers() {
     try {
-        const res = await fetch("/api/resellers?nocache=" + Date.now());
-        if (!res.ok) return;
+        const res = await fetch("/api/resellers?nocache=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) {
+            showErr(`Errore caricamento resellers (HTTP ${res.status})`);
+            return;
+        }
         const rows = await res.json();
         resellers = Array.isArray(rows) ? rows : [];
         renderLista();
-    } catch (_) {}
+    } catch (e) {
+        showErr(`Errore di rete: ${e.message}`);
+    }
 }
 
 caricaResellers();
 </script>
 </body>
-</html> 
+</html>
