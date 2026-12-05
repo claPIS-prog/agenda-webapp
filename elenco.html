@@ -111,14 +111,6 @@
       margin-bottom: 6px;
       flex-wrap: wrap;
     }
-    .period-tag {
-      font-size: 11px;
-      font-weight: bold;
-      padding: 3px 8px;
-      border-radius: 999px;
-      color: #ffffff;
-      background: #0088cc;
-    }
     .card-meta {
       font-size: 13px;
       color: #475569;
@@ -576,19 +568,15 @@
         return;
       }
 
-      lista.forEach((c) => {
+      lista.forEach((c, pos) => {
         const idx = contatti.indexOf(c);
         const div = document.createElement("div");
         div.className = "card-item";
 
+        const numeroRiga = pos + 1;
         const safeNome = escapeHtml(leggiNome(c));
-        const safeUserId = escapeHtml(c.user_id || "-");
         const safePrezzo = escapeHtml(c.prezzo ?? 0);
         const safeCadenza = escapeHtml(c.cadenza || "-");
-        const safeTel = escapeHtml(c.telefono || c.cellulare || c.num_cellulare || "-");
-        const safeScad = escapeHtml(formattaDataIT(c.data_fine || c.scadenza || c.data_scadenza || ""));
-        const srv = c.server ? ` &nbsp;|&nbsp; <strong>Server:</strong> ${escapeHtml(c.server)}` : "";
-        const res = c.reseller ? ` &nbsp;|&nbsp; <strong>Reseller:</strong> ${escapeHtml(c.reseller)}` : "";
         const noteVal = c.informazioni || c.note || "";
         const noteHtml = noteVal ? `<br><strong>Note:</strong> ${escapeHtml(noteVal)}` : "";
 
@@ -603,14 +591,10 @@
 
         div.innerHTML = `
           <div class="card-top">
-            <span>${safeNome}</span>
-            <span class="period-tag">🆔 ${safeUserId}</span>
+            <span>${numeroRiga}. ${safeNome}</span>
           </div>
           <div class="card-meta">
-            <strong>💶 Quota:</strong> ${safePrezzo}€ / ${safeCadenza}
-            &nbsp;|&nbsp; <strong>Tel:</strong> ${safeTel}${srv}${res}
-            ${safeScad !== "-" ? `&nbsp;|&nbsp; <strong>Scadenza:</strong> ${safeScad}` : ""}
-            ${noteHtml}
+            <strong>💶 Quota:</strong> ${safePrezzo}€ / ${safeCadenza}${noteHtml}
           </div>
           <div class="credito-box">
             <div>
