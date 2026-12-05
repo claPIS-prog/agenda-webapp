@@ -1,574 +1,110 @@
-import json
-import os
-from datetime import date
-from pathlib import Path
-from urllib.parse import quote
-from fastapi import APIRouter, Request
-from telegram import Update, ReplyKeyboardMarkup, KeyboardButton, WebAppInfo
-from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
-
-try:
-    from db import db_conn
-except Exception:
-    db_conn = None
+from datetime import datetime
+from urllib.parse import urlencode
+from urllib.request import urlopen
 
 
-def _parse_env_value(raw_val: str) -> str:
-    val = raw_val.strip()
-    if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
-        return val[1:-1]
-    if " #" in val:
-        val = val.split(" #", 1)[0].strip()
-    return val
+def _normalizza_data_gg_mm_aaaa(val: str) -> str:
+    s = str(val or "").strip()
+    if not s:
+        return ""
+    if len(s) >= 10 and s[4] == "-" and s[7] == "-":
+        return f"{s[8:10]}/{s[5:7]}/{s[0:4]}"
+    return s[:10]
 
 
-def _load_env_files() -> None:
-    here = Path(__file__).resolve().parent
-    cwd = Path.cwd().resolve()
-    candidates = [
-        here / ".env",
-        here.parent / ".env",
-        cwd / ".env",
-    ]
-    seen: set[Path] = set()
-    for env_path in candidates:
-        resolved = env_path.resolve()
-        if resolved in seen or not resolved.exists() or not resolved.is_file():
-            continue
-        seen.add(resolved)
-        for raw_line in resolved.read_text(encoding="utf-8", errors="replace").splitlines():
-            line = raw_line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, val = line.split("=", 1)
-            key = key.strip()
-            if not key:
-                continue
-            parsed = _parse_env_value(val)
-            current = (os.environ.get(key) or "").strip()
-            if not current or current.upper() in ("MIO-TOKEN", "YOUR_BOT_TOKEN", "TOKEN_BOT"):
-                os.environ[key] = parsed
+def _normalizza_ora_hh_mm_ss(val: str) -> str:
+    s = str(val or "").strip()
+    if not s:
+        return "00:00:00"
+    parti = s.split(":")
+    if len(parti) == 2:
+        return f"{parti[0].zfill(2)}:{parti[1].zfill(2)}:00"
+    if len(parti) >= 3:
+        sec = parti[2].split(".")[0].zfill(2)
+        return f"{parti[0].zfill(2)}:{parti[1].zfill(2)}:{sec}"
+    return s
 
 
-_load_env_files()
-
-
-def _resolve_bot_token() -> str:
-    for var_name in ("TELEGRAM_BOT_TOKEN", "BOT_TOKEN"):
-        val = (os.environ.get(var_name) or "").strip()
-        if val and val.upper() not in ("MIO-TOKEN", "YOUR_BOT_TOKEN", "TOKEN_BOT"):
-            return val
-    return ""
-
-
-def _resolve_admin_ids() -> set[str]:
-    _load_env_files()
-    raw = (os.environ.get("AUTHORIZED_IDS") or "").strip()
-    ids: set[str] = set()
-    if raw:
-        for part in raw.replace(";", ",").split(","):
-            cleaned = part.strip()
-            if cleaned:
-                ids.add(cleaned)
-    return ids
-
-
-def _resolve_bot_password() -> str:
-    _load_env_files()
-    return (os.environ.get("BOT_PASSWORD") or "").strip()
-
-
-BOT_TOKEN = _resolve_bot_token()
-AUTHORIZED_IDS = _resolve_admin_ids()
-BOT_PASSWORD = _resolve_bot_password()
-
-WEBAPP_BASE_URL = (
-    os.environ.get("WEBAPP_URL")
-    or os.environ.get("RENDER_EXTERNAL_URL")
-    or "https://agenda-webapp.onrender.com"
-).strip().rstrip("/")
-
-# (label_pulsante, file_html, etichetta_testo, chiavi_permesso_in_amici_html)
-PULSANTI_CONFIG: list[tuple[str, str, str, tuple[str, ...]]] = [
-    ("Nominativo", "nominativi.html", "form Nominativo", ("Nominativo", "Nuovo Nominativo")),
-    ("Lista", "elenco.html", "Elenco", ("Lista", "Lista Contatti")),
-    ("Scadenza", "scadenze.html", "Scadenze", ("Scadenza", "Scadenze")),
-    ("Rinnovi", "rinnovi.html", "Rinnovi", ("Rinnovi", "Nuovo Rinnovo")),
-    ("Lista Rinnovi", "lista_rinnovi.html", "Lista Rinnovi", ("Lista Rinnovi", "Storico Rinnovi")),
-    ("Note", "note.html", "Note", ("Note", "Nota")),
-    ("Tabelle", "tabelle.html", "Tabelle", ("Tabelle",)),
-    ("Sicurezza", "sicurezza.html", "Sicurezza", ("Sicurezza",)),
-    ("Contabilità", "contabilita.html", "Contabilità", ("Contabilità",)),
-    ("Personale", "personale.html", "Area Personale", ("Personale",)),
-]
-
-COMANDI_PAGINE: dict[str, tuple[str, str]] = {
-    label: (page, etichetta) for label, page, etichetta, _ in PULSANTI_CONFIG
-}
-
-router = APIRouter()
-telegram_app: Application | None = None
-
-# uid -> {"is_admin": bool, "nome": str, "permessi": dict[str, bool]}
-_AUTH_SESSIONS: dict[str, dict] = {}
-
-
-def _parse_data_db(val) -> date | None:
-    if not val:
-        return None
-    if isinstance(val, date):
-        return val
-    s = str(val).strip()
-    if not s or s == "-":
-        return None
+def _chiave_ordinamento_ingresso(rec: dict) -> tuple:
+    d_str = _normalizza_data_gg_mm_aaaa(rec.get("data_ingresso") or "")
+    o_str = _normalizza_ora_hh_mm_ss(rec.get("ora_entrata") or "")
+    dt_sort = datetime.min
     try:
-        if "/" in s:
-            p = s.split("/")
-            if len(p) == 3:
-                return date(int(p[2]), int(p[1]), int(p[0]))
-        if "-" in s and len(s) >= 10:
-            p = s[:10].split("-")
-            if len(p) == 3:
-                return date(int(p[0]), int(p[1]), int(p[2]))
+        dt_sort = datetime.strptime(f"{d_str} {o_str}", "%d/%m/%Y %H:%M:%S")
     except Exception:
         pass
-    return None
+    try:
+        rec_id = int(rec.get("id") or 0)
+    except Exception:
+        rec_id = 0
+    return (dt_sort, rec_id)
 
 
-def _parse_permessi_db(raw_val) -> dict[str, bool]:
-    if isinstance(raw_val, dict):
-        return {str(k): bool(v) for k, v in raw_val.items()}
-    if isinstance(raw_val, str) and raw_val.strip():
+def _recupera_ingressi_nominativo(nominativo: str) -> list[dict]:
+    nom = (nominativo or "").strip()
+    if not nom:
+        return []
+
+    if db_conn is not None:
         try:
-            parsed = json.loads(raw_val)
-            if isinstance(parsed, dict):
-                return {str(k): bool(v) for k, v in parsed.items()}
+            conn = db_conn()
+            try:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT id, nominativo, data_ingresso, ora_entrata, data_uscita, ora_uscita
+                        FROM ingressi
+                        WHERE LOWER(TRIM(COALESCE(nominativo, ''))) = LOWER(%s)
+                        ORDER BY id DESC
+                        """,
+                        (nom,),
+                    )
+                    rows = cur.fetchall() or []
+                    risultato: list[dict] = []
+                    for r in rows:
+                        if isinstance(r, dict):
+                            risultato.append(dict(r))
+                        else:
+                            risultato.append({
+                                "id": r[0] if len(r) > 0 else None,
+                                "nominativo": r[1] if len(r) > 1 else nom,
+                                "data_ingresso": r[2] if len(r) > 2 else "",
+                                "ora_entrata": r[3] if len(r) > 3 else "",
+                                "data_uscita": r[4] if len(r) > 4 else "",
+                                "ora_uscita": r[5] if len(r) > 5 else "",
+                            })
+                    if risultato:
+                        return risultato
+            finally:
+                conn.close()
         except Exception:
             pass
-    return {}
-
-
-def _is_admin_id(telegram_id: int | str | None) -> bool:
-    if telegram_id in (None, ""):
-        return False
-    return str(telegram_id).strip() in _resolve_admin_ids()
-
-
-def _get_amico_record(telegram_id: int | str | None) -> dict | None:
-    """
-    Recupera l'amico dalla tabella `amici` verificando stato Attivo e validità date.
-    Restituisce un dict normalizzato oppure None se non attivo/non valido.
-    """
-    if telegram_id in (None, "") or db_conn is None:
-        return None
-    tid_str = str(telegram_id).strip()
 
     try:
-        conn = db_conn()
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT id, nome, telegram_id, password, stato,
-                           data_inizio, data_revoca, data_fine, permessi_json
-                    FROM amici
-                    WHERE CAST(telegram_id AS TEXT) = %s
-                    ORDER BY id DESC
-                    LIMIT 1
-                    """,
-                    (tid_str,),
-                )
-                row = cur.fetchone()
-                if not row:
-                    return None
-
-                if isinstance(row, dict):
-                    nome = str(row.get("nome") or "").strip()
-                    pwd = str(row.get("password") or "").strip()
-                    stato = str(row.get("stato") or "").strip().lower()
-                    d_inizio = _parse_data_db(row.get("data_inizio"))
-                    d_revoca = _parse_data_db(row.get("data_revoca"))
-                    d_fine = _parse_data_db(row.get("data_fine"))
-                    permessi = _parse_permessi_db(row.get("permessi_json"))
-                else:
-                    nome = str(row[1] or "").strip() if len(row) > 1 else ""
-                    pwd = str(row[3] or "").strip() if len(row) > 3 else ""
-                    stato = str(row[4] or "").strip().lower() if len(row) > 4 else ""
-                    d_inizio = _parse_data_db(row[5]) if len(row) > 5 else None
-                    d_revoca = _parse_data_db(row[6]) if len(row) > 6 else None
-                    d_fine = _parse_data_db(row[7]) if len(row) > 7 else None
-                    permessi = _parse_permessi_db(row[8]) if len(row) > 8 else {}
-
-                if stato != "attivo":
-                    return None
-
-                oggi = date.today()
-                if d_inizio and oggi < d_inizio:
-                    return None
-                if d_fine and oggi > d_fine:
-                    return None
-                if d_revoca and oggi >= d_revoca:
-                    return None
-
-                return {
-                    "nome": nome,
-                    "password": pwd,
-                    "permessi": permessi,
-                }
-        finally:
-            conn.close()
+        qs = urlencode({"nominativo": nom})
+        url = f"{WEBAPP_BASE_URL}/api/ingressi/dettaglio?{qs}"
+        with urlopen(url, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            if isinstance(data, list):
+                return data
     except Exception:
-        return None
+        pass
+
+    return []
 
 
-def _verifica_accesso_iniziale(telegram_id: int | str | None) -> tuple[str, dict | None, str]:
-    """
-    Determina il ruolo iniziale dell'utente:
-    - 'admin': ID presente in AUTHORIZED_IDS (.env)
-    - 'amico': record attivo e valido nella tabella `amici`
-    - 'negato': accesso non consentito
-    """
-    tid_str = str(telegram_id or "").strip()
-    if _is_admin_id(tid_str):
-        return "admin", None, ""
+def _messaggio_bentornato_amico(nominativo: str, salta_piu_recente: bool = False) -> str:
+    nom = (nominativo or "Amico").strip()
+    records = _recupera_ingressi_nominativo(nom)
+    if not records:
+        return f"Ciao {nom}, bentornato!"
 
-    amico = _get_amico_record(tid_str)
-    if amico is not None:
-        return "amico", amico, ""
+    ordinati = sorted(records, key=_chiave_ordinamento_ingresso, reverse=True)
+    target = ordinati[1] if (salta_piu_recente and len(ordinati) > 1) else ordinati[0]
 
-    return "negato", None, f"Accesso negato: ID Telegram ({tid_str}) non autorizzato."
+    data_fmt = _normalizza_data_gg_mm_aaaa(target.get("data_ingresso") or "")
+    ora_fmt = _normalizza_ora_hh_mm_ss(target.get("ora_entrata") or "")
 
-
-def _verifica_password_utente(telegram_id: int | str | None, password_inserita: str) -> tuple[bool, str, dict, str]:
-    """
-    Verifica la password per admin (BOT_PASSWORD da .env) o amico (password su tabella `amici`).
-    Se l'amico non ha una password impostata sul record, considera verificata l'identità attiva.
-    """
-    tid_str = str(telegram_id or "").strip()
-    pwd_in = (password_inserita or "").strip()
-
-    if _is_admin_id(tid_str):
-        expected_pwd = _resolve_bot_password()
-        if not expected_pwd:
-            return False, "", {}, "BOT_PASSWORD non configurata nel file .env."
-        if pwd_in == expected_pwd:
-            return True, "Admin", {}, ""
-        return False, "", {}, "Password errata."
-
-    amico = _get_amico_record(tid_str)
-    if amico is None:
-        return False, "", {}, f"Accesso negato: ID Telegram ({tid_str}) non autorizzato o non attivo."
-
-    expected_amico_pwd = amico.get("password") or ""
-    if not expected_amico_pwd or pwd_in == expected_amico_pwd:
-        return True, amico.get("nome") or "Amico", amico.get("permessi") or {}, ""
-
-    return False, "", {}, "Password errata."
-
-
-def _is_authenticated(user_id: int | str | None, context: ContextTypes.DEFAULT_TYPE | None = None) -> bool:
-    if user_id in (None, ""):
-        return False
-    uid_str = str(user_id).strip()
-    ruolo, _, _ = _verifica_accesso_iniziale(uid_str)
-    if ruolo == "negato":
-        _AUTH_SESSIONS.pop(uid_str, None)
-        return False
-    if uid_str in _AUTH_SESSIONS:
-        return True
-    if context and context.user_data and context.user_data.get("authenticated") is True:
-        _AUTH_SESSIONS[uid_str] = {
-            "is_admin": ruolo == "admin",
-            "nome": str(context.user_data.get("nome_autorizzato") or ""),
-            "permessi": context.user_data.get("permessi_autorizzati") or {},
-        }
-        return True
-    return False
-
-
-def _set_authenticated(
-    user_id: int | str,
-    is_admin: bool,
-    nome_autorizzato: str,
-    permessi: dict[str, bool],
-    context: ContextTypes.DEFAULT_TYPE | None = None,
-) -> None:
-    uid_str = str(user_id).strip()
-    _AUTH_SESSIONS[uid_str] = {
-        "is_admin": is_admin,
-        "nome": nome_autorizzato,
-        "permessi": permessi,
-    }
-    if context is not None:
-        context.user_data["authenticated"] = True
-        context.user_data["awaiting_password"] = False
-        context.user_data["is_admin"] = is_admin
-        context.user_data["nome_autorizzato"] = nome_autorizzato
-        context.user_data["permessi_autorizzati"] = permessi
-
-
-def _clear_authenticated(user_id: int | str, context: ContextTypes.DEFAULT_TYPE | None = None) -> None:
-    uid_str = str(user_id).strip()
-    _AUTH_SESSIONS.pop(uid_str, None)
-    if context is not None:
-        context.user_data["authenticated"] = False
-        context.user_data["awaiting_password"] = True
-
-
-def _get_session_info(user_id: int | str | None, context: ContextTypes.DEFAULT_TYPE | None = None) -> dict:
-    uid_str = str(user_id or "").strip()
-    if uid_str in _AUTH_SESSIONS:
-        return _AUTH_SESSIONS[uid_str]
-    if context and context.user_data:
-        return {
-            "is_admin": bool(context.user_data.get("is_admin")),
-            "nome": str(context.user_data.get("nome_autorizzato") or ""),
-            "permessi": context.user_data.get("permessi_autorizzati") or {},
-        }
-    return {"is_admin": False, "nome": "", "permessi": {}}
-
-
-def _has_module_permission(
-    user_id: int | str | None,
-    label: str,
-    context: ContextTypes.DEFAULT_TYPE | None = None,
-) -> bool:
-    info = _get_session_info(user_id, context)
-    if info.get("is_admin"):
-        return True
-
-    amico = _get_amico_record(user_id)
-    if amico is None:
-        return False
-
-    permessi = amico.get("permessi") or {}
-    info["permessi"] = permessi
-    if str(user_id).strip() in _AUTH_SESSIONS:
-        _AUTH_SESSIONS[str(user_id).strip()]["permessi"] = permessi
-
-    chiavi_ammessi = (label,)
-    for cfg_label, _, _, keys in PULSANTI_CONFIG:
-        if cfg_label == label:
-            chiavi_ammessi = keys
-            break
-
-    return any(bool(permessi.get(k)) for k in chiavi_ammessi)
-
-
-def _build_webapp_url(path_and_file: str, user_id: int | str | None = None, nome: str = "") -> str:
-    params: list[str] = []
-    if user_id not in (None, ""):
-        params.append(f"telegram_id={quote(str(user_id))}")
-        params.append(f"user_id={quote(str(user_id))}")
-    if nome:
-        params.append(f"nome={quote(nome)}")
-    sep = "&" if "?" in path_and_file else "?"
-    query = f"{sep}{'&'.join(params)}" if params else ""
-    return f"{WEBAPP_BASE_URL}/{path_and_file.lstrip('/')}{query}"
-
-
-def build_main_keyboard(
-    user_id: int | str | None = None,
-    nome: str = "",
-    context: ContextTypes.DEFAULT_TYPE | None = None,
-) -> ReplyKeyboardMarkup:
-    def _btn(label: str, page: str) -> KeyboardButton:
-        return KeyboardButton(label, web_app=WebAppInfo(url=_build_webapp_url(page, user_id, nome)))
-
-    rows: list[list[KeyboardButton]] = []
-    current_row: list[KeyboardButton] = []
-
-    for label, page, _, _ in PULSANTI_CONFIG:
-        if _has_module_permission(user_id, label, context):
-            current_row.append(_btn(label, page))
-            if len(current_row) == 3:
-                rows.append(current_row)
-                current_row = []
-
-    if current_row:
-        rows.append(current_row)
-
-    return ReplyKeyboardMarkup(rows, resize_keyboard=True)
-
-
-async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    if not update.message:
-        return
-    user = update.effective_user
-    uid = user.id if user else ""
-    nome_tg = (user.first_name or user.username or "Utente") if user else "Utente"
-
-    ruolo, amico, err_msg = _verifica_accesso_iniziale(uid)
-    if ruolo == "negato":
-        await update.message.reply_text(err_msg)
-        return
-
-    if _is_authenticated(uid, context):
-        info = _get_session_info(uid, context)
-        nome_auth = info.get("nome") or nome_tg
-        await update.message.reply_text(
-            f"Benvenuto {nome_auth}!\nSeleziona un'operazione:",
-            reply_markup=build_main_keyboard(uid, nome_auth, context),
-        )
-        return
-
-    if ruolo == "amico" and amico and not (amico.get("password") or "").strip():
-        nome_auth = amico.get("nome") or nome_tg
-        permessi = amico.get("permessi") or {}
-        _set_authenticated(uid, False, nome_auth, permessi, context)
-        await update.message.reply_text(
-            f"Benvenuto {nome_auth}!\nSeleziona un'operazione:",
-            reply_markup=build_main_keyboard(uid, nome_auth, context),
-        )
-        return
-
-    if context and context.user_data is not None:
-        context.user_data["awaiting_password"] = True
-
-    ruolo_label = "Admin" if ruolo == "admin" else "Amico"
-    await update.message.reply_text(
-        f"Doppia chiave di accesso ({ruolo_label} ID: {uid}).\nInserisci la password:"
-    )
-
-
-async def cmd_logout(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    if not update.message:
-        return
-    user = update.effective_user
-    uid = user.id if user else ""
-    if uid:
-        _clear_authenticated(uid, context)
-    await update.message.reply_text(
-        f"Sessione chiusa (ID Telegram: {uid}).\nInvia /start oppure scrivi la password per rientrare:"
-    )
-
-
-async def handle_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    if not update.message or not update.message.web_app_data:
-        return
-    user = update.effective_user
-    uid = user.id if user else ""
-    nome_tg = (user.first_name or user.username or "Utente") if user else "Utente"
-
-    ruolo, _, err_msg = _verifica_accesso_iniziale(uid)
-    if ruolo == "negato":
-        await update.message.reply_text(err_msg)
-        return
-
-    raw_data = update.message.web_app_data.data or ""
-    action = ""
-    try:
-        payload = json.loads(raw_data)
-        if isinstance(payload, dict):
-            action = str(payload.get("action") or "").strip().lower()
-    except Exception:
-        action = raw_data.strip().lower()
-
-    if action == "home":
-        info = _get_session_info(uid, context)
-        nome_auth = info.get("nome") or nome_tg
-        await update.message.reply_text(
-            f"Benvenuto {nome_auth}!\nSeleziona un'operazione:",
-            reply_markup=build_main_keyboard(uid, nome_auth, context),
-        )
-
-
-async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    if not update.message or not update.message.text:
-        return
-    txt = update.message.text.strip()
-    user = update.effective_user
-    uid = user.id if user else ""
-    nome_tg = (user.first_name or user.username or "Utente") if user else "Utente"
-
-    ruolo, _, err_msg = _verifica_accesso_iniziale(uid)
-    if ruolo == "negato":
-        await update.message.reply_text(err_msg)
-        return
-
-    if not _is_authenticated(uid, context):
-        ok, nome_db, permessi_db, pwd_err = _verifica_password_utente(uid, txt)
-        if ok:
-            nome_finale = nome_db or nome_tg
-            _set_authenticated(uid, ruolo == "admin", nome_finale, permessi_db, context)
-            try:
-                await update.message.delete()
-            except Exception:
-                pass
-            await update.message.reply_text(
-                f"Accesso verificato! Benvenuto {nome_finale}.\nSeleziona un'operazione:",
-                reply_markup=build_main_keyboard(uid, nome_finale, context),
-            )
-        else:
-            if context and context.user_data is not None:
-                context.user_data["awaiting_password"] = True
-            await update.message.reply_text(
-                f"{pwd_err}\nID Telegram: {uid}\nRiprova inserendo la password:"
-            )
-        return
-
-    info = _get_session_info(uid, context)
-    nome_auth = info.get("nome") or nome_tg
-    markup = build_main_keyboard(uid, nome_auth, context)
-
-    if txt in COMANDI_PAGINE:
-        if not _has_module_permission(uid, txt, context):
-            await update.message.reply_text(
-                f"Permesso non abilitato per il modulo: {txt}",
-                reply_markup=markup,
-            )
-            return
-        pagina, etichetta = COMANDI_PAGINE[txt]
-        url = _build_webapp_url(pagina, uid, nome_auth)
-        await update.message.reply_text(
-            f"Apri {etichetta} da qui:\n{url}",
-            reply_markup=markup,
-        )
-        return
-
-    await update.message.reply_text(
-        f"Comando selezionato: {txt}",
-        reply_markup=markup,
-    )
-
-
-def get_application() -> Application | None:
-    global telegram_app, BOT_TOKEN, AUTHORIZED_IDS, BOT_PASSWORD
-    _load_env_files()
-    if not BOT_TOKEN:
-        BOT_TOKEN = _resolve_bot_token()
-    AUTHORIZED_IDS = _resolve_admin_ids()
-    BOT_PASSWORD = _resolve_bot_password()
-
-    if telegram_app is not None:
-        return telegram_app
-    if not BOT_TOKEN:
-        return None
-    app_bot = Application.builder().token(BOT_TOKEN).build()
-    app_bot.add_handler(CommandHandler("start", cmd_start))
-    app_bot.add_handler(CommandHandler("logout", cmd_logout))
-    app_bot.add_handler(MessageHandler(filters.StatusUpdate.WEB_APP_DATA, handle_web_app_data))
-    app_bot.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
-    telegram_app = app_bot
-    return telegram_app
-
-
-@router.post("/webhook/telegram")
-@router.post("/api/telegram/webhook")
-async def telegram_webhook(request: Request):
-    app_bot = get_application()
-    if app_bot is None:
-        return {"ok": False, "detail": "Token bot non configurato"}
-    data = await request.json()
-    update = Update.de_json(data, app_bot.bot)
-    await app_bot.process_update(update)
-    return {"ok": True}
-
-
-if __name__ == "__main__":
-    app_bot = get_application()
-    if app_bot is None:
-        print("Errore: inserisci un token valido in BOT_TOKEN o TELEGRAM_BOT_TOKEN nel file .env.")
-    else:
-        print("Bot avviato in polling...")
-        app_bot.run_polling(allowed_updates=Update.ALL_TYPES)
+    if data_fmt:
+        return f"Ciao {nom}, bentornato! Il tuo ultimo ingresso/visita è del {data_fmt} delle h.{ora_fmt}"
+    return f"Ciao {nom}, bentornato!"
