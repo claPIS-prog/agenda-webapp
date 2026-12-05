@@ -7,20 +7,16 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #eef2f6;
       --card: #ffffff;
       --text: #1e293b;
       --muted: #64748b;
       --border: #e2e8f0;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --secondary: #475569;
-      --secondary-hover: #334155;
-      --soft-bg: #f8fafc;
-      --accent-bg: #eff6ff;
-      --accent-border: #bfdbfe;
-      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-      --radius: 12px;
+      --tile-bg: #ffffff;
+      --tile-hover: #f8fafc;
+      --tile-border: #e5e7eb;
+      --accent: #2563eb;
+      --radius: 14px;
     }
 
     * {
@@ -30,208 +26,177 @@
     body {
       margin: 0;
       padding: 16px;
+      min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--tg-theme-bg-color, var(--bg));
       color: var(--tg-theme-text-color, var(--text));
-      line-height: 1.45;
-    }
-
-    .container {
-      max-width: 720px;
-      margin: 0 auto;
       display: flex;
-      flex-direction: column;
-      gap: 14px;
+      align-items: center;
+      justify-content: center;
     }
 
-    .card {
+    .panel {
+      width: 100%;
+      max-width: 560px;
       background: var(--tg-theme-secondary-bg-color, var(--card));
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px 18px;
-      box-shadow: var(--shadow);
+      padding: 22px 20px 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
     }
 
-    .header-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
+    .top-header {
+      text-align: center;
+      margin-bottom: 18px;
     }
 
-    .title-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+    .top-icon {
+      font-size: 2rem;
+      line-height: 1.1;
+      margin-bottom: 6px;
     }
 
     h1 {
       margin: 0;
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 700;
-      letter-spacing: -0.01em;
+      color: var(--text);
     }
 
     .subtitle {
-      font-size: 0.82rem;
+      margin-top: 3px;
+      font-size: 0.78rem;
       color: var(--muted);
     }
 
-    .btn {
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .tile-btn {
       appearance: none;
-      border: 1px solid transparent;
-      border-radius: 8px;
-      padding: 8px 13px;
-      font-size: 0.88rem;
-      font-weight: 600;
+      background: var(--tile-bg);
+      border: 1px solid var(--tile-border);
+      border-radius: 10px;
+      padding: 18px 12px;
       cursor: pointer;
-      display: inline-flex;
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      text-decoration: none;
-      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
-    }
-
-    .btn:active {
-      transform: translateY(1px);
-    }
-
-    .btn-home {
-      background: var(--soft-bg);
+      gap: 7px;
       color: var(--text);
-      border-color: var(--border);
-      font-size: 0.82rem;
-      padding: 6px 11px;
-    }
-
-    .btn-home:hover {
-      background: #e2e8f0;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #ffffff;
-    }
-
-    .btn-primary:hover {
-      background: var(--primary-hover);
-    }
-
-    .btn-secondary {
-      background: var(--soft-bg);
-      color: var(--text);
-      border-color: var(--border);
-    }
-
-    .btn-secondary:hover {
-      background: #e2e8f0;
-    }
-
-    .btn-outline-active {
-      background: var(--accent-bg);
-      color: var(--primary);
-      border-color: var(--accent-border);
-    }
-
-    .user-banner {
-      background: var(--soft-bg);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 9px 12px;
       font-size: 0.86rem;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
+      font-weight: 600;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.06s ease;
     }
 
-    .user-badge {
-      font-size: 0.76rem;
-      color: var(--muted);
-      background: #ffffff;
-      border: 1px solid var(--border);
-      padding: 2px 8px;
-      border-radius: 999px;
+    .tile-btn:hover {
+      background: var(--tile-hover);
+      border-color: #cbd5e1;
     }
 
-    .actions-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
+    .tile-btn:active {
+      transform: scale(0.99);
     }
 
-    .actions-row .btn {
-      flex: 1 1 auto;
-      min-width: 140px;
+    .tile-btn.active-tile {
+      border-color: #93c5fd;
+      background: #f8fbff;
     }
 
-    .section-card h2 {
-      margin: 0 0 10px 0;
-      font-size: 1rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .tile-icon {
+      font-size: 1.25rem;
+      line-height: 1;
     }
 
-    .placeholder-box {
-      border: 1px dashed #cbd5e1;
-      background: var(--soft-bg);
+    .guide-box {
+      display: none;
+      margin-bottom: 10px;
+      padding: 12px 14px;
       border-radius: 10px;
-      padding: 14px 16px;
+      border: 1px dashed #cbd5e1;
+      background: #f8fafc;
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.84rem;
+      text-align: center;
     }
 
-    @media (max-width: 520px) {
+    .guide-box.visible {
+      display: block;
+    }
+
+    .close-btn {
+      width: 100%;
+      appearance: none;
+      background: #f8fafc;
+      border: 1px solid var(--tile-border);
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .close-btn:hover {
+      background: #eef2f6;
+    }
+
+    @media (max-width: 420px) {
       body {
         padding: 10px;
       }
-      .card {
-        padding: 14px;
+      .panel {
+        padding: 18px 14px 16px;
       }
-      .actions-row .btn {
-        width: 100%;
+      .tile-btn {
+        padding: 15px 10px;
+        font-size: 0.82rem;
       }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <section class="card">
-      <div class="header-bar">
-        <div class="title-wrap">
-          <h1>Area Personale</h1>
-          <span class="subtitle">Gestione personale rinnovi, scadenze e guide</span>
-        </div>
-        <button type="button" class="btn btn-home" onclick="vaiHome()">&#8592; Home (index.html)</button>
-      </div>
+  <main class="panel">
+    <header class="top-header">
+      <div class="top-icon">👤</div>
+      <h1>Area Personale</h1>
+      <div class="subtitle" id="subInfo">Gestione personale rinnovi, scadenze e guide</div>
+    </header>
 
-      <div class="user-banner" id="userBanner">
-        <span id="userInfoText">Utente: Utente Test (ID: 129937740)</span>
-        <span class="user-badge" id="envBadge">Sessione attiva</span>
-      </div>
+    <div class="grid-2x2">
+      <button type="button" class="tile-btn" onclick="apriRinnovi()">
+        <span class="tile-icon">🔄</span>
+        <span>Rinnovi Personali</span>
+      </button>
 
-      <div class="actions-row">
-        <button type="button" class="btn btn-primary" onclick="apriModulo('rinnovi')">Rinnovi Personali</button>
-        <button type="button" class="btn btn-secondary" onclick="apriModulo('scadenzario')">Scadenzario Personale</button>
-        <button type="button" class="btn btn-outline-active" onclick="apriModulo('guide')">Guide</button>
-      </div>
-    </section>
+      <button type="button" class="tile-btn" onclick="apriScadenzario()">
+        <span class="tile-icon">📅</span>
+        <span>Scadenzario Personale</span>
+      </button>
 
-    <section class="card section-card" id="sezioneGuide">
-      <h2>Guide</h2>
-      <div class="placeholder-box" id="guideContent">
-        Modulo / form Guide in allestimento (da completare).
-      </div>
-    </section>
-  </div>
+      <button type="button" class="tile-btn" id="btnGuide" onclick="toggleGuide()">
+        <span class="tile-icon">📖</span>
+        <span>Guide</span>
+      </button>
+
+      <button type="button" class="tile-btn" onclick="vaiHome()">
+        <span class="tile-icon">🏠</span>
+        <span>Home</span>
+      </button>
+    </div>
+
+    <div class="guide-box" id="guideBox">
+      Modulo / form Guide in allestimento (da completare).
+    </div>
+
+    <button type="button" class="close-btn" onclick="chiudiModulo()">✕ Chiudi</button>
+  </main>
 
   <script>
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -243,11 +208,14 @@
     const qs = new URLSearchParams(window.location.search);
     const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
 
-    const userId = qs.get("user_id") || qs.get("telegram_id") || (tgUser && tgUser.id) || "129937740";
-    const nomeUtente = qs.get("nome") || (tgUser && [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")) || "Utente Test";
+    const userId = qs.get("user_id") || qs.get("telegram_id") || (tgUser && tgUser.id) || "";
+    const nomeUtente = qs.get("nome") || (tgUser && [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")) || "";
 
-    document.getElementById("userInfoText").textContent = `Utente: ${nomeUtente} (ID: ${userId})`;
-    document.getElementById("envBadge").textContent = tg && tg.initData ? "Telegram WebApp" : "Browser / Test";
+    if (userId || nomeUtente) {
+      const labelNome = nomeUtente || "Utente";
+      const labelId = userId ? ` · ID: ${userId}` : "";
+      document.getElementById("subInfo").textContent = `${labelNome}${labelId} — Gestione personale rinnovi, scadenze e guide`;
+    }
 
     function buildQueryString() {
       const params = new URLSearchParams();
@@ -262,21 +230,30 @@
       return str ? `?${str}` : "";
     }
 
+    function apriRinnovi() {
+      window.location.href = `RinnoviPers.html${buildQueryString()}`;
+    }
+
+    function apriScadenzario() {
+      window.location.href = `scadenzario_personale.html${buildQueryString()}`;
+    }
+
+    function toggleGuide() {
+      const box = document.getElementById("guideBox");
+      const btn = document.getElementById("btnGuide");
+      const isVisible = box.classList.toggle("visible");
+      btn.classList.toggle("active-tile", isVisible);
+    }
+
     function vaiHome() {
       window.location.href = `index.html${buildQueryString()}`;
     }
 
-    function apriModulo(tipo) {
-      const query = buildQueryString();
-      if (tipo === "rinnovi") {
-        window.location.href = `RinnoviPers.html${query}`;
-      } else if (tipo === "scadenzario") {
-        window.location.href = `scadenzario_personale.html${query}`;
-      } else if (tipo === "guide") {
-        const box = document.getElementById("sezioneGuide");
-        if (box) {
-          box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        }
+    function chiudiModulo() {
+      if (tg && typeof tg.close === "function") {
+        tg.close();
+      } else {
+        vaiHome();
       }
     }
   </script>
