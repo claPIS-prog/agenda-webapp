@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nuovo Nominativo</title>
+  <title>Nominativo</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     body {
@@ -377,13 +377,35 @@
       server: ["/api/servers"],
       reseller: ["/api/resellers"],
       procuratore: ["/api/procuratori"],
-      applicazione: ["/api/apk"],
+      applicazione: ["/api/credenziali"],
       dispositivo: ["/api/dispositivi"],
       sistema_operativo: ["/api/sistemi_operativi"],
       buffett: ["/api/buffett"],
       operatore_it: ["/api/operatori_it"],
       metodo_pagamento: ["/api/metodi_pagamento"]
     };
+
+    function authQuery() {
+      const p = new URLSearchParams();
+      if (telegramId) p.set("telegram_id", String(telegramId));
+      if (userIdParam) p.set("user_id", String(userIdParam));
+      if (nomeParam) p.set("nome", String(nomeParam));
+      return p.toString();
+    }
+
+    function apiUrl(path) {
+      const q = authQuery();
+      if (!q) return `${API_BASE}${path}`;
+      return `${API_BASE}${path}${path.includes("?") ? "&" : "?"}${q}`;
+    }
+
+    function authHeaders(extra = {}) {
+      const h = { Accept: "application/json", ...extra };
+      if (tg && tg.initData) {
+        h["X-Telegram-Init-Data"] = tg.initData;
+      }
+      return h;
+    }
 
     function mostraMessaggio(testo, tipo = "ok") {
       msgEl.textContent = testo;
@@ -406,13 +428,16 @@
       return Number.isFinite(num) ? num : null;
     }
 
-    function extractOptionLabel(item) {
+    function extractOptionLabel(item, fieldId = "") {
       if (typeof item === "string" || typeof item === "number") {
         return String(item).trim();
       }
       if (!item || typeof item !== "object") return "";
+      if (fieldId === "applicazione" && item.nominativo !== undefined && item.nominativo !== null && String(item.nominativo).trim() !== "") {
+        return String(item.nominativo).trim();
+      }
       const candidates = [
-        "apk", "applicazione", "applicazioni", "nome", "server", "nome_server",
+        "nominativo", "applicazione", "applicazioni", "apk", "nome", "server", "nome_server",
         "valore", "label", "titolo", "descrizione", "reseller", "procuratore",
         "dispositivo", "sistema_operativo", "buffett", "operatore_it", "metodo_pagamento"
       ];
@@ -435,7 +460,7 @@
 
       for (const url of urls) {
         try {
-          const r = await fetch(url, { headers: { Accept: "application/json" } });
+          const r = await fetch(apiUrl(url), { headers: authHeaders() });
           if (!r.ok) continue;
           const data = await r.json();
           const rows = Array.isArray(data)
@@ -446,7 +471,7 @@
 
           const existing = new Set(Array.from(selectEl.options).map(o => o.value));
           for (const row of rows) {
-            const label = extractOptionLabel(row);
+            const label = extractOptionLabel(row, selectId);
             if (label && !existing.has(label)) {
               existing.add(label);
               const opt = document.createElement("option");
@@ -495,9 +520,9 @@
       }
 
       try {
-        const r = await fetch(`${API_BASE}/api/azione`, {
+        const r = await fetch(apiUrl("/api/azione"), {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: authHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({
             telegram_id: telegramId || undefined,
             user_id: userIdParam || undefined,
@@ -515,11 +540,8 @@
     });
 
     function tornaLista() {
-      const params = new URLSearchParams();
-      if (telegramId) params.set("telegram_id", String(telegramId));
-      if (userIdParam) params.set("user_id", String(userIdParam));
-      if (nomeParam) params.set("nome", String(nomeParam));
-      const query = params.toString() ? `?${params.toString()}` : "";
+      const q = authQuery();
+      const query = q ? `?${q}` : "";
       window.location.href = `elenco.html${query}`;
     }
 
