@@ -314,7 +314,11 @@
     const searchInput = document.getElementById("search");
 
     function getAuthHeaders() {
-      const headers = { Accept: "application/json", "Content-Type": "application/json" };
+      const headers = {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "Cache-Control": "no-cache"
+      };
       try {
         if (tg && tg.initData) {
           headers["X-Telegram-Init-Data"] = tg.initData;
@@ -375,6 +379,15 @@
       return it.nominativo || it.nome || it.cliente || it.user_id || "Senza nominativo";
     }
 
+    function ordinaRecentiInAlto(arr) {
+      const copy = [...arr];
+      const hasNumericId = copy.some((x) => x && x.id !== undefined && x.id !== null && !Number.isNaN(Number(x.id)));
+      if (hasNumericId) {
+        copy.sort((a, b) => Number(b?.id ?? 0) - Number(a?.id ?? 0));
+      }
+      return copy;
+    }
+
     function formattaDataIT(str) {
       if (!str) return "-";
       const s = String(str).trim();
@@ -416,6 +429,7 @@
       listaDiv.innerHTML = "<div class='empty-box'>Caricamento in corso...</div>";
 
       let trovate = null;
+      let endpointUsato = "";
       for (const endpoint of ["/api/contatti", "/api/nominativi"]) {
         try {
           const r = await fetch(buildApiUrl(endpoint), { headers: getAuthHeaders() });
@@ -424,26 +438,28 @@
           const arr = estraiArray(data);
           if (Array.isArray(arr)) {
             trovate = arr;
+            endpointUsato = endpoint;
             if (arr.length > 0) break;
           }
         } catch (err) {}
       }
 
       if (trovate !== null) {
-        contatti = trovate;
+        contatti = ordinaRecentiInAlto(trovate);
         aggiornaCache(contatti);
         popolaDatalistNominativi(contatti);
         filtra();
+        console.log("[elenco.html] Caricati", contatti.length, "record da", endpointUsato);
         return;
       }
 
       try {
         const cached = sessionStorage.getItem("nominativi_cache") || localStorage.getItem("nominativi_cache");
         if (cached) {
-          contatti = estraiArray(JSON.parse(cached));
+          contatti = ordinaRecentiInAlto(estraiArray(JSON.parse(cached)));
           popolaDatalistNominativi(contatti);
           filtra();
-          mostraBanner("Mostrati i dati salvati in cache locale.", true);
+          mostraBanner("Mostrati i dati salvati in cache locale (API non raggiungibile).", true);
           return;
         }
       } catch (e) {}
