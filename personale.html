@@ -215,12 +215,47 @@
 
     const userId = qs.get("user_id") || qs.get("telegram_id") || (tgUser && tgUser.id) || "";
     const nomeUtente = qs.get("nome") || (tgUser && [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")) || "";
+    const isAdminParam = qs.get("is_admin");
 
     if (userId || nomeUtente) {
       const labelNome = nomeUtente || "Utente";
       const labelId = userId ? ` · ID: ${userId}` : "";
       document.getElementById("subInfo").textContent = `${labelNome}${labelId} — Gestione personale rinnovi, scadenze e guide`;
     }
+
+    let isAdminUser = isAdminParam === "1" || isAdminParam === "true";
+
+    async function rilevaRuolo() {
+      if (isAdminParam === "1" || isAdminParam === "true") {
+        isAdminUser = true;
+        return;
+      }
+      if (isAdminParam === "0" || isAdminParam === "false") {
+        isAdminUser = false;
+        return;
+      }
+      if (!userId) {
+        isAdminUser = false;
+        return;
+      }
+      try {
+        const res = await fetch(`/api/amici?nocache=${Date.now()}`, {
+          headers: tg && tg.initData ? { "X-Telegram-Init-Data": tg.initData } : {}
+        });
+        if (!res.ok) {
+          isAdminUser = false;
+          return;
+        }
+        const lista = await res.json();
+        const items = Array.isArray(lista) ? lista : (Array.isArray(lista?.items) ? lista.items : []);
+        const trovatoAmico = items.some((a) => String(a.telegram_id ?? "").trim() === String(userId).trim());
+        isAdminUser = !trovatoAmico;
+      } catch (_) {
+        isAdminUser = false;
+      }
+    }
+
+    rilevaRuolo();
 
     function buildQueryString() {
       const params = new URLSearchParams();
@@ -255,7 +290,8 @@
     }
 
     function vaiHome() {
-      window.location.href = `index.html${buildQueryString()}`;
+      const target = isAdminUser ? "index.html" : "personale.html";
+      window.location.href = `${target}${buildQueryString()}`;
     }
 
     function chiudiModulo() {
