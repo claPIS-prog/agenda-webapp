@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Credenziali Personali - AgendaGest</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --soft: #f8fafc;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--tg-theme-bg-color, var(--bg));
+      color: var(--tg-theme-text-color, var(--text));
+      line-height: 1.45;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--tg-theme-secondary-bg-color, var(--card));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: #e2e8f0;
+    }
+
+    .record-card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .record-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .record-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .record-link {
+      font-size: 0.83rem;
+      color: var(--primary);
+      margin-bottom: 6px;
+      word-break: break-all;
+    }
+
+    .record-link a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .record-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .expired {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .valid {
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .record-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-action {
+      flex: 1 1 140px;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-open {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-open:hover {
+      background: var(--primary-hover);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+    }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    @media (max-width: 540px) {
+      body {
+        padding: 10px;
+      }
+      .card {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">⏳ Caricamento...</div>
+
+  <div class="container">
+    <section class="card">
+      <div class="top-header">
+        <div class="title-wrap">
+          <span>🔐</span>
+          <h1>Credenziali</h1>
+          <span class="badge" id="total-badge">Totale: 0</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn" onclick="caricaDati()">🔄 Aggiorna</button>
+          <button type="button" class="btn" onclick="tornaPersonale()">← Personale</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div id="list-container"></div>
+    </section>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const qs = new URLSearchParams(window.location.search);
+    const telegramId = qs.get("telegram_id") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || "";
+    const userIdParam = qs.get("user_id") || telegramId || "";
+    const nomeParam = qs.get("nome") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || "";
+
+    let records = [];
+
+    function tornaPersonale() {
+      const p = new URLSearchParams();
+      if (telegramId) p.set("telegram_id", String(telegramId));
+      if (userIdParam) p.set("user_id", String(userIdParam));
+      if (nomeParam) p.set("nome", String(nomeParam));
+      window.location.href = `personale.html${p.toString() ? "?" + p.toString() : ""}`;
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "-";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleDateString("it-IT") + ", " + d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    async function caricaDati() {
+      document.getElementById("loading").style.display = "flex";
+      try {
+        const res = await fetch("/api/credenziali?nocache=" + Date.now(), {
+          headers: { Accept: "application/json" }
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        records = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+        renderLista();
+      } catch (e) {
+        document.getElementById("list-container").innerHTML =
+          `<div class="empty-state">❌ Errore: ${escapeHtml(e.message)}</div>`;
+      } finally {
+        document.getElementById("loading").style.display = "none";
+      }
+    }
+
+    function renderLista() {
+      const container = document.getElementById("list-container");
+      document.getElementById("total-badge").textContent = "Totale: " + records.length;
+
+      if (!records.length) {
+        container.innerHTML = `<div class="empty-state">Nessun record disponibile.</div>`;
+        return;
+      }
+
+      container.innerHTML = records.map(r => {
+        const scaduta = r.scadenza && new Date(r.scadenza) < new Date();
+        const scadClass = scaduta ? "expired" : "valid";
+        const safeLink = r.link ? escapeHtml(r.link) : "";
+        return `
+          <div class="record-card">
+            <div class="record-title">${escapeHtml(r.nome_file || "Senza nome")}</div>
+            ${safeLink ? `<div class="record-link">Link: <a href="${safeLink}" target="_blank" rel="noopener noreferrer">${safeLink}</a></div>` : ""}
+            <div class="record-meta">
+              ${r.scadenza ? `<span class="${scadClass}">📅 Scadenza Upload: ${escapeHtml(r.scadenza)}</span> · ` : ""}
+              Creato: ${escapeHtml(formatDate(r.creato_il))}
+              ${r.nominativo ? `<br>🔐 Servizio: <b>${escapeHtml(r.nominativo)}</b>` : ""}
+              ${r.informazioni ? `<br>📝 ${escapeHtml(r.informazioni)}` : ""}
+            </div>
+            <div class="record-actions">
+              ${safeLink ? `<button type="button" class="btn-action btn-open" onclick="window.open('${safeLink}','_blank','noopener,noreferrer')">📥 Apri/Scarica</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    caricaDati();
+  </script>
+</body>
+</html>
