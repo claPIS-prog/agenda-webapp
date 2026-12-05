@@ -46,13 +46,6 @@ def _ensure_schema(cur: Any) -> None:
     cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS note TEXT NOT NULL DEFAULT '';")
     cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();")
     cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();")
-    cur.execute(
-        """
-        INSERT INTO resellers (nominativo, codice, ruolo, attivo)
-        VALUES ('Claudio', 'RES-01', 'Reseller', TRUE), ('Marco', 'RES-02', 'Reseller', TRUE)
-        ON CONFLICT (nominativo) DO NOTHING;
-        """
-    )
 
 
 def _row_to_dict(r: Any) -> dict[str, Any]:
@@ -192,48 +185,89 @@ async def crea_reseller(payload: dict, request: Request):
             _ensure_schema(cur)
             cur.execute(
                 """
-                INSERT INTO resellers (
-                    nominativo, codice, ruolo, telegram_id, telegram_username,
-                    telefono, whatsapp, email, canale_telegram, canale_email,
-                    canale_sms, canale_whatsapp, attivo, note
-                )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (nominativo) DO UPDATE SET
-                    codice = EXCLUDED.codice,
-                    ruolo = EXCLUDED.ruolo,
-                    telegram_id = EXCLUDED.telegram_id,
-                    telegram_username = EXCLUDED.telegram_username,
-                    telefono = EXCLUDED.telefono,
-                    whatsapp = EXCLUDED.whatsapp,
-                    email = EXCLUDED.email,
-                    canale_telegram = EXCLUDED.canale_telegram,
-                    canale_email = EXCLUDED.canale_email,
-                    canale_sms = EXCLUDED.canale_sms,
-                    canale_whatsapp = EXCLUDED.canale_whatsapp,
-                    attivo = EXCLUDED.attivo,
-                    note = EXCLUDED.note,
-                    updated_at = NOW()
-                RETURNING id, nominativo, codice, ruolo, telegram_id, telegram_username,
-                          telefono, whatsapp, email, canale_telegram, canale_email,
-                          canale_sms, canale_whatsapp, attivo, note, created_at, updated_at;
+                SELECT id FROM resellers
+                WHERE LOWER(TRIM(COALESCE(nominativo, ''))) = LOWER(%s)
+                ORDER BY id ASC
+                LIMIT 1;
                 """,
-                (
-                    d["nominativo"],
-                    d["codice"],
-                    d["ruolo"],
-                    d["telegram_id"],
-                    d["telegram_username"],
-                    d["telefono"],
-                    d["whatsapp"],
-                    d["email"],
-                    d["canale_telegram"],
-                    d["canale_email"],
-                    d["canale_sms"],
-                    d["canale_whatsapp"],
-                    d["attivo"],
-                    d["note"],
-                ),
+                (d["nominativo"],),
             )
+            esistente = cur.fetchone()
+            esistente_id = _estrai_id(esistente)
+
+            if esistente_id is not None:
+                cur.execute(
+                    """
+                    UPDATE resellers SET
+                        nominativo = %s,
+                        codice = %s,
+                        ruolo = %s,
+                        telegram_id = %s,
+                        telegram_username = %s,
+                        telefono = %s,
+                        whatsapp = %s,
+                        email = %s,
+                        canale_telegram = %s,
+                        canale_email = %s,
+                        canale_sms = %s,
+                        canale_whatsapp = %s,
+                        attivo = %s,
+                        note = %s,
+                        updated_at = NOW()
+                    WHERE id = %s
+                    RETURNING id, nominativo, codice, ruolo, telegram_id, telegram_username,
+                              telefono, whatsapp, email, canale_telegram, canale_email,
+                              canale_sms, canale_whatsapp, attivo, note, created_at, updated_at;
+                    """,
+                    (
+                        d["nominativo"],
+                        d["codice"],
+                        d["ruolo"],
+                        d["telegram_id"],
+                        d["telegram_username"],
+                        d["telefono"],
+                        d["whatsapp"],
+                        d["email"],
+                        d["canale_telegram"],
+                        d["canale_email"],
+                        d["canale_sms"],
+                        d["canale_whatsapp"],
+                        d["attivo"],
+                        d["note"],
+                        esistente_id,
+                    ),
+                )
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO resellers (
+                        nominativo, codice, ruolo, telegram_id, telegram_username,
+                        telefono, whatsapp, email, canale_telegram, canale_email,
+                        canale_sms, canale_whatsapp, attivo, note
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id, nominativo, codice, ruolo, telegram_id, telegram_username,
+                              telefono, whatsapp, email, canale_telegram, canale_email,
+                              canale_sms, canale_whatsapp, attivo, note, created_at, updated_at;
+                    """,
+                    (
+                        d["nominativo"],
+                        d["codice"],
+                        d["ruolo"],
+                        d["telegram_id"],
+                        d["telegram_username"],
+                        d["telefono"],
+                        d["whatsapp"],
+                        d["email"],
+                        d["canale_telegram"],
+                        d["canale_email"],
+                        d["canale_sms"],
+                        d["canale_whatsapp"],
+                        d["attivo"],
+                        d["note"],
+                    ),
+                )
+
             row = cur.fetchone()
             conn.commit()
             record = _row_to_dict(row)
