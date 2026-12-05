@@ -379,13 +379,13 @@
       return it.nominativo || it.nome || it.cliente || it.user_id || "Senza nominativo";
     }
 
-    function ordinaRecentiInAlto(arr) {
-      const copy = [...arr];
-      const hasNumericId = copy.some((x) => x && x.id !== undefined && x.id !== null && !Number.isNaN(Number(x.id)));
-      if (hasNumericId) {
-        copy.sort((a, b) => Number(b?.id ?? 0) - Number(a?.id ?? 0));
-      }
-      return copy;
+    function ordinaAlfabetico(arr) {
+      return [...arr].sort((a, b) =>
+        String(leggiNome(a)).trim().localeCompare(String(leggiNome(b)).trim(), "it", {
+          sensitivity: "base",
+          numeric: true
+        })
+      );
     }
 
     function formattaDataIT(str) {
@@ -420,7 +420,7 @@
           unici.push(nome);
         }
       }
-      unici.sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }));
+      unici.sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base", numeric: true }));
       dl.innerHTML = unici.map((n) => `<option value="${escapeHtml(n)}"></option>`).join("");
     }
 
@@ -429,7 +429,6 @@
       listaDiv.innerHTML = "<div class='empty-box'>Caricamento in corso...</div>";
 
       let trovate = null;
-      let endpointUsato = "";
       for (const endpoint of ["/api/contatti", "/api/nominativi"]) {
         try {
           const r = await fetch(buildApiUrl(endpoint), { headers: getAuthHeaders() });
@@ -438,25 +437,23 @@
           const arr = estraiArray(data);
           if (Array.isArray(arr)) {
             trovate = arr;
-            endpointUsato = endpoint;
             if (arr.length > 0) break;
           }
         } catch (err) {}
       }
 
       if (trovate !== null) {
-        contatti = ordinaRecentiInAlto(trovate);
+        contatti = ordinaAlfabetico(trovate);
         aggiornaCache(contatti);
         popolaDatalistNominativi(contatti);
         filtra();
-        console.log("[elenco.html] Caricati", contatti.length, "record da", endpointUsato);
         return;
       }
 
       try {
         const cached = sessionStorage.getItem("nominativi_cache") || localStorage.getItem("nominativi_cache");
         if (cached) {
-          contatti = ordinaRecentiInAlto(estraiArray(JSON.parse(cached)));
+          contatti = ordinaAlfabetico(estraiArray(JSON.parse(cached)));
           popolaDatalistNominativi(contatti);
           filtra();
           mostraBanner("Mostrati i dati salvati in cache locale (API non raggiungibile).", true);
@@ -556,6 +553,7 @@
         } else {
           contatti = contatti.filter((c) => String(c.id) !== String(id));
         }
+        contatti = ordinaAlfabetico(contatti);
         aggiornaCache(contatti);
         popolaDatalistNominativi(contatti);
         filtra();
@@ -571,10 +569,10 @@
         render(contatti);
         return;
       }
-      render(contatti.filter((c) =>
+      render(ordinaAlfabetico(contatti.filter((c) =>
         (leggiNome(c) && leggiNome(c).toLowerCase().includes(q)) ||
         (c.user_id && String(c.user_id).toLowerCase().includes(q))
-      ));
+      )));
     }
 
     function nuovoNominativo() {
@@ -721,7 +719,9 @@
       }
 
       contatti[idxCorrente] = aggiornato;
+      contatti = ordinaAlfabetico(contatti);
       aggiornaCache(contatti);
+      popolaDatalistNominativi(contatti);
       filtra();
       chiudiModale("modalModifica");
       mostraBanner(ok ? "Nominativo modificato e salvato su server." : "Nominativo aggiornato in elenco.", true);
