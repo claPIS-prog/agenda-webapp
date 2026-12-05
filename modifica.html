@@ -14,7 +14,7 @@
       color: var(--tg-theme-text-color, #111827);
     }
     .card {
-      max-width: 680px;
+      max-width: 780px;
       margin: 0 auto;
       background: var(--tg-theme-secondary-bg-color, #ffffff);
       border: 1px solid #d1d5db;
@@ -25,6 +25,14 @@
     h1 {
       margin: 0 0 14px 0;
       font-size: 1.25rem;
+    }
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #374151;
+      margin: 14px 0 8px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e5e7eb;
     }
     .row {
       display: grid;
@@ -38,23 +46,27 @@
     }
     label {
       display: block;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
       margin-bottom: 4px;
     }
-    input, select {
+    input, select, textarea {
       width: 100%;
-      padding: 10px;
+      padding: 9px 10px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 15px;
+      font-size: 14px;
       box-sizing: border-box;
       background: var(--tg-theme-bg-color, #ffffff);
       color: var(--tg-theme-text-color, #111827);
     }
+    textarea {
+      min-height: 68px;
+      resize: vertical;
+    }
     .msg {
       margin-bottom: 12px;
-      padding: 8px 10px;
+      padding: 9px 12px;
       border-radius: 8px;
       font-size: 0.9rem;
       display: none;
@@ -64,7 +76,7 @@
     .actions {
       display: flex;
       gap: 10px;
-      margin-top: 14px;
+      margin-top: 16px;
     }
     button {
       flex: 1;
@@ -77,7 +89,7 @@
     }
     .btn-save { background: #1769aa; color: #fff; }
     .btn-back { background: #64748b; color: #fff; }
-    @media (max-width: 540px) {
+    @media (max-width: 560px) {
       .row { grid-template-columns: 1fr; }
     }
   </style>
@@ -90,6 +102,7 @@
     <form id="editForm">
       <input type="hidden" id="id" name="id" />
 
+      <div class="section-title">Dati Principali e Contatti</div>
       <div class="full">
         <label for="nominativo">Nominativo *</label>
         <input type="text" id="nominativo" name="nominativo" required />
@@ -119,6 +132,29 @@
 
       <div class="row">
         <div>
+          <label for="telefono">Telefono</label>
+          <input type="text" id="telefono" name="telefono" />
+        </div>
+        <div>
+          <label for="residenza">Residenza</label>
+          <input type="text" id="residenza" name="residenza" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="citta">Città</label>
+          <input type="text" id="citta" name="citta" />
+        </div>
+        <div>
+          <label for="genere">Genere</label>
+          <input type="text" id="genere" name="genere" />
+        </div>
+      </div>
+
+      <div class="section-title">Servizio, Server e VPN</div>
+      <div class="row">
+        <div>
           <label for="server">Server</label>
           <input type="text" id="server" name="server" />
         </div>
@@ -134,45 +170,163 @@
           <input type="text" id="procuratore" name="procuratore" />
         </div>
         <div>
+          <label for="fornitore">Fornitore</label>
+          <input type="text" id="fornitore" name="fornitore" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="uso_vpn">Uso VPN</label>
+          <select id="uso_vpn" name="uso_vpn">
+            <option value="0">No</option>
+            <option value="1">Si</option>
+          </select>
+        </div>
+        <div>
+          <label for="quale_vpn">Quale VPN</label>
+          <input type="text" id="quale_vpn" name="quale_vpn" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="vpn">VPN</label>
+          <input type="text" id="vpn" name="vpn" />
+        </div>
+        <div>
+          <label for="apk_utilizzata">APK Utilizzata</label>
+          <input type="text" id="apk_utilizzata" name="apk_utilizzata" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="applicazioni">Applicazioni</label>
+          <input type="text" id="applicazioni" name="applicazioni" />
+        </div>
+        <div>
+          <label for="dispositivo">Dispositivo</label>
+          <input type="text" id="dispositivo" name="dispositivo" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="dispositivi">Dispositivi</label>
+          <input type="text" id="dispositivi" name="dispositivi" />
+        </div>
+        <div>
+          <label for="sistema_operativo">Sistema Operativo</label>
+          <input type="text" id="sistema_operativo" name="sistema_operativo" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="pacchetto">Pacchetto</label>
+          <input type="text" id="pacchetto" name="pacchetto" />
+        </div>
+        <div>
+          <label for="buffett">Buffett</label>
+          <input type="text" id="buffett" name="buffett" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="tipo_linea">Tipo Linea</label>
+          <input type="text" id="tipo_linea" name="tipo_linea" />
+        </div>
+        <div>
+          <label for="linea">Linea</label>
+          <input type="text" id="linea" name="linea" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="tipo">Tipo</label>
+          <input type="text" id="tipo" name="tipo" />
+        </div>
+        <div>
+          <label for="operatore_it">Operatore IT</label>
+          <input type="text" id="operatore_it" name="operatore_it" />
+        </div>
+      </div>
+
+      <div class="section-title">Pagamenti, Date e Note</div>
+      <div class="row">
+        <div>
           <label for="prezzo">Prezzo (€)</label>
-          <input type="text" id="prezzo" name="prezzo" />
+          <input type="number" step="any" id="prezzo" name="prezzo" />
+        </div>
+        <div>
+          <label for="prezzo_concorrenza">Prezzo Concorrenza</label>
+          <input type="number" step="any" id="prezzo_concorrenza" name="prezzo_concorrenza" />
         </div>
       </div>
 
       <div class="row">
         <div>
           <label for="cadenza">Cadenza</label>
-          <select id="cadenza" name="cadenza">
-            <option value="Mensile">Mensile</option>
-            <option value="Bimestrale">Bimestrale</option>
-            <option value="Trimestrale">Trimestrale</option>
-            <option value="Semestrale">Semestrale</option>
-            <option value="Annuale">Annuale</option>
-          </select>
+          <input type="text" id="cadenza" name="cadenza" />
         </div>
         <div>
-          <label for="uso_vpn">Uso VPN</label>
-          <select id="uso_vpn" name="uso_vpn">
-            <option value="No">No</option>
-            <option value="Si">Si</option>
-          </select>
+          <label for="tipo_pagamento">Tipo Pagamento</label>
+          <input type="text" id="tipo_pagamento" name="tipo_pagamento" />
         </div>
-      </div>
-
-      <div class="full">
-        <label for="quale_vpn">Quale VPN</label>
-        <input type="text" id="quale_vpn" name="quale_vpn" />
       </div>
 
       <div class="row">
         <div>
-          <label for="citta">Città</label>
-          <input type="text" id="citta" name="citta" />
+          <label for="metodo_pagamento">Metodo Pagamento</label>
+          <input type="text" id="metodo_pagamento" name="metodo_pagamento" />
         </div>
         <div>
-          <label for="cap">CAP</label>
-          <input type="text" id="cap" name="cap" />
+          <label for="modalita_pagamento">Modalità Pagamento</label>
+          <input type="text" id="modalita_pagamento" name="modalita_pagamento" />
         </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="data_iscrizione">Data Iscrizione</label>
+          <input type="text" id="data_iscrizione" name="data_iscrizione" />
+        </div>
+        <div>
+          <label for="data">Data</label>
+          <input type="text" id="data" name="data" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="data_fine">Data Fine</label>
+          <input type="text" id="data_fine" name="data_fine" />
+        </div>
+        <div>
+          <label for="scadenza">Scadenza</label>
+          <input type="text" id="scadenza" name="scadenza" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="creato_il">Creato Il</label>
+          <input type="text" id="creato_il" name="creato_il" />
+        </div>
+        <div></div>
+      </div>
+
+      <div class="full">
+        <label for="informazioni">Informazioni</label>
+        <textarea id="informazioni" name="informazioni"></textarea>
+      </div>
+
+      <div class="full">
+        <label for="note">Note</label>
+        <textarea id="note" name="note"></textarea>
       </div>
 
       <div class="actions">
@@ -195,6 +349,46 @@
     const msgEl = document.getElementById("msg");
     let recordOriginale = {};
 
+    const TEXT_FIELDS = [
+      "nominativo",
+      "user_id",
+      "password",
+      "cellulare",
+      "whatsapp",
+      "telefono",
+      "residenza",
+      "citta",
+      "genere",
+      "server",
+      "reseller",
+      "procuratore",
+      "fornitore",
+      "quale_vpn",
+      "vpn",
+      "apk_utilizzata",
+      "applicazioni",
+      "dispositivo",
+      "dispositivi",
+      "sistema_operativo",
+      "pacchetto",
+      "buffett",
+      "tipo_linea",
+      "linea",
+      "tipo",
+      "operatore_it",
+      "cadenza",
+      "tipo_pagamento",
+      "metodo_pagamento",
+      "modalita_pagamento",
+      "data_iscrizione",
+      "data",
+      "data_fine",
+      "scadenza",
+      "creato_il",
+      "informazioni",
+      "note"
+    ];
+
     function mostraMessaggio(testo, tipo = "ok") {
       msgEl.textContent = testo;
       msgEl.className = `msg ${tipo}`;
@@ -210,21 +404,20 @@
       return defVal;
     }
 
-    function impostaSelect(selectEl, val, fallback) {
-      const target = String(val || fallback || "").trim();
-      if (!target) return;
-      const exists = Array.from(selectEl.options).some(
-        o => o.value.toLowerCase() === target.toLowerCase()
-      );
-      if (!exists) {
-        const opt = document.createElement("option");
-        opt.value = target;
-        opt.textContent = target;
-        selectEl.appendChild(opt);
-      }
-      selectEl.value = Array.from(selectEl.options).find(
-        o => o.value.toLowerCase() === target.toLowerCase()
-      )?.value || target;
+    function normalizeUsoVpn(val) {
+      if (val === 1 || val === true) return "1";
+      if (val === 0 || val === false || val === undefined || val === null) return "0";
+      const s = String(val).trim().toLowerCase();
+      if (["1", "si", "sì", "true", "yes", "on"].includes(s)) return "1";
+      return "0";
+    }
+
+    function parseNullableNumber(val) {
+      if (val === undefined || val === null) return null;
+      const s = String(val).trim().replace(",", ".");
+      if (s === "") return null;
+      const num = Number(s);
+      return Number.isFinite(num) ? num : null;
     }
 
     function compilaCampi(rec) {
@@ -235,20 +428,21 @@
       recordOriginale = d;
 
       document.getElementById("id").value = pick(d, ["id", "nominativo_id"], targetId);
-      document.getElementById("nominativo").value = pick(d, ["nominativo", "nome", "intestatario"]);
-      document.getElementById("user_id").value = pick(d, ["user_id", "userid", "userId"]);
-      document.getElementById("password").value = pick(d, ["password", "pwd"]);
-      document.getElementById("cellulare").value = pick(d, ["cellulare", "cell", "telefono", "tel"]);
-      document.getElementById("whatsapp").value = pick(d, ["whatsapp", "wa"]);
-      document.getElementById("server").value = pick(d, ["server"]);
-      document.getElementById("reseller").value = pick(d, ["reseller"]);
-      document.getElementById("procuratore").value = pick(d, ["procuratore"]);
-      document.getElementById("prezzo").value = pick(d, ["prezzo", "importo", "costo"]);
-      impostaSelect(document.getElementById("cadenza"), pick(d, ["cadenza", "rinnovo"]), "Mensile");
-      impostaSelect(document.getElementById("uso_vpn"), pick(d, ["uso_vpn", "vpn"]), "No");
-      document.getElementById("quale_vpn").value = pick(d, ["quale_vpn", "vpn_nome", "nome_vpn"]);
-      document.getElementById("citta").value = pick(d, ["citta", "comune"]);
-      document.getElementById("cap").value = pick(d, ["cap"]);
+
+      for (const field of TEXT_FIELDS) {
+        const el = document.getElementById(field);
+        if (el) {
+          el.value = pick(d, [field], "");
+        }
+      }
+
+      const rawPrezzo = pick(d, ["prezzo"], "");
+      document.getElementById("prezzo").value = rawPrezzo !== "" ? rawPrezzo : "";
+
+      const rawPrezzoConc = pick(d, ["prezzo_concorrenza"], "");
+      document.getElementById("prezzo_concorrenza").value = rawPrezzoConc !== "" ? rawPrezzoConc : "";
+
+      document.getElementById("uso_vpn").value = normalizeUsoVpn(pick(d, ["uso_vpn"], 0));
     }
 
     function leggiDaCache() {
@@ -322,24 +516,26 @@
 
     document.getElementById("editForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+
+      const idRaw = document.getElementById("id").value || targetId || null;
+      const idNum = idRaw !== null && String(idRaw).trim() !== "" && !Number.isNaN(Number(idRaw))
+        ? Number(idRaw)
+        : idRaw;
+
       const payload = {
         ...recordOriginale,
-        id: document.getElementById("id").value || targetId || null,
-        nominativo: document.getElementById("nominativo").value.trim(),
-        user_id: document.getElementById("user_id").value.trim(),
-        password: document.getElementById("password").value,
-        cellulare: document.getElementById("cellulare").value.trim(),
-        whatsapp: document.getElementById("whatsapp").value.trim(),
-        server: document.getElementById("server").value.trim(),
-        reseller: document.getElementById("reseller").value.trim(),
-        procuratore: document.getElementById("procuratore").value.trim(),
-        prezzo: document.getElementById("prezzo").value.trim(),
-        cadenza: document.getElementById("cadenza").value,
-        uso_vpn: document.getElementById("uso_vpn").value,
-        quale_vpn: document.getElementById("quale_vpn").value.trim(),
-        citta: document.getElementById("citta").value.trim(),
-        cap: document.getElementById("cap").value.trim()
+        id: idNum,
+        uso_vpn: Number(normalizeUsoVpn(document.getElementById("uso_vpn").value)),
+        prezzo: parseNullableNumber(document.getElementById("prezzo").value),
+        prezzo_concorrenza: parseNullableNumber(document.getElementById("prezzo_concorrenza").value)
       };
+
+      for (const field of TEXT_FIELDS) {
+        const el = document.getElementById(field);
+        if (el) {
+          payload[field] = el.value.trim();
+        }
+      }
 
       try {
         const r = await fetch(`${API_BASE}/api/azione`, {

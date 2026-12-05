@@ -1,408 +1,463 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Nominativo</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    min-height: 100%;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    background: #f5f5f5;
-  }
-  body {
-    padding: 16px;
-  }
-  .container {
-    max-width: 820px;
-    margin: 0 auto;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 20px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-  }
-  .top-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 16px;
-  }
-  h2 {
-    margin: 0;
-    color: #222222;
-    font-size: 20px;
-  }
-  .btn {
-    padding: 9px 14px;
-    border: none;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: bold;
-    cursor: pointer;
-    color: #ffffff;
-    background: #0088cc;
-  }
-  .btn:active { opacity: 0.85; }
-  .btn-green { background: #2e7d32; }
-  .btn-gray { background: #607d8b; }
-  .grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  @media (max-width: 600px) {
-    .grid-2 { grid-template-columns: 1fr; }
-  }
-  .field {
-    margin-bottom: 12px;
-  }
-  .field label {
-    display: block;
-    font-size: 12px;
-    font-weight: bold;
-    color: #334155;
-    margin-bottom: 4px;
-  }
-  .field input, .field select, .field textarea {
-    width: 100%;
-    padding: 9px 11px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    font-size: 14px;
-    color: #1e293b;
-    background: #ffffff;
-  }
-  .field textarea {
-    min-height: 76px;
-    resize: vertical;
-  }
-  .actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 14px;
-    flex-wrap: wrap;
-  }
-  .status-banner {
-    margin-bottom: 14px;
-    padding: 10px 12px;
-    border-radius: 6px;
-    font-size: 13px;
-    display: none;
-  }
-  .status-banner.ok {
-    display: block;
-    background: #e8f5e9;
-    color: #1b5e20;
-    border: 1px solid #a5d6a7;
-  }
-  .status-banner.err {
-    display: block;
-    background: #ffebee;
-    color: #b71c1c;
-    border: 1px solid #ef9a9a;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nuovo Nominativo</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 16px;
+      margin: 0;
+      background: var(--tg-theme-bg-color, #f4f5f7);
+      color: var(--tg-theme-text-color, #111827);
+    }
+    .card {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--tg-theme-secondary-bg-color, #ffffff);
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    h1 {
+      margin: 0 0 14px 0;
+      font-size: 1.25rem;
+    }
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #374151;
+      margin: 14px 0 8px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .full {
+      grid-column: 1 / -1;
+      margin-bottom: 10px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      box-sizing: border-box;
+      background: var(--tg-theme-bg-color, #ffffff);
+      color: var(--tg-theme-text-color, #111827);
+    }
+    textarea {
+      min-height: 68px;
+      resize: vertical;
+    }
+    .msg {
+      margin-bottom: 12px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .msg.ok { display: block; background: #dcfce7; color: #166534; }
+    .msg.err { display: block; background: #fee2e2; color: #991b1b; }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button {
+      flex: 1;
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-save { background: #1769aa; color: #fff; }
+    .btn-back { background: #64748b; color: #fff; }
+    @media (max-width: 560px) {
+      .row { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-<div class="container">
-  <div class="top-bar">
-    <h2>👤 Nominativo</h2>
-    <button type="button" class="btn btn-gray" onclick="vaiListaContatti()">📋 Lista Contatti</button>
+  <div class="card">
+    <h1>➕ Nuovo Nominativo</h1>
+    <div id="msg" class="msg"></div>
+
+    <form id="createForm">
+      <div class="section-title">Dati Principali e Contatti</div>
+      <div class="full">
+        <label for="nominativo">Nominativo *</label>
+        <input type="text" id="nominativo" name="nominativo" required />
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="user_id">UserID</label>
+          <input type="text" id="user_id" name="user_id" />
+        </div>
+        <div>
+          <label for="password">Password</label>
+          <input type="text" id="password" name="password" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="cellulare">Cellulare</label>
+          <input type="text" id="cellulare" name="cellulare" />
+        </div>
+        <div>
+          <label for="whatsapp">WhatsApp</label>
+          <input type="text" id="whatsapp" name="whatsapp" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="telefono">Telefono</label>
+          <input type="text" id="telefono" name="telefono" />
+        </div>
+        <div>
+          <label for="residenza">Residenza</label>
+          <input type="text" id="residenza" name="residenza" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="citta">Città</label>
+          <input type="text" id="citta" name="citta" />
+        </div>
+        <div>
+          <label for="genere">Genere</label>
+          <input type="text" id="genere" name="genere" />
+        </div>
+      </div>
+
+      <div class="section-title">Servizio, Server e VPN</div>
+      <div class="row">
+        <div>
+          <label for="server">Server</label>
+          <input type="text" id="server" name="server" />
+        </div>
+        <div>
+          <label for="reseller">Reseller</label>
+          <input type="text" id="reseller" name="reseller" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="procuratore">Procuratore</label>
+          <input type="text" id="procuratore" name="procuratore" />
+        </div>
+        <div>
+          <label for="fornitore">Fornitore</label>
+          <input type="text" id="fornitore" name="fornitore" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="uso_vpn">Uso VPN</label>
+          <select id="uso_vpn" name="uso_vpn">
+            <option value="0">No</option>
+            <option value="1">Si</option>
+          </select>
+        </div>
+        <div>
+          <label for="quale_vpn">Quale VPN</label>
+          <input type="text" id="quale_vpn" name="quale_vpn" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="vpn">VPN</label>
+          <input type="text" id="vpn" name="vpn" />
+        </div>
+        <div>
+          <label for="apk_utilizzata">APK Utilizzata</label>
+          <input type="text" id="apk_utilizzata" name="apk_utilizzata" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="applicazioni">Applicazioni</label>
+          <input type="text" id="applicazioni" name="applicazioni" />
+        </div>
+        <div>
+          <label for="dispositivo">Dispositivo</label>
+          <input type="text" id="dispositivo" name="dispositivo" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="dispositivi">Dispositivi</label>
+          <input type="text" id="dispositivi" name="dispositivi" />
+        </div>
+        <div>
+          <label for="sistema_operativo">Sistema Operativo</label>
+          <input type="text" id="sistema_operativo" name="sistema_operativo" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="pacchetto">Pacchetto</label>
+          <input type="text" id="pacchetto" name="pacchetto" />
+        </div>
+        <div>
+          <label for="buffett">Buffett</label>
+          <input type="text" id="buffett" name="buffett" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="tipo_linea">Tipo Linea</label>
+          <input type="text" id="tipo_linea" name="tipo_linea" />
+        </div>
+        <div>
+          <label for="linea">Linea</label>
+          <input type="text" id="linea" name="linea" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="tipo">Tipo</label>
+          <input type="text" id="tipo" name="tipo" />
+        </div>
+        <div>
+          <label for="operatore_it">Operatore IT</label>
+          <input type="text" id="operatore_it" name="operatore_it" />
+        </div>
+      </div>
+
+      <div class="section-title">Pagamenti, Date e Note</div>
+      <div class="row">
+        <div>
+          <label for="prezzo">Prezzo (€)</label>
+          <input type="number" step="any" id="prezzo" name="prezzo" />
+        </div>
+        <div>
+          <label for="prezzo_concorrenza">Prezzo Concorrenza</label>
+          <input type="number" step="any" id="prezzo_concorrenza" name="prezzo_concorrenza" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="cadenza">Cadenza</label>
+          <input type="text" id="cadenza" name="cadenza" />
+        </div>
+        <div>
+          <label for="tipo_pagamento">Tipo Pagamento</label>
+          <input type="text" id="tipo_pagamento" name="tipo_pagamento" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="metodo_pagamento">Metodo Pagamento</label>
+          <input type="text" id="metodo_pagamento" name="metodo_pagamento" />
+        </div>
+        <div>
+          <label for="modalita_pagamento">Modalità Pagamento</label>
+          <input type="text" id="modalita_pagamento" name="modalita_pagamento" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="data_iscrizione">Data Iscrizione</label>
+          <input type="text" id="data_iscrizione" name="data_iscrizione" />
+        </div>
+        <div>
+          <label for="data">Data</label>
+          <input type="text" id="data" name="data" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="data_fine">Data Fine</label>
+          <input type="text" id="data_fine" name="data_fine" />
+        </div>
+        <div>
+          <label for="scadenza">Scadenza</label>
+          <input type="text" id="scadenza" name="scadenza" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="creato_il">Creato Il</label>
+          <input type="text" id="creato_il" name="creato_il" />
+        </div>
+        <div></div>
+      </div>
+
+      <div class="full">
+        <label for="informazioni">Informazioni</label>
+        <textarea id="informazioni" name="informazioni"></textarea>
+      </div>
+
+      <div class="full">
+        <label for="note">Note</label>
+        <textarea id="note" name="note"></textarea>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-back" onclick="tornaLista()">⬅️ Elenco</button>
+        <button type="submit" class="btn-save">💾 Salva Nominativo</button>
+      </div>
+    </form>
   </div>
 
-  <div id="statusBanner" class="status-banner"></div>
-
-  <form id="formNominativo" onsubmit="salvaNominativo(event)">
-    <div class="grid-2">
-      <div class="field">
-        <label for="nominativo">Nominativo</label>
-        <input type="text" id="nominativo" name="nominativo" placeholder="Nome e cognome o ragione sociale" required>
-      </div>
-      <div class="field">
-        <label for="stato">Stato</label>
-        <input type="text" id="stato" name="stato" placeholder="Es. Attivo">
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="field">
-        <label for="cellulare">Cellulare</label>
-        <input type="text" id="cellulare" name="cellulare" value="+39" placeholder="+393330123456" oninput="aggiornaWhatsapp()">
-      </div>
-      <div class="field">
-        <label for="whatsapp">Whatsapp</label>
-        <input type="text" id="whatsapp" name="whatsapp" value="https://wa.me/+39" placeholder="https://wa.me/+393330123456" oninput="whatsappManuale = true">
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="field">
-        <label for="email">Email</label>
-        <input type="email" id="email" name="email" placeholder="email@esempio.it">
-      </div>
-      <div class="field">
-        <label for="tipo_linea">Tipo Linea</label>
-        <select id="tipo_linea" name="tipo_linea">
-          <option value="Adsl">Adsl</option>
-          <option value="Connessione dati">Connessione dati</option>
-          <option value="Fibra Mb">Fibra Mb</option>
-          <option value="Fibra Gb">Fibra Gb</option>
-          <option value="Hotspot">Hotspot</option>
-          <option value="Satellitare">Satellitare</option>
-          <option value="WiFi">WiFi</option>
-          <option value="Mista" selected>Mista</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="field">
-        <label for="server">Server</label>
-        <select id="server" name="server">
-          <option value="">-- Seleziona Server --</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="reseller">Reseller</label>
-        <select id="reseller" name="reseller">
-          <option value="">-- Seleziona Reseller --</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="field">
-        <label for="procuratore">Procuratore</label>
-        <select id="procuratore" name="procuratore">
-          <option value="">-- Seleziona Procuratore --</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="data">Data</label>
-        <input type="date" id="data" name="data">
-      </div>
-    </div>
-
-    <div class="field">
-      <label for="data_fine">Data Scadenza / Fine</label>
-      <input type="date" id="data_fine" name="data_fine">
-    </div>
-
-    <div class="field">
-      <label for="note">Note / Informazioni</label>
-      <textarea id="note" name="note" placeholder="Note aggiuntive..."></textarea>
-    </div>
-
-    <div class="actions">
-      <button type="button" class="btn btn-gray" onclick="resetForm()">Pulisci</button>
-      <button type="submit" class="btn btn-green">💾 Salva Nominativo</button>
-    </div>
-  </form>
-</div>
-
-<script>
-  let whatsappManuale = false;
-
-  const TIPI_LINEA_OPZIONI = [
-    "Adsl",
-    "Connessione dati",
-    "Fibra Mb",
-    "Fibra Gb",
-    "Hotspot",
-    "Satellitare",
-    "WiFi",
-    "Mista"
-  ];
-
-  try {
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.expand();
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
     }
-  } catch (e) {}
 
-  function getAuthHeaders() {
-    const headers = { "Content-Type": "application/json" };
-    try {
-      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
-        headers["X-Telegram-Init-Data"] = window.Telegram.WebApp.initData;
-      }
-    } catch (e) {}
-    return headers;
-  }
+    const API_BASE = "";
+    const qs = new URLSearchParams(window.location.search);
+    const telegramId = qs.get("telegram_id") || tg?.initDataUnsafe?.user?.id || "";
+    const userIdParam = qs.get("user_id") || tg?.initDataUnsafe?.user?.id || "";
+    const nomeParam = qs.get("nome") || tg?.initDataUnsafe?.user?.first_name || "";
+    const msgEl = document.getElementById("msg");
 
-  function vaiListaContatti() {
-    window.location.href = "/contatti.html?t=" + Date.now();
-  }
+    const TEXT_FIELDS = [
+      "nominativo",
+      "user_id",
+      "password",
+      "cellulare",
+      "whatsapp",
+      "telefono",
+      "residenza",
+      "citta",
+      "genere",
+      "server",
+      "reseller",
+      "procuratore",
+      "fornitore",
+      "quale_vpn",
+      "vpn",
+      "apk_utilizzata",
+      "applicazioni",
+      "dispositivo",
+      "dispositivi",
+      "sistema_operativo",
+      "pacchetto",
+      "buffett",
+      "tipo_linea",
+      "linea",
+      "tipo",
+      "operatore_it",
+      "cadenza",
+      "tipo_pagamento",
+      "metodo_pagamento",
+      "modalita_pagamento",
+      "data_iscrizione",
+      "data",
+      "data_fine",
+      "scadenza",
+      "creato_il",
+      "informazioni",
+      "note"
+    ];
 
-  function mostraBanner(testo, ok) {
-    const el = document.getElementById("statusBanner");
-    el.textContent = testo;
-    el.className = "status-banner " + (ok ? "ok" : "err");
-  }
-
-  function costruisciUrlWhatsapp(cellulareRaw) {
-    const pulito = String(cellulareRaw || "").trim().replace(/\s+/g, "");
-    return `https://wa.me/${pulito}`;
-  }
-
-  function aggiornaWhatsapp(forza) {
-    if (whatsappManuale && !forza) return;
-    const cel = document.getElementById("cellulare").value;
-    document.getElementById("whatsapp").value = costruisciUrlWhatsapp(cel);
-  }
-
-  function popolaTipoLinea(valoreDefault) {
-    const sel = document.getElementById("tipo_linea");
-    if (!sel) return;
-    const target = valoreDefault && TIPI_LINEA_OPZIONI.includes(valoreDefault) ? valoreDefault : "Mista";
-    sel.innerHTML = TIPI_LINEA_OPZIONI
-      .map((op) => `<option value="${op}"${op === target ? " selected" : ""}>${op}</option>`)
-      .join("");
-    sel.value = target;
-  }
-
-  function estraiArray(data) {
-    if (Array.isArray(data)) return data;
-    if (data && typeof data === "object") {
-      for (const k of ["righe", "items", "dati", "data", "results"]) {
-        if (Array.isArray(data[k])) return data[k];
-      }
+    function mostraMessaggio(testo, tipo = "ok") {
+      msgEl.textContent = testo;
+      msgEl.className = `msg ${tipo}`;
     }
-    return [];
-  }
 
-  function leggiEtichettaVoce(voce) {
-    if (typeof voce === "string") return voce.trim();
-    if (voce && typeof voce === "object") {
-      if (voce.nome && String(voce.nome).trim()) return String(voce.nome).trim();
-      for (const [k, v] of Object.entries(voce)) {
-        if (k === "id" || v === null || v === undefined) continue;
-        const s = String(v).trim();
-        if (s) return s;
-      }
+    function normalizeUsoVpn(val) {
+      if (val === 1 || val === true) return 1;
+      if (val === 0 || val === false || val === undefined || val === null) return 0;
+      const s = String(val).trim().toLowerCase();
+      if (["1", "si", "sì", "true", "yes", "on"].includes(s)) return 1;
+      return 0;
     }
-    return "";
-  }
 
-  async function popolaSelectDaEndpoint(selectId, placeholder, urls) {
-    const sel = document.getElementById(selectId);
-    if (!sel) return;
-    const precedente = sel.value;
-    let righe = [];
+    function parseNullableNumber(val) {
+      if (val === undefined || val === null) return null;
+      const s = String(val).trim().replace(",", ".");
+      if (s === "") return null;
+      const num = Number(s);
+      return Number.isFinite(num) ? num : null;
+    }
 
-    for (const url of urls) {
-      try {
-        const res = await fetch(url, { headers: getAuthHeaders() });
-        if (!res.ok) continue;
-        const arr = estraiArray(await res.json());
-        if (arr.length > 0) {
-          righe = arr;
-          break;
+    document.getElementById("createForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const payload = {
+        uso_vpn: normalizeUsoVpn(document.getElementById("uso_vpn").value),
+        prezzo: parseNullableNumber(document.getElementById("prezzo").value),
+        prezzo_concorrenza: parseNullableNumber(document.getElementById("prezzo_concorrenza").value)
+      };
+
+      for (const field of TEXT_FIELDS) {
+        const el = document.getElementById(field);
+        if (el) {
+          payload[field] = el.value.trim();
         }
-      } catch (e) {}
-    }
-
-    const valoriUnici = [];
-    const visti = new Set();
-    for (const r of righe) {
-      const etichetta = leggiEtichettaVoce(r);
-      if (!etichetta) continue;
-      const chiave = etichetta.toLowerCase();
-      if (!visti.has(chiave)) {
-        visti.add(chiave);
-        valoriUnici.push(etichetta);
       }
-    }
 
-    sel.innerHTML = `<option value="">${placeholder}</option>` + valoriUnici
-      .map((v) => `<option value="${v.replace(/"/g, "&quot;")}">${v}</option>`)
-      .join("");
-
-    if (precedente && valoriUnici.includes(precedente)) {
-      sel.value = precedente;
-    }
-  }
-
-  async function inizializzaForm() {
-    whatsappManuale = false;
-    const oggi = new Date().toISOString().slice(0, 10);
-    if (!document.getElementById("data").value) {
-      document.getElementById("data").value = oggi;
-    }
-    if (!document.getElementById("cellulare").value) {
-      document.getElementById("cellulare").value = "+39";
-    }
-    popolaTipoLinea("Mista");
-    aggiornaWhatsapp(true);
-
-    await Promise.all([
-      popolaSelectDaEndpoint("server", "-- Seleziona Server --", ["/api/server", "/api/servers"]),
-      popolaSelectDaEndpoint("reseller", "-- Seleziona Reseller --", ["/api/reseller", "/api/resellers"]),
-      popolaSelectDaEndpoint("procuratore", "-- Seleziona Procuratore --", ["/api/procuratori", "/api/procuratore"])
-    ]);
-  }
-
-  function resetForm() {
-    document.getElementById("formNominativo").reset();
-    whatsappManuale = false;
-    document.getElementById("data").value = new Date().toISOString().slice(0, 10);
-    document.getElementById("cellulare").value = "+39";
-    popolaTipoLinea("Mista");
-    aggiornaWhatsapp(true);
-  }
-
-  async function salvaNominativo(ev) {
-    ev.preventDefault();
-    aggiornaWhatsapp(!whatsappManuale);
-
-    const cellulareVal = document.getElementById("cellulare").value.trim() || "+39";
-    const whatsappVal = document.getElementById("whatsapp").value.trim() || costruisciUrlWhatsapp(cellulareVal);
-    const noteVal = document.getElementById("note").value.trim();
-
-    const payload = {
-      nominativo: document.getElementById("nominativo").value.trim(),
-      stato: document.getElementById("stato").value.trim(),
-      telefono: cellulareVal,
-      cellulare: cellulareVal,
-      whatsapp: whatsappVal,
-      email: document.getElementById("email").value.trim(),
-      tipo_linea: document.getElementById("tipo_linea").value || "Mista",
-      server: document.getElementById("server").value,
-      reseller: document.getElementById("reseller").value,
-      procuratore: document.getElementById("procuratore").value,
-      data: document.getElementById("data").value,
-      data_fine: document.getElementById("data_fine").value,
-      note: noteVal,
-      informazioni: noteVal
-    };
-
-    try {
-      const res = await fetch("/api/nominativi", {
-        method: "POST",
-        headers: getAuthHeaders(),
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) {
-        const errText = await res.text();
-        mostraBanner("Errore salvataggio: " + (errText || res.status), false);
+      if (!payload.nominativo) {
+        mostraMessaggio("Il campo Nominativo è obbligatorio.", "err");
         return;
       }
-      mostraBanner("Nominativo salvato con successo.", true);
-      resetForm();
-    } catch (e) {
-      mostraBanner("Errore di rete durante il salvataggio.", false);
-    }
-  }
 
-  inizializzaForm();
-</script>
+      try {
+        const r = await fetch(`${API_BASE}/api/azione`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            telegram_id: telegramId || undefined,
+            user_id: userIdParam || undefined,
+            nome: nomeParam || undefined,
+            dati: { azione: "crea", ...payload }
+          })
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        mostraMessaggio("Nominativo salvato correttamente.", "ok");
+        document.getElementById("createForm").reset();
+        document.getElementById("uso_vpn").value = "0";
+      } catch (err) {
+        mostraMessaggio(`Errore salvataggio: ${err.message}`, "err");
+      }
+    });
+
+    function tornaLista() {
+      const params = new URLSearchParams();
+      if (telegramId) params.set("telegram_id", String(telegramId));
+      if (userIdParam) params.set("user_id", String(userIdParam));
+      if (nomeParam) params.set("nome", String(nomeParam));
+      const query = params.toString() ? `?${params.toString()}` : "";
+      window.location.href = `elenco.html${query}`;
+    }
+  </script>
 </body>
 </html>
