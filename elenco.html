@@ -81,7 +81,6 @@
     .btn-wa { background: #25D366; color: #ffffff; }
     .btn-green { background: #2e7d32; }
     .btn-gray { background: #607d8b; }
-    .btn-purple { background: #6a1b9a; }
 
     .empty-box {
       text-align: center;
@@ -117,21 +116,6 @@
       line-height: 1.5;
       margin-bottom: 8px;
     }
-    .credito-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 8px 10px;
-      margin-bottom: 10px;
-      font-size: 13px;
-    }
-    .credito-alert { color: #b91c1c; font-weight: bold; }
-    .credito-ok { color: #15803d; font-weight: bold; }
     .card-actions {
       display: flex;
       gap: 8px;
@@ -310,34 +294,6 @@
     </div>
   </div>
 
-  <!-- Modale Ricarica Saldo Credito -->
-  <div id="modalSaldoCredito" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalSaldoCredito')">
-    <div class="modal-box">
-      <div class="modal-header">
-        <div class="modal-title">⚡ Ricarica Saldo Credito</div>
-        <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalSaldoCredito')">✕</button>
-      </div>
-      <form id="formRicaricaSaldo" onsubmit="confermaRicaricaSaldoCredito(event)">
-        <div class="detail-row" id="saldoRiepilogoNominativo"></div>
-        <div class="grid-2" style="margin-top:12px;">
-          <div class="field">
-            <label for="DataCreditoSaldo">DataCreditoSaldo</label>
-            <input type="date" id="DataCreditoSaldo" name="DataCreditoSaldo" required />
-          </div>
-          <div class="field">
-            <label for="NumeroCreditoSaldo">NumeroCreditoSaldo</label>
-            <input type="text" id="NumeroCreditoSaldo" name="NumeroCreditoSaldo" list="listaCreditiDisponibili" placeholder="Seleziona o inserisci numero transazione" required />
-            <datalist id="listaCreditiDisponibili"></datalist>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalSaldoCredito')">Annulla</button>
-          <button type="submit" class="btn btn-purple btn-sm">⚡ Conferma Ricarica Saldo</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) {
@@ -352,7 +308,6 @@
     const nomeParam = qs.get("nome") || tg?.initDataUnsafe?.user?.first_name || "";
 
     let contatti = [];
-    let mappaRinnoviPerNominativo = {};
     let idxCorrente = -1;
 
     const listaDiv = document.getElementById("lista");
@@ -420,16 +375,6 @@
       return it.nominativo || it.nome || it.cliente || it.user_id || "Senza nominativo";
     }
 
-    function normalizzaChiaveNome(nome) {
-      return String(nome || "").trim().toLowerCase();
-    }
-
-    function numVal(v) {
-      if (v === null || v === undefined || v === "") return 0;
-      const n = parseFloat(String(v).replace(",", "."));
-      return Number.isFinite(n) ? n : 0;
-    }
-
     function formattaDataIT(str) {
       if (!str) return "-";
       const s = String(str).trim();
@@ -466,59 +411,9 @@
       dl.innerHTML = unici.map((n) => `<option value="${escapeHtml(n)}"></option>`).join("");
     }
 
-    function trovaInfoCreditoPerNominativo(item) {
-      const nomeKey = normalizzaChiaveNome(leggiNome(item));
-      const rinn = mappaRinnoviPerNominativo[nomeKey] || null;
-      const sorgente = rinn || item;
-
-      const credRich = numVal(sorgente.credito_richiesto ?? sorgente.CreditoRichiesto);
-      const credDato = numVal(sorgente.credito_dato ?? sorgente.CreditoDato);
-      let credResta = numVal(sorgente.credito_resta ?? sorgente.CreditoResta);
-      if (credResta === 0 && credRich > credDato) {
-        credResta = credRich - credDato;
-      }
-
-      const trans = sorgente.numeraz_trans_crediti || sorgente.NumerazTransCrediti || "";
-      const dataSaldo = sorgente.data_credito_saldo || sorgente.DataCreditoSaldo || "";
-      const numSaldo = sorgente.numero_credito_saldo || sorgente.NumeroCreditoSaldo || "";
-
-      return {
-        rinnovoRecord: rinn,
-        creditoRichiesto: credRich,
-        creditoDato: credDato,
-        creditoResta: credResta,
-        numerazTransCrediti: trans,
-        dataCreditoSaldo: dataSaldo,
-        numeroCreditoSaldo: numSaldo
-      };
-    }
-
-    async function caricaRinnoviMappa() {
-      for (const urlRinn of ["/api/rinnovi", "/api/calcoli?tipo=Rinnovo"]) {
-        try {
-          const resR = await fetch(buildApiUrl(urlRinn), { headers: getAuthHeaders() });
-          if (!resR.ok) continue;
-          const jsonR = await resR.json();
-          const arrR = estraiArray(jsonR);
-          if (arrR.length > 0) {
-            mappaRinnoviPerNominativo = {};
-            arrR.forEach((r) => {
-              const k = normalizzaChiaveNome(leggiNome(r));
-              if (k && !mappaRinnoviPerNominativo[k]) {
-                mappaRinnoviPerNominativo[k] = r;
-              }
-            });
-            return;
-          }
-        } catch (e) {}
-      }
-    }
-
     async function caricaContatti() {
       nascondiBanner();
       listaDiv.innerHTML = "<div class='empty-box'>Caricamento in corso...</div>";
-
-      await caricaRinnoviMappa();
 
       let trovate = null;
       for (const endpoint of ["/api/contatti", "/api/nominativi"]) {
@@ -577,36 +472,13 @@
         const safeNome = escapeHtml(leggiNome(c));
         const safePrezzo = escapeHtml(c.prezzo ?? 0);
         const safeCadenza = escapeHtml(c.cadenza || "-");
-        const noteVal = c.informazioni || c.note || "";
-        const noteHtml = noteVal ? `<br><strong>Note:</strong> ${escapeHtml(noteVal)}` : "";
-
-        const cred = trovaInfoCreditoPerNominativo(c);
-        const haResiduo = cred.creditoResta > 0;
-        const infoSaldoExtra = cred.dataCreditoSaldo
-          ? ` (Saldato il ${escapeHtml(formattaDataIT(cred.dataCreditoSaldo))}${cred.numeroCreditoSaldo ? ` - Rif. ${escapeHtml(cred.numeroCreditoSaldo)}` : ""})`
-          : "";
-        const infoTransParziale = cred.numerazTransCrediti
-          ? ` &nbsp;|&nbsp; Ultima ricarica: <strong>${escapeHtml(cred.numerazTransCrediti)}</strong>`
-          : "";
 
         div.innerHTML = `
           <div class="card-top">
             <span>${numeroRiga}. ${safeNome}</span>
           </div>
           <div class="card-meta">
-            <strong>💶 Quota:</strong> ${safePrezzo}€ / ${safeCadenza}${noteHtml}
-          </div>
-          <div class="credito-box">
-            <div>
-              <strong>Saldo Credito (ultima ricarica parziale):</strong>
-              <span class="${haResiduo ? "credito-alert" : "credito-ok"}">
-                ${cred.creditoResta.toFixed(2)}
-              </span>
-              ${infoTransParziale}${infoSaldoExtra}
-            </div>
-            <button type="button" class="btn btn-purple btn-sm" onclick="apriRicaricaSaldo(${idx})">
-              ⚡ Ricarica Saldo Credito
-            </button>
+            <strong>💶 Quota:</strong> ${safePrezzo}€ / ${safeCadenza}
           </div>
           <div class="card-actions">
             <button type="button" class="btn btn-info btn-sm" onclick="apriNoteDettaglio(${idx})">📝 Note / Dettaglio</button>
@@ -837,109 +709,6 @@
       filtra();
       chiudiModale("modalModifica");
       mostraBanner(ok ? "Nominativo modificato e salvato su server." : "Nominativo aggiornato in elenco.", true);
-    }
-
-    async function caricaCreditiDisponibiliDatalist() {
-      const dl = document.getElementById("listaCreditiDisponibili");
-      if (!dl) return;
-      dl.innerHTML = "";
-      try {
-        const res = await fetch(buildApiUrl("/api/crediti"), { headers: getAuthHeaders() });
-        if (!res.ok) return;
-        const json = await res.json();
-        const righe = estraiArray(json);
-        righe.forEach((r) => {
-          const idVal = r.id != null ? String(r.id).trim() : "";
-          const codice = r.NumerazTransCrediti || r.numeraz_trans_crediti || (idVal ? `CRED-${idVal}` : "");
-          if (codice) {
-            const opt = document.createElement("option");
-            opt.value = codice;
-            opt.label = `${codice} - ${r.fornitore || ""} (${r.data_acquisto || ""})`;
-            dl.appendChild(opt);
-          }
-        });
-      } catch (e) {}
-    }
-
-    async function apriRicaricaSaldo(idx) {
-      const item = contatti[idx];
-      if (!item) return;
-      idxCorrente = idx;
-
-      const nome = leggiNome(item);
-      const cred = trovaInfoCreditoPerNominativo(item);
-      const oggi = new Date().toISOString().slice(0, 10);
-
-      document.getElementById("saldoRiepilogoNominativo").innerHTML =
-        `<strong>Nominativo:</strong> ${escapeHtml(nome)} &nbsp;|&nbsp; <strong>Saldo Credito da saldare:</strong> ${cred.creditoResta.toFixed(2)}`;
-      document.getElementById("DataCreditoSaldo").value = oggi;
-      document.getElementById("NumeroCreditoSaldo").value = cred.numeroCreditoSaldo || "";
-
-      await caricaCreditiDisponibiliDatalist();
-      document.getElementById("modalSaldoCredito").classList.add("open");
-    }
-
-    async function confermaRicaricaSaldoCredito(ev) {
-      ev.preventDefault();
-      const item = contatti[idxCorrente];
-      if (!item) return;
-
-      const nome = leggiNome(item);
-      const nomeKey = normalizzaChiaveNome(nome);
-      const dataCreditoSaldo = document.getElementById("DataCreditoSaldo").value.trim();
-      const numeroCreditoSaldo = document.getElementById("NumeroCreditoSaldo").value.trim();
-
-      if (!dataCreditoSaldo || !numeroCreditoSaldo) {
-        mostraBanner("Compila DataCreditoSaldo e NumeroCreditoSaldo.", false);
-        return;
-      }
-
-      const cred = trovaInfoCreditoPerNominativo(item);
-      const payload = {
-        nominativo: nome,
-        rinnovo_id: cred.rinnovoRecord ? cred.rinnovoRecord.id : null,
-        contatto_id: item.id || null,
-        DataCreditoSaldo: dataCreditoSaldo,
-        data_credito_saldo: dataCreditoSaldo,
-        NumeroCreditoSaldo: numeroCreditoSaldo,
-        numero_credito_saldo: numeroCreditoSaldo
-      };
-
-      let salvato = false;
-      try {
-        const res = await fetch(buildApiUrl("/api/rinnovi/saldo_credito"), {
-          method: "POST",
-          headers: getAuthHeaders(),
-          body: JSON.stringify(payload)
-        });
-        if (res.ok) salvato = true;
-      } catch (e) {}
-
-      if (cred.rinnovoRecord) {
-        cred.rinnovoRecord.data_credito_saldo = dataCreditoSaldo;
-        cred.rinnovoRecord.DataCreditoSaldo = dataCreditoSaldo;
-        cred.rinnovoRecord.numero_credito_saldo = numeroCreditoSaldo;
-        cred.rinnovoRecord.NumeroCreditoSaldo = numeroCreditoSaldo;
-        cred.rinnovoRecord.credito_dato = cred.creditoRichiesto || cred.creditoDato;
-        cred.rinnovoRecord.credito_resta = 0;
-        mappaRinnoviPerNominativo[nomeKey] = cred.rinnovoRecord;
-      }
-
-      item.data_credito_saldo = dataCreditoSaldo;
-      item.DataCreditoSaldo = dataCreditoSaldo;
-      item.numero_credito_saldo = numeroCreditoSaldo;
-      item.NumeroCreditoSaldo = numeroCreditoSaldo;
-      item.credito_resta = 0;
-
-      aggiornaCache(contatti);
-      chiudiModale("modalSaldoCredito");
-      filtra();
-      mostraBanner(
-        salvato
-          ? `Saldo credito aggiornato su "${nome}" (Data: ${formattaDataIT(dataCreditoSaldo)}, Rif: ${numeroCreditoSaldo}).`
-          : `Saldo credito aggiornato localmente per "${nome}".`,
-        true
-      );
     }
 
     caricaContatti();
