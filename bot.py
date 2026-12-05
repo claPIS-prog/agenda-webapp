@@ -112,7 +112,6 @@ def build_main_keyboard(user_id: int | str | None = None, nome: str = "") -> Rep
         ],
         [
             _btn("Personale", "personale.html"),
-            _btn("Files", "index.html#moduloFiles"),
         ],
     ]
     return ReplyKeyboardMarkup(rows, resize_keyboard=True)
@@ -138,14 +137,6 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     uid = user.id if user else ""
     nome = (user.first_name or user.username or "Utente") if user else "Utente"
     markup = build_main_keyboard(uid, nome)
-
-    if txt == "Files":
-        url = _build_webapp_url("index.html#moduloFiles", uid, nome)
-        await update.message.reply_text(
-            f"Apri il modulo Files da qui:\n{url}",
-            reply_markup=markup,
-        )
-        return
 
     if txt in COMANDI_PAGINE:
         pagina, etichetta = COMANDI_PAGINE[txt]
