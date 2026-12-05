@@ -535,6 +535,26 @@ function normalizzaRecord(raw) {
     };
 }
 
+function popolaModaleModifica(r) {
+    clearEditErr();
+    document.getElementById("edit-id").value = r.id;
+    document.getElementById("edit-nominativo").value = r.nominativo || "";
+    document.getElementById("edit-codice").value = r.codice || "";
+    document.getElementById("edit-ruolo").value = r.ruolo || "Reseller";
+    document.getElementById("edit-telegram-id").value = r.telegram_id || "";
+    document.getElementById("edit-telegram-username").value = r.telegram_username || "";
+    document.getElementById("edit-telefono").value = r.telefono || "";
+    document.getElementById("edit-whatsapp").value = r.whatsapp || "";
+    document.getElementById("edit-email").value = r.email || "";
+    document.getElementById("edit-canale-telegram").checked = r.canale_telegram !== false;
+    document.getElementById("edit-canale-email").checked = r.canale_email !== false;
+    document.getElementById("edit-canale-sms").checked = r.canale_sms !== false;
+    document.getElementById("edit-canale-whatsapp").checked = r.canale_whatsapp !== false;
+    document.getElementById("edit-attivo").checked = r.attivo !== false;
+    document.getElementById("edit-note").value = r.note || "";
+    apriModale("modalModifica");
+}
+
 function apriDettaglio(id) {
     const r = resellers.find((item) => Number(item.id) === Number(id));
     if (!r) return;
@@ -572,28 +592,29 @@ function apriDettaglio(id) {
     apriModale("modalDettaglio");
 }
 
-function apriModifica(id) {
-    const r = resellers.find((item) => Number(item.id) === Number(id));
+async function apriModifica(id) {
+    let r = resellers.find((item) => Number(item.id) === Number(id));
     if (!r) return;
+    popolaModaleModifica(r);
 
-    clearEditErr();
-    document.getElementById("edit-id").value = r.id;
-    document.getElementById("edit-nominativo").value = r.nominativo || "";
-    document.getElementById("edit-codice").value = r.codice || "";
-    document.getElementById("edit-ruolo").value = r.ruolo || "Reseller";
-    document.getElementById("edit-telegram-id").value = r.telegram_id || "";
-    document.getElementById("edit-telegram-username").value = r.telegram_username || "";
-    document.getElementById("edit-telefono").value = r.telefono || "";
-    document.getElementById("edit-whatsapp").value = r.whatsapp || "";
-    document.getElementById("edit-email").value = r.email || "";
-    document.getElementById("edit-canale-telegram").checked = r.canale_telegram !== false;
-    document.getElementById("edit-canale-email").checked = r.canale_email !== false;
-    document.getElementById("edit-canale-sms").checked = r.canale_sms !== false;
-    document.getElementById("edit-canale-whatsapp").checked = r.canale_whatsapp !== false;
-    document.getElementById("edit-attivo").checked = r.attivo !== false;
-    document.getElementById("edit-note").value = r.note || "";
-
-    apriModale("modalModifica");
+    try {
+        const res = await fetch("/api/resellers?nocache=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+            const payload = await res.json();
+            const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.items) ? payload.items : []);
+            const aggiornato = rows.map(normalizzaRecord).find((item) => item && Number(item.id) === Number(id));
+            if (aggiornato) {
+                const merged = {
+                    ...r,
+                    ...Object.fromEntries(
+                        Object.entries(aggiornato).filter(([, v]) => v !== "" && v !== null && v !== undefined)
+                    )
+                };
+                aggiornaRecordLocale(merged);
+                popolaModaleModifica(merged);
+            }
+        }
+    } catch (_) {}
 }
 
 function aggiornaRecordLocale(rec) {
