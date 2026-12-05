@@ -180,20 +180,25 @@
         <span>Scadenzario Personale</span>
       </button>
 
+      <button type="button" class="tile-btn" onclick="apriCredenziali()">
+        <span class="tile-icon">🔐</span>
+        <span>Credenziali</span>
+      </button>
+
       <button type="button" class="tile-btn" id="btnGuide" onclick="toggleGuide()">
         <span class="tile-icon">📖</span>
         <span>Guide</span>
-      </button>
-
-      <button type="button" class="tile-btn" onclick="vaiHome()">
-        <span class="tile-icon">🏠</span>
-        <span>Home</span>
       </button>
     </div>
 
     <div class="guide-box" id="guideBox">
       Modulo / form Guide in allestimento (da completare).
     </div>
+
+    <button type="button" class="tile-btn" style="width:100%; margin-bottom:10px; padding:12px;" onclick="vaiHome()">
+      <span class="tile-icon">🏠</span>
+      <span>Home</span>
+    </button>
 
     <button type="button" class="close-btn" onclick="chiudiModulo()">✕ Chiudi</button>
   </main>
@@ -236,6 +241,10 @@
 
     function apriScadenzario() {
       window.location.href = `scadenzario_personale.html${buildQueryString()}`;
+    }
+
+    function apriCredenziali() {
+      window.location.href = `credenziali_pers.html${buildQueryString()}`;
     }
 
     function toggleGuide() {
