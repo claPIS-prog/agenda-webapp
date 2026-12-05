@@ -337,7 +337,6 @@ def _has_module_permission(
     if info.get("is_admin"):
         return True
 
-    # Ricarica permessi aggiornati dal DB se l'utente è un amico attivo
     amico = _get_amico_record(user_id)
     if amico is None:
         return False
@@ -413,7 +412,6 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         )
         return
 
-    # Se l'amico non ha password impostata sul record, autenticazione immediata con ID + stato attivo
     if ruolo == "amico" and amico and not (amico.get("password") or "").strip():
         nome_auth = amico.get("nome") or nome_tg
         permessi = amico.get("permessi") or {}
@@ -443,6 +441,36 @@ async def cmd_logout(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
     await update.message.reply_text(
         f"Sessione chiusa (ID Telegram: {uid}).\nInvia /start oppure scrivi la password per rientrare:"
     )
+
+
+async def handle_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not update.message or not update.message.web_app_data:
+        return
+    user = update.effective_user
+    uid = user.id if user else ""
+    nome_tg = (user.first_name or user.username or "Utente") if user else "Utente"
+
+    ruolo, _, err_msg = _verifica_accesso_iniziale(uid)
+    if ruolo == "negato":
+        await update.message.reply_text(err_msg)
+        return
+
+    raw_data = update.message.web_app_data.data or ""
+    action = ""
+    try:
+        payload = json.loads(raw_data)
+        if isinstance(payload, dict):
+            action = str(payload.get("action") or "").strip().lower()
+    except Exception:
+        action = raw_data.strip().lower()
+
+    if action == "home":
+        info = _get_session_info(uid, context)
+        nome_auth = info.get("nome") or nome_tg
+        await update.message.reply_text(
+            f"Benvenuto {nome_auth}!\nSeleziona un'operazione:",
+            reply_markup=build_main_keyboard(uid, nome_auth, context),
+        )
 
 
 async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -519,6 +547,7 @@ def get_application() -> Application | None:
     app_bot = Application.builder().token(BOT_TOKEN).build()
     app_bot.add_handler(CommandHandler("start", cmd_start))
     app_bot.add_handler(CommandHandler("logout", cmd_logout))
+    app_bot.add_handler(MessageHandler(filters.StatusUpdate.WEB_APP_DATA, handle_web_app_data))
     app_bot.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
     telegram_app = app_bot
     return telegram_app
