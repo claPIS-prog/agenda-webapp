@@ -196,7 +196,7 @@
 
       <div class="row">
         <div>
-          <label for="applicazione">Applicazioni</label>
+          <label for="applicazione">Applicazione (APK)</label>
           <select id="applicazione" name="applicazione">
             <option value="">-- Seleziona --</option>
           </select>
@@ -412,8 +412,8 @@
       }
       if (!item || typeof item !== "object") return "";
       const candidates = [
-        "nome", "server", "nome_server", "valore", "label", "titolo",
-        "descrizione", "reseller", "procuratore", "apk", "applicazione",
+        "apk", "applicazione", "applicazioni", "nome", "server", "nome_server",
+        "valore", "label", "titolo", "descrizione", "reseller", "procuratore",
         "dispositivo", "sistema_operativo", "buffett", "operatore_it", "metodo_pagamento"
       ];
       for (const key of candidates) {
@@ -432,8 +432,6 @@
     async function populateSelectFromEndpoints(selectId, urls) {
       const selectEl = document.getElementById(selectId);
       if (!selectEl) return;
-      const currentVal = selectEl.value;
-      let addedAny = false;
 
       for (const url of urls) {
         try {
@@ -455,15 +453,10 @@
               opt.value = label;
               opt.textContent = label;
               selectEl.appendChild(opt);
-              addedAny = true;
             }
           }
-          if (addedAny) break;
+          return;
         } catch (e) {}
-      }
-
-      if (currentVal && typeof ensureSelectValue === "function") {
-        ensureSelectValue(selectEl, currentVal);
       }
     }
 

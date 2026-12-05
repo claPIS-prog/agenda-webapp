@@ -101,7 +101,6 @@
 
     <form id="editForm">
       <input type="hidden" id="id" name="id" />
-
       <div class="section-title">Dati Principali e Contatti</div>
       <div class="full">
         <label for="nominativo">Nominativo *</label>
@@ -198,7 +197,7 @@
 
       <div class="row">
         <div>
-          <label for="applicazione">Applicazioni</label>
+          <label for="applicazione">Applicazione (APK)</label>
           <select id="applicazione" name="applicazione">
             <option value="">-- Seleziona --</option>
           </select>
@@ -319,7 +318,6 @@
         <label for="informazioni">Informazioni</label>
         <textarea id="informazioni" name="informazioni"></textarea>
       </div>
-
       <div class="actions">
         <button type="button" class="btn-back" onclick="tornaLista()">⬅️ Indietro</button>
         <button type="submit" class="btn-save">💾 Salva</button>
@@ -447,8 +445,8 @@
       }
       if (!item || typeof item !== "object") return "";
       const candidates = [
-        "nome", "server", "nome_server", "valore", "label", "titolo",
-        "descrizione", "reseller", "procuratore", "apk", "applicazione",
+        "apk", "applicazione", "applicazioni", "nome", "server", "nome_server",
+        "valore", "label", "titolo", "descrizione", "reseller", "procuratore",
         "dispositivo", "sistema_operativo", "buffett", "operatore_it", "metodo_pagamento"
       ];
       for (const key of candidates) {
