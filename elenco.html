@@ -6,47 +6,158 @@
   <title>Lista Nominativi</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; padding: 16px; background: var(--tg-theme-bg-color, #fff); color: var(--tg-theme-text-color, #000); }
-    input { width: 100%; padding: 12px; margin-bottom: 16px; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; box-sizing: border-box; }
-    .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 12px; background: var(--tg-theme-secondary-bg-color, #f9f9f9); }
-    .name { font-weight: bold; font-size: 1.1em; margin-bottom: 4px; }
-    .info { color: #666; font-size: 0.9em; margin-bottom: 2px; }
-    .empty { text-align: center; color: #999; margin-top: 40px; }
-    .actions { display: flex; gap: 8px; margin-top: 10px; }
-    .btn-mod { flex: 1; padding: 8px; background: #1769aa; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
-    .btn-del { flex: 1; padding: 8px; background: #d32f2f; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 16px;
+      margin: 0;
+      background: var(--tg-theme-bg-color, #fff);
+      color: var(--tg-theme-text-color, #000);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.4rem;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+      box-sizing: border-box;
+      background: var(--tg-theme-bg-color, #fff);
+      color: var(--tg-theme-text-color, #000);
+    }
+    .card {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: var(--tg-theme-secondary-bg-color, #f9f9f9);
+    }
+    .name {
+      font-weight: bold;
+      font-size: 1.1em;
+      margin-bottom: 4px;
+    }
+    .info {
+      color: #666;
+      font-size: 0.9em;
+      margin-bottom: 2px;
+    }
+    .empty {
+      text-align: center;
+      color: #999;
+      margin-top: 40px;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn-mod {
+      flex: 1;
+      padding: 8px;
+      background: #1769aa;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .btn-del {
+      flex: 1;
+      padding: 8px;
+      background: #d32f2f;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
   </style>
 </head>
 <body>
   <h1>📋 Lista Nominativi</h1>
-  
+
   <input type="text" id="search" placeholder="Cerca per nome o userId..." oninput="filtra()">
-  
+
   <div id="lista"></div>
 
   <script>
     const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
 
-    // Ora che la pagina è servita da Render, usiamo un percorso relativo.
-    // Stesso dominio = niente problemi di CORS.
-    const API_BASE = ""; 
+    // Stesso dominio su Render: percorso relativo senza problemi CORS.
+    const API_BASE = "";
 
     let contatti = [];
     const listaDiv = document.getElementById("lista");
     const searchInput = document.getElementById("search");
 
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeJsSingle(val) {
+      return String(val ?? "")
+        .replace(/\/g, "\\")
+        .replace(/'/g, "\'")
+        .replace(/
+/g, "\n")
+        .replace(//g, "\r");
+    }
+
+    function getAuthParams() {
+      const qs = new URLSearchParams(window.location.search);
+      const user = tg?.initDataUnsafe?.user || {};
+      const telegramId = qs.get("telegram_id") || user.id || "";
+      const userId = qs.get("user_id") || user.id || "";
+      const nome = qs.get("nome") || user.first_name || user.username || "";
+      return { telegramId, userId, nome };
+    }
+
+    function appendContextParams(params) {
+      const { telegramId, userId, nome } = getAuthParams();
+      if (telegramId && !params.has("telegram_id")) params.set("telegram_id", String(telegramId));
+      if (userId && !params.has("user_id")) params.set("user_id", String(userId));
+      if (nome && !params.has("nome")) params.set("nome", String(nome));
+      return params;
+    }
+
     async function caricaContatti() {
       try {
         listaDiv.innerHTML = "<div class='empty'>Caricamento in corso...</div>";
-        
-        const r = await fetch(`${API_BASE}/api/contatti`);
-        
+
+        const params = appendContextParams(new URLSearchParams());
+        const queryStr = params.toString() ? `?${params.toString()}` : "";
+        const headers = { Accept: "application/json" };
+        if (tg?.initData) {
+          headers["X-Telegram-Init-Data"] = tg.initData;
+        }
+
+        const r = await fetch(`${API_BASE}/api/contatti${queryStr}`, { headers });
+
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        contatti = await r.json();
+        const data = await r.json();
+        contatti = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+
+        try {
+          sessionStorage.setItem("nominativi_cache", JSON.stringify(contatti));
+          localStorage.setItem("nominativi_cache", JSON.stringify(contatti));
+        } catch (err) {}
+
         render(contatti);
       } catch (e) {
-        listaDiv.innerHTML = `<div class='empty'>Errore caricamento: ${e.message}</div>`;
+        listaDiv.innerHTML = `<div class='empty'>Errore caricamento: ${escapeHtml(e.message)}</div>`;
       }
     }
 
@@ -59,13 +170,19 @@
       lista.forEach(c => {
         const div = document.createElement("div");
         div.className = "card";
+        const safeNome = escapeHtml(c.nominativo || "");
+        const safeUserId = escapeHtml(c.user_id || "-");
+        const safePrezzo = escapeHtml(c.prezzo ?? 0);
+        const safeCadenza = escapeHtml(c.cadenza || "-");
+        const jsNome = escapeJsSingle(c.nominativo || "");
+
         div.innerHTML = `
-          <div class="name">${c.nominativo}</div>
-          <div class="info">🆔 ${c.user_id || '-'}</div>
-          <div class="info">💶 ${c.prezzo || 0}€ / ${c.cadenza || '-'}</div>
+          <div class="name">${safeNome}</div>
+          <div class="info">🆔 ${safeUserId}</div>
+          <div class="info">💶 ${safePrezzo}€ / ${safeCadenza}</div>
           <div class="actions">
             <button class="btn-mod" onclick="modifica(${c.id})">✏️ Modifica</button>
-            <button class="btn-del" onclick="cancella(${c.id}, '${c.nominativo}')">🗑️ Cancella</button>
+            <button class="btn-del" onclick="cancella(${c.id}, '${jsNome}')">🗑️ Cancella</button>
           </div>
         `;
         listaDiv.appendChild(div);
@@ -73,21 +190,52 @@
     }
 
     function modifica(id) {
-      window.location.href = `modifica.html?id=${id}`;
+      const record = contatti.find(c => String(c.id) === String(id)) || null;
+      try {
+        if (record) {
+          const serialized = JSON.stringify(record);
+          sessionStorage.setItem("nominativo_in_modifica", serialized);
+          localStorage.setItem("nominativo_in_modifica", serialized);
+        }
+        const listSerialized = JSON.stringify(contatti);
+        sessionStorage.setItem("nominativi_cache", listSerialized);
+        localStorage.setItem("nominativi_cache", listSerialized);
+      } catch (err) {}
+
+      const params = appendContextParams(new URLSearchParams());
+      params.set("id", String(id));
+      window.location.href = `modifica.html?${params.toString()}`;
     }
 
     async function cancella(id, nome) {
       if (!confirm(`Sei sicuro di voler cancellare definitivamente ${nome}?`)) return;
       try {
+        const { telegramId, userId, nome: authNome } = getAuthParams();
+        const headers = {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        };
+        if (tg?.initData) {
+          headers["X-Telegram-Init-Data"] = tg.initData;
+        }
+
         const r = await fetch(`${API_BASE}/api/azione`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ dati: { azione: "cancella", id } })
+          headers,
+          body: JSON.stringify({
+            telegram_id: telegramId || undefined,
+            user_id: userId || undefined,
+            nome: authNome || undefined,
+            dati: { azione: "cancella", id }
+          })
         });
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        contatti = contatti.filter(c => c.id !== id);
+        contatti = contatti.filter(c => String(c.id) !== String(id));
+        try {
+          const listSerialized = JSON.stringify(contatti);
+          sessionStorage.setItem("nominativi_cache", listSerialized);
+          localStorage.setItem("nominativi_cache", listSerialized);
+        } catch (err) {}
         render(contatti);
       } catch (e) {
         alert("Errore: " + e.message);
