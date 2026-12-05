@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Prenotazioni — Area Personale</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+    --bg: #eef2f6;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --radius: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--tg-theme-bg-color, var(--bg));
+    color: var(--tg-theme-text-color, var(--text));
+    padding: 16px 14px 36px;
+}
+.container {
+    max-width: 680px;
+    margin: 0 auto;
+}
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.btn-back {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.header {
+    text-align: center;
+    margin-bottom: 16px;
+}
+.header .icon {
+    font-size: 30px;
+    margin-bottom: 4px;
+}
+.header h2 {
+    font-size: 20px;
+    font-weight: 700;
+}
+.sub-utente {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+.form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    margin-bottom: 18px;
+}
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 10px;
+}
+.form-group.full {
+    grid-column: 1 / -1;
+}
+label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+}
+input, select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 14px;
+    outline: none;
+}
+input:focus, select:focus, textarea:focus {
+    border-color: var(--primary);
+}
+textarea {
+    min-height: 68px;
+    resize: vertical;
+}
+.btn-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+}
+.btn-cmd {
+    padding: 11px 8px;
+    border: none;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.btn-cmd:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.btn-salva { background: var(--success); }
+.btn-dettaglio { background: var(--primary); }
+.btn-modifica { background: var(--warning); }
+.btn-cancella { background: var(--danger); }
+.msg-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: none;
+}
+.msg-ok {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+}
+.msg-err {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+}
+.list-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+.item-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+.item-card.selected {
+    border-color: var(--primary);
+    background: #f8fbff;
+}
+.item-head {
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+.item-meta {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+}
+@media (max-width: 520px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .btn-row { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="top-bar">
+        <button type="button" class="btn-back" onclick="tornaPersonale()">← Torna a Personale</button>
+        <button type="button" class="btn-back" onclick="nuovaPrenotazione()">＋ Nuovo</button>
+    </div>
+
+    <div class="header">
+        <div class="icon">📌</div>
+        <h2>Prenotazioni</h2>
+        <div class="sub-utente" id="subUtente">Utente</div>
+    </div>
+
+    <div class="form-card">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="f-numero">Numero</label>
+                <input type="text" id="f-numero" placeholder="Es. PRN-001">
+            </div>
+
+            <div class="form-group">
+                <label for="f-motivo">Motivo</label>
+                <input type="text" id="f-motivo" placeholder="Motivo prenotazione">
+            </div>
+
+            <div class="form-group full">
+                <label for="f-dettaglio">Dettaglio</label>
+                <textarea id="f-dettaglio" placeholder="Descrizione dettagliata..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="f-dispositivo">Dispositivo</label>
+                <select id="f-dispositivo">
+                    <option value="in possesso">in possesso</option>
+                    <option value="non in possesso">non in possesso</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="f-quale-dispositivo">QualeDispositivo</label>
+                <select id="f-quale-dispositivo">
+                    <option value="Tv Smart">Tv Smart</option>
+                    <option value="Cellulare">Cellulare</option>
+                    <option value="Tablet">Tablet</option>
+                    <option value="PC">PC</option>
+                    <option value="Misto">Misto</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="f-data-per-il">DataPerIl (gg/mm/aaaa)</label>
+                <input type="text" id="f-data-per-il" placeholder="gg/mm/aaaa">
+            </div>
+
+            <div class="form-group">
+                <label for="f-ora-per-il">OraPerIl (hh:mm)</label>
+                <input type="text" id="f-ora-per-il" placeholder="hh:mm">
+            </div>
+
+            <div class="form-group">
+                <label for="f-luogo">Luogo</label>
+                <input type="text" id="f-luogo" placeholder="Luogo">
+            </div>
+
+            <div class="form-group">
+                <label for="f-amico-di">AmicoDi</label>
+                <input type="text" id="f-amico-di" placeholder="Nominativo amico">
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button type="button" class="btn-cmd btn-salva" id="btn-salva" onclick="salvaPrenotazione()">Salva</button>
+            <button type="button" class="btn-cmd btn-dettaglio" id="btn-dettaglio" onclick="mostraDettaglio()">Dettaglio</button>
+            <button type="button" class="btn-cmd btn-modifica" id="btn-modifica" onclick="modificaPrenotazione()">Modifica</button>
+            <button type="button" class="btn-cmd btn-cancella" id="btn-cancella" onclick="cancellaPrenotazione()">Cancella</button>
+        </div>
+
+        <div class="msg-box msg-ok" id="msg-ok"></div>
+        <div class="msg-box msg-err" id="msg-err"></div>
+    </div>
+
+    <div class="list-title">Prenotazioni salvate</div>
+    <div id="listaPrenotazioni"></div>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) {
+    tg.ready();
+    tg.expand();
+}
+
+const qs = new URLSearchParams(window.location.search);
+const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+const userId = qs.get("user_id") || qs.get("telegram_id") || (tgUser && tgUser.id) || "";
+const nomeUtente = qs.get("nome") || (tgUser && [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")) || "Utente";
+
+document.getElementById("subUtente").textContent = `Operatore: ${nomeUtente}${userId ? " · ID: " + userId : ""}`;
+if (nomeUtente && !document.getElementById("f-amico-di").value) {
+    document.getElementById("f-amico-di").value = nomeUtente;
+}
+
+let prenotazioniList = [];
+let selectedId = null;
+
+function buildQuery() {
+    const p = new URLSearchParams();
+    if (userId) {
+        p.set("user_id", String(userId));
+        p.set("telegram_id", String(userId));
+    }
+    if (nomeUtente) p.set("nome", String(nomeUtente));
+    const s = p.toString();
+    return s ? `?${s}` : "";
+}
+
+function tornaPersonale() {
+    window.location.href = `personale.html${buildQuery()}`;
+}
+
+function showOk(text) {
+    const okEl = document.getElementById("msg-ok");
+    const errEl = document.getElementById("msg-err");
+    errEl.style.display = "none";
+    okEl.textContent = text;
+    okEl.style.display = "block";
+}
+
+function showErr(text) {
+    const okEl = document.getElementById("msg-ok");
+    const errEl = document.getElementById("msg-err");
+    okEl.style.display = "none";
+    errEl.textContent = text;
+    errEl.style.display = "block";
+}
+
+function leggiForm() {
+    return {
+        numero: document.getElementById("f-numero").value.trim(),
+        motivo: document.getElementById("f-motivo").value.trim(),
+        dettaglio: document.getElementById("f-dettaglio").value.trim(),
+        dispositivo: document.getElementById("f-dispositivo").value,
+        quale_dispositivo: document.getElementById("f-quale-dispositivo").value,
+        data_per_il: document.getElementById("f-data-per-il").value.trim(),
+        ora_per_il: document.getElementById("f-ora-per-il").value.trim(),
+        luogo: document.getElementById("f-luogo").value.trim(),
+        amico_di: document.getElementById("f-amico-di").value.trim(),
+        telegram_id: String(userId || ""),
+        inoltra: true
+    };
+}
+
+function compilaForm(rec) {
+    selectedId = rec && rec.id ? rec.id : null;
+    document.getElementById("f-numero").value = (rec && rec.numero) || "";
+    document.getElementById("f-motivo").value = (rec && rec.motivo) || "";
+    document.getElementById("f-dettaglio").value = (rec && rec.dettaglio) || "";
+    document.getElementById("f-dispositivo").value = (rec && rec.dispositivo) || "in possesso";
+    document.getElementById("f-quale-dispositivo").value = (rec && rec.quale_dispositivo) || "Cellulare";
+    document.getElementById("f-data-per-il").value = (rec && rec.data_per_il) || "";
+    document.getElementById("f-ora-per-il").value = (rec && rec.ora_per_il) || "";
+    document.getElementById("f-luogo").value = (rec && rec.luogo) || "";
+    document.getElementById("f-amico-di").value = (rec && rec.amico_di) || nomeUtente || "";
+    renderLista();
+}
+
+function nuovaPrenotazione() {
+    compilaForm({ amico_di: nomeUtente || "" });
+    document.getElementById("msg-ok").style.display = "none";
+    document.getElementById("msg-err").style.display = "none";
+}
+
+function riepilogoTesto(rec) {
+    return (
+        `Numero: ${rec.numero || "-"}\n` +
+        `Motivo: ${rec.motivo || "-"}\n` +
+        `Dettaglio: ${rec.dettaglio || "-"}\n` +
+        `Dispositivo: ${rec.dispositivo || "-"}\n` +
+        `QualeDispositivo: ${rec.quale_dispositivo || "-"}\n` +
+        `DataPerIl: ${rec.data_per_il || "-"}\n` +
+        `OraPerIl: ${rec.ora_per_il || "-"}\n` +
+        `Luogo: ${rec.luogo || "-"}\n` +
+        `AmicoDi: ${rec.amico_di || "-"}`
+    );
+}
+
+function mostraDettaglio() {
+    const dati = leggiForm();
+    const testo = riepilogoTesto(dati);
+    if (tg && typeof tg.showAlert === "function") {
+        tg.showAlert(testo);
+    } else {
+        alert(testo);
+    }
+}
+
+async function salvaPrenotazione() {
+    const dati = leggiForm();
+    if (!dati.motivo && !dati.numero) {
+        showErr("Inserisci almeno Numero o Motivo.");
+        return;
+    }
+    try {
+        const res = await fetch("/api/prenotazioni", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ dati })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Errore salvataggio");
+        selectedId = data.id;
+        showOk("Prenotazione salvata e inoltrata a Claudio e Marco.");
+        await caricaPrenotazioni();
+    } catch (e) {
+        showErr(e.message);
+    }
+}
+
+async function modificaPrenotazione() {
+    if (!selectedId) {
+        showErr("Seleziona prima una prenotazione dall'elenco da modificare.");
+        return;
+    }
+    const dati = leggiForm();
+    try {
+        const res = await fetch(`/api/prenotazioni/${selectedId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ dati })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Errore modifica");
+        showOk("Prenotazione aggiornata e inoltrata a Claudio e Marco.");
+        await caricaPrenotazioni();
+    } catch (e) {
+        showErr(e.message);
+    }
+}
+
+async function cancellaPrenotazione() {
+    if (!selectedId) {
+        showErr("Seleziona prima una prenotazione dall'elenco da cancellare.");
+        return;
+    }
+    try {
+        const res = await fetch(`/api/prenotazioni/${selectedId}`, {
+            method: "DELETE"
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Errore cancellazione");
+        showOk("Prenotazione cancellata.");
+        nuovaPrenotazione();
+        await caricaPrenotazioni();
+    } catch (e) {
+        showErr(e.message);
+    }
+}
+
+function renderLista() {
+    const box = document.getElementById("listaPrenotazioni");
+    if (!prenotazioniList.length) {
+        box.innerHTML = '<div class="item-card"><div class="item-meta">Nessuna prenotazione presente.</div></div>';
+        return;
+    }
+    box.innerHTML = prenotazioniList.map((rec) => {
+        const active = Number(rec.id) === Number(selectedId) ? "selected" : "";
+        return `
+            <div class="item-card ${active}" onclick="selezionaRecord(${rec.id})">
+                <div class="item-head">#${rec.numero || rec.id} — ${rec.motivo || "Senza motivo"}</div>
+                <div class="item-meta">
+                    ${rec.dispositivo || "-"} (${rec.quale_dispositivo || "-"}) ·
+                    ${rec.data_per_il || "-"} ${rec.ora_per_il || ""} ·
+                    Luogo: ${rec.luogo || "-"} · AmicoDi: ${rec.amico_di || "-"}
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function selezionaRecord(id) {
+    const trovato = prenotazioniList.find((r) => Number(r.id) === Number(id));
+    if (trovato) compilaForm(trovato);
+}
+
+async function caricaPrenotazioni() {
+    try {
+        const res = await fetch("/api/prenotazioni?nocache=" + Date.now());
+        if (!res.ok) return;
+        const rows = await res.json();
+        prenotazioniList = Array.isArray(rows) ? rows : [];
+        renderLista();
+    } catch (_) {}
+}
+
+caricaPrenotazioni();
+</script>
+</body>
+</html>

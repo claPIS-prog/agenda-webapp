@@ -191,6 +191,11 @@
       </button>
     </div>
 
+    <button type="button" class="tile-btn" style="width:100%; margin-bottom:10px; padding:14px;" onclick="apriPrenotazioni()">
+      <span class="tile-icon">📌</span>
+      <span>Prenotazioni</span>
+    </button>
+
     <div class="guide-box" id="guideBox">
       Modulo / form Guide in allestimento (da completare).
     </div>
@@ -247,6 +252,10 @@
       window.location.href = `credenziali_pers.html${buildQueryString()}`;
     }
 
+    function apriPrenotazioni() {
+      window.location.href = `prenotazioni.html${buildQueryString()}`;
+    }
+
     function toggleGuide() {
       const box = document.getElementById("guideBox");
       const btn = document.getElementById("btnGuide");
@@ -255,14 +264,6 @@
     }
 
     function vaiHome() {
-      if (tg && typeof tg.sendData === "function" && tg.initDataUnsafe && tg.initDataUnsafe.query_id) {
-        tg.sendData(JSON.stringify({
-          action: "home",
-          user_id: String(userId || ""),
-          nome: String(nomeUtente || "")
-        }));
-        return;
-      }
       if (tg && typeof tg.sendData === "function") {
         try {
           tg.sendData(JSON.stringify({
