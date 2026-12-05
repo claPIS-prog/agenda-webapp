@@ -35,33 +35,11 @@ body {
     top: 0;
     z-index: 100;
 }
-.header-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-.header-spacer {
-    width: 76px;
-}
 .header h2 {
-    flex: 1;
     font-size: 20px;
     font-weight: 700;
     color: var(--tg-theme-text-color);
 }
-.btn-back {
-    padding: 6px 10px;
-    border: none;
-    border-radius: 8px;
-    background: #5a7fa8;
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-}
-.btn-back:active { opacity: 0.85; }
 .total-badge {
     display: inline-block;
     background: var(--tg-theme-button-color);
@@ -247,11 +225,7 @@ body {
 <div id="loading">⏳ Caricamento...</div>
 
 <div class="header">
-    <div class="header-top">
-        <button type="button" class="btn-back" onclick="tornaAPersonale()">← Personale</button>
-        <h2>📁 Files</h2>
-        <div class="header-spacer"></div>
-    </div>
+    <h2>📁 Files</h2>
     <div class="total-badge" id="total-badge">Totale: 0</div>
 </div>
 
@@ -326,10 +300,6 @@ document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams
 document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#000000');
 document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
 document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.themeParams.secondary_bg_color || '#f4f4f5');
-
-function tornaAPersonale() {
-    window.location.href = 'personale.html';
-}
 
 let records = [];
 let editingId = null;

@@ -1,412 +1,167 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>APK - AgendaGest</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 16px;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--tg-theme-bg-color, #eef2f6);
-      color: var(--tg-theme-text-color, #0f172a);
-    }
-    .wrap {
-      max-width: 820px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .box {
-      background: var(--tg-theme-secondary-bg-color, #ffffff);
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 16px;
-    }
-    .head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-    h1 {
-      margin: 0;
-      font-size: 1.2rem;
-    }
-    .btn {
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #0f172a;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn:hover { background: #e2e8f0; }
-    .btn-blue {
-      background: #2563eb;
-      border-color: #2563eb;
-      color: #ffffff;
-    }
-    .btn-blue:hover { background: #1d4ed8; }
-    .btn-red {
-      background: #fee2e2;
-      border-color: #fca5a5;
-      color: #b91c1c;
-    }
-    .btn-red:hover {
-      background: #dc2626;
-      border-color: #dc2626;
-      color: #ffffff;
-    }
-    .btn-sm {
-      padding: 5px 9px;
-      font-size: 0.78rem;
-    }
-    .add-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 8px;
-      align-items: center;
-    }
-    input[type="text"] {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid #94a3b8;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      background: #ffffff;
-      color: #0f172a;
-    }
-    .status {
-      display: none;
-      margin-top: 10px;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-    .status.ok { display: block; background: #dcfce7; color: #166534; }
-    .status.err { display: block; background: #fee2e2; color: #991b1b; }
-    .rows {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .item-row {
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 10px 12px;
-      background: #f8fafc;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .item-main {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .item-title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .num-badge {
-      min-width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      background: #2563eb;
-      color: #ffffff;
-      font-size: 0.82rem;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .item-name {
-      font-weight: 700;
-      font-size: 0.92rem;
-    }
-    .item-sub {
-      font-size: 0.78rem;
-      color: #475569;
-    }
-    .item-btns {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .edit-panel {
-      display: none;
-      gap: 8px;
-      align-items: center;
-      padding-top: 8px;
-      border-top: 1px dashed #cbd5e1;
-    }
-    .edit-panel.open {
-      display: flex;
-    }
-    @media (max-width: 620px) {
-      .add-row { grid-template-columns: 1fr; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestione APK</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body { font-family: -apple-system, Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 15px; }
+.container { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+h2 { text-align: center; margin-top: 0; color: #333; }
+.counter { text-align: center; background: #0088cc; color: white; padding: 8px 15px; border-radius: 20px; font-size: 14px; font-weight: bold; margin: 0 auto 15px; display: inline-block; }
+.counter-wrapper { text-align: center; }
+.input-row { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
+.input-row input, .input-row select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; box-sizing: border-box; }
+.input-row input[readonly] { background: #f0f0f0; color: #666; }
+.btn-add { width: 100%; padding: 12px; background: #4caf50; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
+.btn-add:active { background: #388e3c; }
+.item { background: #f9f9f9; padding: 12px; margin: 8px 0; border-radius: 6px; border-left: 4px solid #0088cc; }
+.item strong { color: #222; font-size: 15px; display: block; margin-bottom: 4px; }
+.item small { color: #666; display: block; font-size: 13px; margin: 2px 0; word-break: break-all; }
+.item .scaduta { color: #c62828; font-weight: bold; }
+.item .valida { color: #2e7d32; font-weight: bold; }
+.item-actions { display: flex; gap: 6px; margin-top: 8px; }
+.btn { padding: 6px 12px; border: none; border-radius: 4px; font-size: 13px; cursor: pointer; font-weight: bold; flex: 1; text-align: center; text-decoration: none; display: inline-block; }
+.btn-link { background: #0088cc; color: white; }
+.btn-link:active { background: #006699; }
+.btn-del { background: #f44336; color: white; }
+.btn-del:active { background: #d32f2f; }
+.empty { text-align: center; color: #888; padding: 30px; }
+.error { text-align: center; color: #c62828; padding: 20px; background: #ffebee; border-radius: 6px; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 10px 20px; border-radius: 6px; z-index: 200; opacity: 0; transition: opacity 0.3s; }
+.toast.show { opacity: 1; }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="box">
-      <div class="head">
-        <h1>📱 Tabella APK</h1>
-        <div>
-          <button type="button" class="btn" onclick="loadApks()">Aggiorna</button>
-          <button type="button" class="btn" onclick="goHome()">← Home</button>
-        </div>
-      </div>
+<div class="container">
+<h2>📦 Gestione APK</h2>
+<div class="counter-wrapper"><div class="counter" id="counter">Totale: 0</div></div>
+<div class="input-row">
+<input type="text" id="nome_file" placeholder="Nome file (es. app_v1.apk)">
+<select id="credenziale_select">
+  <option value="">-- Seleziona Servizio (da Credenziali) --</option>
+</select>
+<input type="text" id="link" readonly placeholder="Link automatico (da Credenziali)">
+<input type="text" id="file_token" placeholder="Token/File ID (per cancellazione remota)">
+<input type="date" id="scadenza" placeholder="Scadenza Upload APK">
+<button class="btn-add" onclick="aggiungi()">➕ Aggiungi</button>
+</div>
+<div id="lista"><div class="empty">Caricamento...</div></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const tg = window.Telegram.WebApp; tg.expand();
+let items = [];
+let credenziali = [];
 
-      <form id="formAdd" class="add-row">
-        <input type="text" id="inpNome" placeholder="Nome APK / Applicazione *" required />
-        <input type="text" id="inpNote" placeholder="Note / Versione (opzionale)" />
-        <button type="submit" class="btn btn-blue">+ Aggiungi</button>
-      </form>
+async function carica() {
+  try {
+    const [resApk, resCred] = await Promise.all([
+      fetch('/api/apk'),
+      fetch('/api/credenziali')
+    ]);
+    if (!resApk.ok || !resCred.ok) throw new Error('Errore server');
+    items = await resApk.json();
+    credenziali = await resCred.json();
+    
+    const sel = document.getElementById('credenziale_select');
+    sel.innerHTML = '<option value="">-- Seleziona Servizio (da Credenziali) --</option>' + 
+      credenziali.map(c => `<option value="${c.id}" data-percorso="${c.percorso || ''}" data-nome="${c.nominativo || ''}">${c.nominativo}</option>`).join('');
+      
+    render();
+  } catch (e) {
+    document.getElementById('lista').innerHTML = '<div class="error">Errore: ' + e.message + '</div>';
+  }
+}
 
-      <div id="statusBox" class="status"></div>
-    </div>
+document.getElementById('credenziale_select').addEventListener('change', function() {
+  const opt = this.options[this.selectedIndex];
+  const percorso = opt.getAttribute('data-percorso') || '';
+  document.getElementById('link').value = percorso;
+});
 
-    <div class="box">
-      <div class="head">
-        <h2 style="margin:0;font-size:1rem;">Elenco numerato APK</h2>
-        <span id="totCount" class="item-sub">0 record</span>
-      </div>
-      <div id="rowsContainer" class="rows">
-        <div class="item-sub">Caricamento...</div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
-
-    const qs = new URLSearchParams(window.location.search);
-    const telegramId = qs.get("telegram_id") || tg?.initDataUnsafe?.user?.id || "";
-    const userId = qs.get("user_id") || telegramId || "";
-    const nomeUtente = qs.get("nome") || tg?.initDataUnsafe?.user?.first_name || "";
-
-    const statusBox = document.getElementById("statusBox");
-    const rowsContainer = document.getElementById("rowsContainer");
-    const totCount = document.getElementById("totCount");
-
-    function setStatus(msg, type = "ok") {
-      statusBox.textContent = msg;
-      statusBox.className = `status ${type}`;
+function render() {
+  aggiornaContatore(items.length);
+  if (items.length === 0) {
+    document.getElementById('lista').innerHTML = '<div class="empty">Nessun APK salvato.</div>';
+    return;
+  }
+  const oggi = new Date().toISOString().split('T')[0];
+  document.getElementById('lista').innerHTML = items.map(i => {
+    const data = new Date(i.creato_il).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const serv = i.credenziale_nominativo ? ` (${i.credenziale_nominativo})` : '';
+    let scadenzaHtml = '<small>Data Upload: ' + data + '</small>';
+    if (i.scadenza) {
+      const classe = i.scadenza < oggi ? 'scaduta' : 'valida';
+      const icona = i.scadenza < oggi ? '⚠️' : '✅';
+      scadenzaHtml += `<small class="${classe}">${icona} Scadenza Upload: ${i.scadenza}</small>`;
+    } else {
+      scadenzaHtml += '<small>⚠️ Scadenza non impostata</small>';
     }
+    return '<div class="item"><strong>' + (i.nome_file || 'Senza nome') + serv + '</strong>' +
+      '<small>Link: <a href="' + (i.link || '#') + '" target="_blank" style="color:#0088cc;">' + (i.link || '-') + '</a></small>' +
+      scadenzaHtml +
+      '<div class="item-actions">' +
+      '<a href="' + (i.link || '#') + '" target="_blank" class="btn btn-link">📥 Apri/Scarica</a>' +
+      '<button class="btn btn-del" onclick="cancella(' + i.id + ')">🗑️ Cancella (Remoto)</button>' +
+      '</div></div>';
+  }).join('');
+}
 
-    function clearStatus() {
-      statusBox.textContent = "";
-      statusBox.className = "status";
-    }
+function aggiornaContatore(totale) { document.getElementById('counter').textContent = 'Totale: ' + totale; }
 
-    function esc(s) {
-      return String(s ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function escAttr(s) {
-      return esc(s).replace(/'/g, "&#39;");
-    }
-
-    function getNome(r) {
-      if (typeof r === "string") return r.trim();
-      if (!r || typeof r !== "object") return "";
-      return String(r.nome ?? r.apk ?? r.applicazione ?? r.titolo ?? r.valore ?? "").trim();
-    }
-
-    function getNote(r) {
-      if (!r || typeof r !== "object") return "";
-      return String(r.note ?? r.descrizione ?? r.versione ?? "").trim();
-    }
-
-    function getId(r, i) {
-      if (r && typeof r === "object" && r.id !== undefined && r.id !== null && String(r.id).trim() !== "") {
-        return r.id;
-      }
-      return i + 1;
-    }
-
-    function renderRows(list) {
-      const arr = Array.isArray(list) ? list : [];
-      totCount.textContent = `${arr.length} record`;
-      rowsContainer.innerHTML = "";
-
-      if (!arr.length) {
-        rowsContainer.innerHTML = `<div class="item-sub">Nessun record trovato in /api/apk.</div>`;
-        return;
-      }
-
-      arr.forEach((rec, i) => {
-        const n = i + 1;
-        const id = getId(rec, i);
-        const nome = getNome(rec) || `APK ${id}`;
-        const note = getNote(rec);
-
-        const div = document.createElement("div");
-        div.className = "item-row";
-        div.innerHTML = `
-          <div class="item-main">
-            <div class="item-title-wrap">
-              <span class="num-badge">${n}</span>
-              <div>
-                <div class="item-name">${esc(nome)}</div>
-                <div class="item-sub">ID: ${esc(id)}${note ? " · " + esc(note) : ""}</div>
-              </div>
-            </div>
-            <div class="item-btns">
-              <button type="button" class="btn btn-sm" onclick="toggleEdit(${i})">Modifica</button>
-              <button type="button" class="btn btn-sm" onclick="copyVal('${escAttr(nome)}')">Copia</button>
-              <button type="button" class="btn btn-sm btn-red" onclick="deleteRow(${n}, '${escAttr(String(id))}', '${escAttr(nome)}')">Cancella</button>
-            </div>
-          </div>
-          <div id="editPanel-${i}" class="edit-panel">
-            <input type="text" id="editVal-${i}" value="${escAttr(nome)}" />
-            <button type="button" class="btn btn-sm btn-blue" onclick="saveEdit(${n}, ${i}, '${escAttr(String(id))}')">Salva</button>
-            <button type="button" class="btn btn-sm" onclick="toggleEdit(${i})">Annulla</button>
-          </div>
-        `;
-        rowsContainer.appendChild(div);
-      });
-    }
-
-    async function loadApks() {
-      clearStatus();
-      for (const url of ["/api/apk", "/api/apks"]) {
-        try {
-          const r = await fetch(url, { headers: { Accept: "application/json" } });
-          if (!r.ok) continue;
-          const data = await r.json();
-          const rows = Array.isArray(data)
-            ? data
-            : (Array.isArray(data?.items) ? data.items : (Array.isArray(data?.rows) ? data.rows : (Array.isArray(data?.data) ? data.data : [])));
-          renderRows(rows);
-          return;
-        } catch (e) {}
-      }
-      renderRows([]);
-      setStatus("Errore nel caricamento da /api/apk.", "err");
-    }
-
-    document.getElementById("formAdd").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      clearStatus();
-      const nome = document.getElementById("inpNome").value.trim();
-      const note = document.getElementById("inpNote").value.trim();
-      if (!nome) return;
-
-      try {
-        const r = await fetch("/api/apk", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            nome,
-            apk: nome,
-            note: note || undefined,
-            telegram_id: telegramId || undefined,
-            user_id: userId || undefined
-          })
-        });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        document.getElementById("formAdd").reset();
-        setStatus(`Aggiunto "${nome}".`, "ok");
-        await loadApks();
-      } catch (err) {
-        setStatus(`Errore inserimento: ${err.message}`, "err");
-      }
+async function aggiungi() {
+  const nome = document.getElementById('nome_file').value.trim();
+  const sel = document.getElementById('credenziale_select');
+  const credenzialeNome = sel.options[sel.selectedIndex].getAttribute('data-nome') || '';
+  const link = document.getElementById('link').value.trim();
+  const token = document.getElementById('file_token').value.trim();
+  const scadenza = document.getElementById('scadenza').value;
+  
+  if (!nome || !link) { mostraToast('⚠️ Nome e Servizio sono obbligatori'); return; }
+  
+  try {
+    const res = await fetch('/api/apk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dati: { 
+        nome_file: nome, 
+        credenziale_nominativo: credenzialeNome,
+        link: link, 
+        file_token: token,
+        scadenza: scadenza
+      }})
     });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    document.getElementById('nome_file').value = '';
+    sel.selectedIndex = 0;
+    document.getElementById('link').value = '';
+    document.getElementById('file_token').value = '';
+    document.getElementById('scadenza').value = '';
+    mostraToast('✅ APK aggiunto');
+    await carica();
+  } catch (e) { mostraToast('❌ Errore: ' + e.message); }
+}
 
-    function toggleEdit(i) {
-      const p = document.getElementById(`editPanel-${i}`);
-      if (p) p.classList.toggle("open");
-    }
+async function cancella(id) {
+  const i = items.find(x => x.id === id); if (!i) return;
+  if (!confirm('Cancellare "' + i.nome_file + '"?\n\nQuesto tenterà di eliminarlo anche dal servizio remoto (se le credenziali sono configurate).')) return;
+  
+  mostraToast('⏳ Cancellazione in corso...');
+  try {
+    const res = await fetch(`/api/apk/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    mostraToast('🗑️ Cancellato con successo');
+    await carica();
+  } catch (e) { mostraToast('❌ Errore: ' + e.message); }
+}
 
-    async function copyVal(val) {
-      try {
-        await navigator.clipboard.writeText(val);
-        setStatus(`Copiato: "${val}"`, "ok");
-      } catch (e) {
-        setStatus(`Valore: ${val}`, "ok");
-      }
-    }
-
-    async function saveEdit(num, i, id) {
-      clearStatus();
-      const inp = document.getElementById(`editVal-${i}`);
-      const nuovo = inp ? inp.value.trim() : "";
-      if (!nuovo) return;
-
-      try {
-        const r = await fetch(`/api/apk/${encodeURIComponent(id)}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            id,
-            nome: nuovo,
-            apk: nuovo,
-            telegram_id: telegramId || undefined,
-            user_id: userId || undefined
-          })
-        });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        setStatus(`Riga ${num} aggiornata.`, "ok");
-        await loadApks();
-      } catch (err) {
-        setStatus(`Errore modifica riga ${num}: ${err.message}`, "err");
-      }
-    }
-
-    async function deleteRow(num, id, nome) {
-      clearStatus();
-      if (!window.confirm(`Cancellare la riga ${num} ("${nome}")?`)) return;
-
-      try {
-        const r = await fetch(`/api/apk/${encodeURIComponent(id)}`, {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            id,
-            nome,
-            telegram_id: telegramId || undefined,
-            user_id: userId || undefined
-          })
-        });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        setStatus(`Cancellata riga ${num} ("${nome}").`, "ok");
-        await loadApks();
-      } catch (err) {
-        setStatus(`Errore cancellazione riga ${num}: ${err.message}`, "err");
-      }
-    }
-
-    function goHome() {
-      const p = new URLSearchParams();
-      if (telegramId) p.set("telegram_id", String(telegramId));
-      if (userId) p.set("user_id", String(userId));
-      if (nomeUtente) p.set("nome", String(nomeUtente));
-      window.location.href = `index.html${p.toString() ? "?" + p.toString() : ""}`;
-    }
-
-    loadApks();
-  </script>
+function mostraToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+carica();
+</script>
 </body>
 </html>
