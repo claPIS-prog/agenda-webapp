@@ -63,7 +63,7 @@ WEBAPP_BASE_URL = (
 
 COMANDI_PAGINE: dict[str, tuple[str, str]] = {
     "Nominativo": ("nominativi.html", "form Nominativo"),
-    "Lista": ("lista.html", "Lista"),
+    "Lista": ("elenco.html", "Elenco"),
     "Scadenza": ("scadenze.html", "Scadenze"),
     "Rinnovi": ("rinnovi.html", "Rinnovi"),
     "Lista Rinnovi": ("lista_rinnovi.html", "Lista Rinnovi"),
@@ -97,7 +97,7 @@ def build_main_keyboard(user_id: int | str | None = None, nome: str = "") -> Rep
     rows = [
         [
             _btn("Nominativo", "nominativi.html"),
-            _btn("Lista", "lista.html"),
+            _btn("Lista", "elenco.html"),
             _btn("Scadenza", "scadenze.html"),
         ],
         [
