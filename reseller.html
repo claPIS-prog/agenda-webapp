@@ -513,7 +513,9 @@ function fmtVal(v) {
 
 function normalizzaRecord(raw) {
     if (!raw || typeof raw !== "object") return null;
-    const base = raw.record && typeof raw.record === "object" ? raw.record : raw;
+    const base = raw.record && typeof raw.record === "object"
+        ? { ...raw, ...raw.record }
+        : (raw.dati && typeof raw.dati === "object" ? { ...raw, ...raw.dati } : raw);
     return {
         id: base.id,
         nominativo: base.nominativo ?? base.nome ?? "",
@@ -604,14 +606,8 @@ async function apriModifica(id) {
             const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.items) ? payload.items : []);
             const aggiornato = rows.map(normalizzaRecord).find((item) => item && Number(item.id) === Number(id));
             if (aggiornato) {
-                const merged = {
-                    ...r,
-                    ...Object.fromEntries(
-                        Object.entries(aggiornato).filter(([, v]) => v !== "" && v !== null && v !== undefined)
-                    )
-                };
-                aggiornaRecordLocale(merged);
-                popolaModaleModifica(merged);
+                aggiornaRecordLocale(aggiornato);
+                popolaModaleModifica(aggiornato);
             }
         }
     } catch (_) {}
@@ -796,25 +792,11 @@ async function caricaResellers() {
         }
         const payload = await res.json();
         const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.items) ? payload.items : []);
-        const mapById = new Map();
-        for (const item of resellers) {
-            if (item && item.id !== undefined) mapById.set(Number(item.id), item);
-        }
-        resellers = rows.map((raw) => {
-            const norm = normalizzaRecord(raw);
-            if (!norm) return null;
-            const prev = mapById.get(Number(norm.id));
-            if (prev) {
-                return {
-                    ...prev,
-                    ...Object.fromEntries(
-                        Object.entries(norm).filter(([, v]) => v !== "" && v !== null && v !== undefined)
-                    )
-                };
-            }
-            return norm;
-        }).filter(Boolean);
+        resellers = rows.map(normalizzaRecord).filter(Boolean);
         renderLista();
+        if (resellers.length && !resellers[0].telegram_id && !resellers[0].telefono && !resellers[0].email) {
+            showErr("GET /api/resellers ha restituito campi vuoti: verifica se un altro router intercetta /api/resellers.");
+        }
     } catch (e) {
         showErr(`Errore di rete: ${e.message}`);
     }
