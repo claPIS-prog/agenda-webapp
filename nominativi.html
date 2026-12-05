@@ -40,6 +40,9 @@
       gap: 10px;
       margin-bottom: 10px;
     }
+    .price-short {
+      max-width: 140px;
+    }
     .dates-compact .row {
       gap: 6px 8px;
       margin-bottom: 6px;
@@ -275,7 +278,7 @@
       <div class="row">
         <div>
           <label for="prezzo">Prezzo (€)</label>
-          <input type="number" step="any" id="prezzo" name="prezzo" />
+          <input type="number" step="any" id="prezzo" name="prezzo" class="price-short" />
         </div>
         <div>
           <label for="cadenza">Cadenza</label>
@@ -439,6 +442,14 @@
       msgEl.className = `msg ${tipo}`;
     }
 
+    function getTodayGGMMAAAA() {
+      const now = new Date();
+      const gg = String(now.getDate()).padStart(2, "0");
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const aaaa = String(now.getFullYear());
+      return `${gg}/${mm}/${aaaa}`;
+    }
+
     function isValidCalendarDate(gg, mm, aaaa) {
       const day = Number(gg);
       const month = Number(mm);
@@ -492,7 +503,46 @@
       }
     }
 
+    function setDefaultDates() {
+      const creatoEl = document.getElementById("creato_il");
+      if (creatoEl && !creatoEl.value.trim()) {
+        creatoEl.value = getTodayGGMMAAAA();
+      }
+    }
+
     function attachDateHandlers() {
+      const dataFineEl = document.getElementById("data_fine");
+      const scadenzaEl = document.getElementById("scadenza");
+      let scadenzaManuallyEdited = false;
+
+      if (scadenzaEl) {
+        scadenzaEl.addEventListener("input", () => {
+          scadenzaManuallyEdited = scadenzaEl.value.trim() !== "";
+        });
+      }
+
+      if (dataFineEl && scadenzaEl) {
+        const syncScadenzaFromDataFine = () => {
+          if (!scadenzaManuallyEdited || !scadenzaEl.value.trim()) {
+            scadenzaEl.value = dataFineEl.value;
+          }
+        };
+        dataFineEl.addEventListener("input", syncScadenzaFromDataFine);
+        dataFineEl.addEventListener("change", syncScadenzaFromDataFine);
+        dataFineEl.addEventListener("blur", () => {
+          const current = dataFineEl.value.trim();
+          if (current) {
+            const normalized = normalizeDateGGMMAAAA(current);
+            if (normalized) {
+              dataFineEl.value = normalized;
+            }
+          }
+          if (!scadenzaManuallyEdited || !scadenzaEl.value.trim()) {
+            scadenzaEl.value = dataFineEl.value;
+          }
+        });
+      }
+
       for (const field of DATE_FIELDS) {
         const el = document.getElementById(field);
         if (!el) continue;
@@ -506,6 +556,17 @@
           if (normalized) {
             el.value = normalized;
           }
+        });
+      }
+
+      const formEl = document.getElementById("createForm");
+      if (formEl) {
+        formEl.addEventListener("reset", () => {
+          scadenzaManuallyEdited = false;
+          setTimeout(() => {
+            document.getElementById("uso_vpn").value = "0";
+            setDefaultDates();
+          }, 0);
         });
       }
     }
@@ -650,7 +711,6 @@
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         mostraMessaggio("Nominativo salvato correttamente.", "ok");
         document.getElementById("createForm").reset();
-        document.getElementById("uso_vpn").value = "0";
       } catch (err) {
         mostraMessaggio(`Errore salvataggio: ${err.message}`, "err");
       }
@@ -662,6 +722,7 @@
       window.location.href = `elenco.html${query}`;
     }
 
+    setDefaultDates();
     attachDateHandlers();
     caricaTabelleLookup();
   </script>
