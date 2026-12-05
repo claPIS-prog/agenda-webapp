@@ -134,46 +134,46 @@
           <input type="text" id="telefono" name="telefono" />
         </div>
         <div>
-          <label for="residenza">Residenza</label>
-          <input type="text" id="residenza" name="residenza" />
+          <label for="citta">Città</label>
+          <input type="text" id="citta" name="citta" />
         </div>
       </div>
 
       <div class="row">
         <div>
-          <label for="citta">Città</label>
-          <input type="text" id="citta" name="citta" />
-        </div>
-        <div>
           <label for="genere">Genere</label>
-          <input type="text" id="genere" name="genere" />
+          <select id="genere" name="genere">
+            <option value="">-- Seleziona --</option>
+            <option value="maschio">maschio</option>
+            <option value="femmina">femmina</option>
+          </select>
         </div>
+        <div></div>
       </div>
 
       <div class="section-title">Servizio, Server e VPN</div>
       <div class="row">
         <div>
           <label for="server">Server</label>
-          <input type="text" id="server" name="server" />
+          <select id="server" name="server">
+            <option value="">-- Seleziona --</option>
+          </select>
         </div>
         <div>
           <label for="reseller">Reseller</label>
-          <input type="text" id="reseller" name="reseller" />
+          <select id="reseller" name="reseller">
+            <option value="">-- Seleziona --</option>
+          </select>
         </div>
       </div>
 
       <div class="row">
         <div>
           <label for="procuratore">Procuratore</label>
-          <input type="text" id="procuratore" name="procuratore" />
+          <select id="procuratore" name="procuratore">
+            <option value="">-- Seleziona --</option>
+          </select>
         </div>
-        <div>
-          <label for="fornitore">Fornitore</label>
-          <input type="text" id="fornitore" name="fornitore" />
-        </div>
-      </div>
-
-      <div class="row">
         <div>
           <label for="uso_vpn">Uso VPN</label>
           <select id="uso_vpn" name="uso_vpn">
@@ -181,64 +181,67 @@
             <option value="1">Si</option>
           </select>
         </div>
-        <div>
-          <label for="quale_vpn">Quale VPN</label>
-          <input type="text" id="quale_vpn" name="quale_vpn" />
-        </div>
       </div>
 
       <div class="row">
         <div>
-          <label for="vpn">VPN</label>
-          <input type="text" id="vpn" name="vpn" />
+          <label for="quale_vpn">Quale VPN</label>
+          <input type="text" id="quale_vpn" name="quale_vpn" />
         </div>
         <div>
-          <label for="apk_utilizzata">APK Utilizzata</label>
-          <input type="text" id="apk_utilizzata" name="apk_utilizzata" />
+          <label for="vpn">VPN</label>
+          <input type="text" id="vpn" name="vpn" />
         </div>
       </div>
 
       <div class="row">
         <div>
           <label for="applicazioni">Applicazioni</label>
-          <input type="text" id="applicazioni" name="applicazioni" />
+          <select id="applicazioni" name="applicazioni">
+            <option value="">-- Seleziona --</option>
+          </select>
         </div>
         <div>
           <label for="dispositivo">Dispositivo</label>
-          <input type="text" id="dispositivo" name="dispositivo" />
+          <select id="dispositivo" name="dispositivo">
+            <option value="">-- Seleziona --</option>
+          </select>
         </div>
       </div>
 
       <div class="row">
-        <div>
-          <label for="dispositivi">Dispositivi</label>
-          <input type="text" id="dispositivi" name="dispositivi" />
-        </div>
         <div>
           <label for="sistema_operativo">Sistema Operativo</label>
-          <input type="text" id="sistema_operativo" name="sistema_operativo" />
-        </div>
-      </div>
-
-      <div class="row">
-        <div>
-          <label for="pacchetto">Pacchetto</label>
-          <input type="text" id="pacchetto" name="pacchetto" />
+          <select id="sistema_operativo" name="sistema_operativo">
+            <option value="">-- Seleziona --</option>
+          </select>
         </div>
         <div>
           <label for="buffett">Buffett</label>
-          <input type="text" id="buffett" name="buffett" />
+          <select id="buffett" name="buffett">
+            <option value="">-- Seleziona --</option>
+          </select>
         </div>
       </div>
 
       <div class="row">
         <div>
           <label for="tipo_linea">Tipo Linea</label>
-          <input type="text" id="tipo_linea" name="tipo_linea" />
+          <select id="tipo_linea" name="tipo_linea">
+            <option value="">-- Seleziona --</option>
+            <option value="Connessione dati">Connessione dati</option>
+            <option value="Adsl">Adsl</option>
+            <option value="Fibra">Fibra</option>
+            <option value="Hotspot">Hotspot</option>
+            <option value="Satellitare">Satellitare</option>
+            <option value="Mista">Mista</option>
+          </select>
         </div>
         <div>
-          <label for="linea">Linea</label>
-          <input type="text" id="linea" name="linea" />
+          <label for="operatore_it">Operatore IT</label>
+          <select id="operatore_it" name="operatore_it">
+            <option value="">-- Seleziona --</option>
+          </select>
         </div>
       </div>
 
@@ -247,84 +250,67 @@
           <label for="tipo">Tipo</label>
           <input type="text" id="tipo" name="tipo" />
         </div>
-        <div>
-          <label for="operatore_it">Operatore IT</label>
-          <input type="text" id="operatore_it" name="operatore_it" />
-        </div>
+        <div></div>
       </div>
 
-      <div class="section-title">Pagamenti, Date e Note</div>
+      <div class="section-title">Pagamenti, Date e Informazioni</div>
       <div class="row">
         <div>
           <label for="prezzo">Prezzo (€)</label>
           <input type="number" step="any" id="prezzo" name="prezzo" />
         </div>
         <div>
-          <label for="prezzo_concorrenza">Prezzo Concorrenza</label>
-          <input type="number" step="any" id="prezzo_concorrenza" name="prezzo_concorrenza" />
-        </div>
-      </div>
-
-      <div class="row">
-        <div>
           <label for="cadenza">Cadenza</label>
-          <input type="text" id="cadenza" name="cadenza" />
-        </div>
-        <div>
-          <label for="tipo_pagamento">Tipo Pagamento</label>
-          <input type="text" id="tipo_pagamento" name="tipo_pagamento" />
+          <select id="cadenza" name="cadenza">
+            <option value="">-- Seleziona --</option>
+            <option value="Mensile">Mensile</option>
+            <option value="Bimensile">Bimensile</option>
+            <option value="Trimestrale">Trimestrale</option>
+            <option value="Semestrale">Semestrale</option>
+            <option value="Annuale">Annuale</option>
+            <option value="Test">Test</option>
+          </select>
         </div>
       </div>
 
       <div class="row">
         <div>
           <label for="metodo_pagamento">Metodo Pagamento</label>
-          <input type="text" id="metodo_pagamento" name="metodo_pagamento" />
+          <select id="metodo_pagamento" name="metodo_pagamento">
+            <option value="">-- Seleziona --</option>
+          </select>
         </div>
-        <div>
-          <label for="modalita_pagamento">Modalità Pagamento</label>
-          <input type="text" id="modalita_pagamento" name="modalita_pagamento" />
-        </div>
-      </div>
-
-      <div class="row">
         <div>
           <label for="data_iscrizione">Data Iscrizione</label>
           <input type="text" id="data_iscrizione" name="data_iscrizione" />
         </div>
+      </div>
+
+      <div class="row">
         <div>
           <label for="data">Data</label>
           <input type="text" id="data" name="data" />
         </div>
-      </div>
-
-      <div class="row">
         <div>
           <label for="data_fine">Data Fine</label>
           <input type="text" id="data_fine" name="data_fine" />
         </div>
-        <div>
-          <label for="scadenza">Scadenza</label>
-          <input type="text" id="scadenza" name="scadenza" />
-        </div>
       </div>
 
       <div class="row">
         <div>
+          <label for="scadenza">Scadenza</label>
+          <input type="text" id="scadenza" name="scadenza" />
+        </div>
+        <div>
           <label for="creato_il">Creato Il</label>
           <input type="text" id="creato_il" name="creato_il" />
         </div>
-        <div></div>
       </div>
 
       <div class="full">
         <label for="informazioni">Informazioni</label>
         <textarea id="informazioni" name="informazioni"></textarea>
-      </div>
-
-      <div class="full">
-        <label for="note">Note</label>
-        <textarea id="note" name="note"></textarea>
       </div>
 
       <div class="actions">
@@ -355,38 +341,44 @@
       "cellulare",
       "whatsapp",
       "telefono",
-      "residenza",
       "citta",
-      "genere",
-      "server",
-      "reseller",
-      "procuratore",
-      "fornitore",
       "quale_vpn",
       "vpn",
-      "apk_utilizzata",
-      "applicazioni",
-      "dispositivo",
-      "dispositivi",
-      "sistema_operativo",
-      "pacchetto",
-      "buffett",
-      "tipo_linea",
-      "linea",
       "tipo",
-      "operatore_it",
-      "cadenza",
-      "tipo_pagamento",
-      "metodo_pagamento",
-      "modalita_pagamento",
       "data_iscrizione",
       "data",
       "data_fine",
       "scadenza",
       "creato_il",
-      "informazioni",
-      "note"
+      "informazioni"
     ];
+
+    const SELECT_FIELDS = [
+      "genere",
+      "server",
+      "reseller",
+      "procuratore",
+      "applicazioni",
+      "dispositivo",
+      "sistema_operativo",
+      "buffett",
+      "tipo_linea",
+      "operatore_it",
+      "cadenza",
+      "metodo_pagamento"
+    ];
+
+    const LOOKUP_ENDPOINTS = {
+      server: ["/api/servers", "/api/server"],
+      reseller: ["/api/resellers", "/api/reseller"],
+      procuratore: ["/api/procuratori", "/api/procuratore"],
+      applicazioni: ["/api/apk", "/api/applicazioni"],
+      dispositivo: ["/api/dispositivi", "/api/dispositivo"],
+      sistema_operativo: ["/api/sistemi_operativi", "/api/sistema_operativo"],
+      buffett: ["/api/buffett", "/api/buffetts"],
+      operatore_it: ["/api/operatori_it", "/api/operatore_it"],
+      metodo_pagamento: ["/api/metodi_pagamento", "/api/metodo_pagamento"]
+    };
 
     function mostraMessaggio(testo, tipo = "ok") {
       msgEl.textContent = testo;
@@ -409,16 +401,73 @@
       return Number.isFinite(num) ? num : null;
     }
 
+    function extractOptionLabel(item) {
+      if (typeof item === "string" || typeof item === "number") {
+        return String(item).trim();
+      }
+      if (!item || typeof item !== "object") return "";
+      for (const key of ["nome", "valore", "label", "titolo", "descrizione", "server", "reseller", "procuratore", "apk", "applicazione", "dispositivo", "sistema_operativo", "buffett", "operatore_it", "metodo_pagamento"]) {
+        if (item[key] !== undefined && item[key] !== null && String(item[key]).trim() !== "") {
+          return String(item[key]).trim();
+        }
+      }
+      return "";
+    }
+
+    async function populateSelectFromEndpoints(selectId, urls) {
+      const selectEl = document.getElementById(selectId);
+      if (!selectEl) return;
+
+      for (const url of urls) {
+        try {
+          const r = await fetch(url, { headers: { Accept: "application/json" } });
+          if (!r.ok) continue;
+          const data = await r.json();
+          const rows = Array.isArray(data)
+            ? data
+            : (Array.isArray(data?.items) ? data.items : (Array.isArray(data?.rows) ? data.rows : []));
+
+          if (!Array.isArray(rows) || rows.length === 0) continue;
+
+          const existing = new Set(Array.from(selectEl.options).map(o => o.value));
+          for (const row of rows) {
+            const label = extractOptionLabel(row);
+            if (label && !existing.has(label)) {
+              existing.add(label);
+              const opt = document.createElement("option");
+              opt.value = label;
+              opt.textContent = label;
+              selectEl.appendChild(opt);
+            }
+          }
+          return;
+        } catch (e) {}
+      }
+    }
+
+    async function caricaTabelleLookup() {
+      const tasks = Object.entries(LOOKUP_ENDPOINTS).map(
+        ([fieldId, urls]) => populateSelectFromEndpoints(fieldId, urls)
+      );
+      await Promise.all(tasks);
+    }
+
     document.getElementById("createForm").addEventListener("submit", async (e) => {
       e.preventDefault();
 
       const payload = {
         uso_vpn: normalizeUsoVpn(document.getElementById("uso_vpn").value),
-        prezzo: parseNullableNumber(document.getElementById("prezzo").value),
-        prezzo_concorrenza: parseNullableNumber(document.getElementById("prezzo_concorrenza").value)
+        prezzo: parseNullableNumber(document.getElementById("prezzo").value)
       };
 
       for (const field of TEXT_FIELDS) {
+        const el = document.getElementById(field);
+        if (el) {
+          payload[field] = el.value.trim();
+        }
+      }
+
+      for (const field of SELECT_FIELDS) {
         const el = document.getElementById(field);
         if (el) {
           payload[field] = el.value.trim();
@@ -458,6 +507,8 @@
       const query = params.toString() ? `?${params.toString()}` : "";
       window.location.href = `elenco.html${query}`;
     }
+
+    caricaTabelleLookup();
   </script>
 </body>
 </html>
