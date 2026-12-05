@@ -96,7 +96,7 @@
 </head>
 <body>
   <div class="card">
-    <h1>➕ Nuovo Nominativo</h1>
+    <h1>➕ Nominativo</h1>
     <div id="msg" class="msg"></div>
 
     <form id="createForm">
@@ -287,29 +287,29 @@
         </div>
         <div>
           <label for="data_iscrizione">Data Iscrizione</label>
-          <input type="text" id="data_iscrizione" name="data_iscrizione" />
+          <input type="text" id="data_iscrizione" name="data_iscrizione" placeholder="GG/MM/AAAA" inputmode="numeric" maxlength="10" />
         </div>
       </div>
 
       <div class="row">
         <div>
           <label for="data">Data</label>
-          <input type="text" id="data" name="data" />
+          <input type="text" id="data" name="data" placeholder="GG/MM/AAAA" inputmode="numeric" maxlength="10" />
         </div>
         <div>
           <label for="data_fine">Data Fine</label>
-          <input type="text" id="data_fine" name="data_fine" />
+          <input type="text" id="data_fine" name="data_fine" placeholder="GG/MM/AAAA" inputmode="numeric" maxlength="10" />
         </div>
       </div>
 
       <div class="row">
         <div>
           <label for="scadenza">Scadenza</label>
-          <input type="text" id="scadenza" name="scadenza" />
+          <input type="text" id="scadenza" name="scadenza" placeholder="GG/MM/AAAA" inputmode="numeric" maxlength="10" />
         </div>
         <div>
           <label for="creato_il">Creato Il</label>
-          <input type="text" id="creato_il" name="creato_il" />
+          <input type="text" id="creato_il" name="creato_il" placeholder="GG/MM/AAAA" inputmode="numeric" maxlength="10" />
         </div>
       </div>
 
@@ -339,6 +339,14 @@
     const userIdParam = qs.get("user_id") || tg?.initDataUnsafe?.user?.id || "";
     const nomeParam = qs.get("nome") || tg?.initDataUnsafe?.user?.first_name || "";
     const msgEl = document.getElementById("msg");
+
+    const DATE_FIELDS = [
+      "data_iscrizione",
+      "data",
+      "data_fine",
+      "scadenza",
+      "creato_il"
+    ];
 
     const TEXT_FIELDS = [
       "nominativo",
@@ -411,6 +419,77 @@
     function mostraMessaggio(testo, tipo = "ok") {
       msgEl.textContent = testo;
       msgEl.className = `msg ${tipo}`;
+    }
+
+    function isValidCalendarDate(gg, mm, aaaa) {
+      const day = Number(gg);
+      const month = Number(mm);
+      const year = Number(aaaa);
+      if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year)) return false;
+      if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+      const dt = new Date(year, month - 1, day);
+      return dt.getFullYear() === year && dt.getMonth() === month - 1 && dt.getDate() === day;
+    }
+
+    function normalizeDateGGMMAAAA(val) {
+      if (val === undefined || val === null) return "";
+      const raw = String(val).trim();
+      if (!raw) return "";
+
+      let m = raw.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+      if (m) {
+        const gg = m[1].padStart(2, "0");
+        const mm = m[2].padStart(2, "0");
+        const aaaa = m[3];
+        return isValidCalendarDate(gg, mm, aaaa) ? `${gg}/${mm}/${aaaa}` : null;
+      }
+
+      m = raw.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})(?:[T\s].*)?$/);
+      if (m) {
+        const aaaa = m[1];
+        const mm = m[2].padStart(2, "0");
+        const gg = m[3].padStart(2, "0");
+        return isValidCalendarDate(gg, mm, aaaa) ? `${gg}/${mm}/${aaaa}` : null;
+      }
+
+      const digits = raw.replace(/\D/g, "");
+      if (digits.length === 8) {
+        const gg = digits.slice(0, 2);
+        const mm = digits.slice(2, 4);
+        const aaaa = digits.slice(4, 8);
+        return isValidCalendarDate(gg, mm, aaaa) ? `${gg}/${mm}/${aaaa}` : null;
+      }
+
+      return null;
+    }
+
+    function formatDateInputWhileTyping(el) {
+      let digits = el.value.replace(/\D/g, "").slice(0, 8);
+      if (digits.length > 4) {
+        el.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+      } else if (digits.length > 2) {
+        el.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+      } else {
+        el.value = digits;
+      }
+    }
+
+    function attachDateHandlers() {
+      for (const field of DATE_FIELDS) {
+        const el = document.getElementById(field);
+        if (!el) continue;
+        el.addEventListener("input", () => {
+          formatDateInputWhileTyping(el);
+        });
+        el.addEventListener("blur", () => {
+          const current = el.value.trim();
+          if (!current) return;
+          const normalized = normalizeDateGGMMAAAA(current);
+          if (normalized) {
+            el.value = normalized;
+          }
+        });
+      }
     }
 
     function normalizeUsoVpn(val) {
@@ -509,6 +588,24 @@
         }
       }
 
+      for (const field of DATE_FIELDS) {
+        const current = payload[field] || "";
+        if (!current) {
+          payload[field] = "";
+          continue;
+        }
+        const normalized = normalizeDateGGMMAAAA(current);
+        if (!normalized) {
+          const lbl = document.querySelector(`label[for="${field}"]`)?.textContent || field;
+          mostraMessaggio(`Formato data non valido per "${lbl}". Usa GG/MM/AAAA.`, "err");
+          document.getElementById(field)?.focus();
+          return;
+        }
+        payload[field] = normalized;
+        const el = document.getElementById(field);
+        if (el) el.value = normalized;
+      }
+
       for (const field of SELECT_FIELDS) {
         const el = document.getElementById(field);
         if (el) {
@@ -547,6 +644,7 @@
       window.location.href = `elenco.html${query}`;
     }
 
+    attachDateHandlers();
     caricaTabelleLookup();
   </script>
 </body>
