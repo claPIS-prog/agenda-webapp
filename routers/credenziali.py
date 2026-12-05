@@ -102,3 +102,6 @@ def api_credenziali_cancella(id: int, request: Request):
     finally:
         conn.close()
     return {"ok": True}
+```[cite: 28]
+
+Se serve anche `models.py` (per `CredenzialiPayload`) o la creazione/migrazione della tabella `credenziali` sul DB, dimmelo pure.
