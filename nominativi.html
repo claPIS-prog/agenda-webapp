@@ -333,6 +333,7 @@
     }
 
     const API_BASE = "";
+    const CREDENZIALI_FIELD = "nome_file";
     const qs = new URLSearchParams(window.location.search);
     const telegramId = qs.get("telegram_id") || tg?.initDataUnsafe?.user?.id || "";
     const userIdParam = qs.get("user_id") || tg?.initDataUnsafe?.user?.id || "";
@@ -433,13 +434,14 @@
         return String(item).trim();
       }
       if (!item || typeof item !== "object") return "";
-      if (fieldId === "applicazione" && item.nominativo !== undefined && item.nominativo !== null && String(item.nominativo).trim() !== "") {
-        return String(item.nominativo).trim();
+      if (fieldId === "applicazione") {
+        const chosen = item[CREDENZIALI_FIELD];
+        return chosen !== undefined && chosen !== null ? String(chosen).trim() : "";
       }
       const candidates = [
-        "nominativo", "applicazione", "applicazioni", "apk", "nome", "server", "nome_server",
-        "valore", "label", "titolo", "descrizione", "reseller", "procuratore",
-        "dispositivo", "sistema_operativo", "buffett", "operatore_it", "metodo_pagamento"
+        "nome", "server", "nome_server", "valore", "label", "titolo",
+        "descrizione", "reseller", "procuratore", "dispositivo",
+        "sistema_operativo", "buffett", "operatore_it", "metodo_pagamento"
       ];
       for (const key of candidates) {
         if (item[key] !== undefined && item[key] !== null && String(item[key]).trim() !== "") {
