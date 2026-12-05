@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Credenziali - AgendaGest</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --soft: #f8fafc;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --warn: #f59e0b;
+      --warn-hover: #d97706;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--tg-theme-bg-color, var(--bg));
+      color: var(--tg-theme-text-color, var(--text));
+      line-height: 1.45;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--tg-theme-secondary-bg-color, var(--card));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-add {
+      width: 100%;
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+      padding: 12px 14px;
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+
+    .btn-add:hover {
+      background: var(--success-hover);
+    }
+
+    .record-card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .record-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .record-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .record-link {
+      font-size: 0.83rem;
+      color: var(--primary);
+      margin-bottom: 6px;
+      word-break: break-all;
+    }
+
+    .record-link a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .record-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .expired {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .valid {
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .record-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-action {
+      flex: 1 1 110px;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .btn-open {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-open:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-edit {
+      background: var(--warn);
+      color: #ffffff;
+    }
+
+    .btn-edit:hover {
+      background: var(--warn-hover);
+    }
+
+    .btn-delete {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-delete:hover {
+      background: var(--danger-hover);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      border-radius: 16px 16px 0 0;
+      padding: 20px;
+      overflow-y: auto;
+      box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.18);
+    }
+
+    .modal h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 11px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: var(--soft);
+      color: var(--text);
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    .form-group textarea {
+      min-height: 64px;
+      resize: vertical;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+      padding: 11px;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .btn-save {
+      background: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-save:hover {
+      background: var(--success-hover);
+    }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    @media (max-width: 540px) {
+      body {
+        padding: 10px;
+      }
+      .card {
+        padding: 14px;
+      }
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">⏳ Caricamento...</div>
+
+  <div class="container">
+    <section class="card">
+      <div class="top-header">
+        <div class="title-wrap">
+          <span>🔐</span>
+          <h1>Credenziali</h1>
+          <span class="badge" id="total-badge">Totale: 0</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn" onclick="caricaDati()">🔄 Aggiorna</button>
+          <button type="button" class="btn" onclick="tornaTabelle()">← Tabelle</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-add" onclick="apriModal()">➕ Aggiungi Record</button>
+    </section>
+
+    <section class="card">
+      <div id="list-container"></div>
+    </section>
+  </div>
+
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+      <h2 id="modal-title">➕ Nuovo Record</h2>
+
+      <div class="form-group">
+        <label>📄 File</label>
+        <input type="text" id="f-nome_file" placeholder="Nome file" />
+      </div>
+
+      <div class="form-group">
+        <label>Link Download</label>
+        <input type="text" id="f-link" placeholder="https://..." />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Scadenza Upload</label>
+          <input type="date" id="f-scadenza" />
+        </div>
+        <div class="form-group">
+          <label>Percorso (URL API Delete)</label>
+          <input type="text" id="f-percorso" placeholder="https://..." />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>🔐 Credenziali Servizio</label>
+        <input type="text" id="f-nominativo" placeholder="Nominativo (Servizio)" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>User-ID / API Key</label>
+          <input type="text" id="f-user_id" placeholder="User-ID" />
+        </div>
+        <div class="form-group">
+          <label>Password / API Secret</label>
+          <input type="text" id="f-password" placeholder="Password" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>File Token (per cancellazione remota)</label>
+        <input type="text" id="f-file_token" placeholder="Token" />
+      </div>
+
+      <div class="form-group">
+        <label>📝 Note / Informazioni</label>
+        <textarea id="f-informazioni" placeholder="Informazioni aggiuntive..."></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="chiudiModal()">Annulla</button>
+        <button type="button" class="btn-save" onclick="salvaRecord()">💾 Salva</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const qs = new URLSearchParams(window.location.search);
+    const telegramId = qs.get("telegram_id") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || "";
+    const userIdParam = qs.get("user_id") || telegramId || "";
+    const nomeParam = qs.get("nome") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || "";
+
+    let records = [];
+    let editingId = null;
+
+    function tornaTabelle() {
+      const p = new URLSearchParams();
+      if (telegramId) p.set("telegram_id", String(telegramId));
+      if (userIdParam) p.set("user_id", String(userIdParam));
+      if (nomeParam) p.set("nome", String(nomeParam));
+      window.location.href = `tabelle.html${p.toString() ? "?" + p.toString() : ""}`;
+    }
+
+    function avviso(titolo, testo) {
+      if (tg && typeof tg.showPopup === "function") {
+        tg.showPopup({ title: titolo, message: testo });
+      } else {
+        alert(`${titolo}: ${testo}`);
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "-";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleDateString("it-IT") + ", " + d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    async function caricaDati() {
+      document.getElementById("loading").style.display = "flex";
+      try {
+        const res = await fetch("/api/credenziali?nocache=" + Date.now(), {
+          headers: { Accept: "application/json" }
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        records = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+        renderLista();
+      } catch (e) {
+        document.getElementById("list-container").innerHTML =
+          `<div class="empty-state">❌ Errore: ${escapeHtml(e.message)}</div>`;
+      } finally {
+        document.getElementById("loading").style.display = "none";
+      }
+    }
+
+    function renderLista() {
+      const container = document.getElementById("list-container");
+      document.getElementById("total-badge").textContent = "Totale: " + records.length;
+
+      if (!records.length) {
+        container.innerHTML = `<div class="empty-state">Nessun record. Clicca "Aggiungi Record" per iniziare.</div>`;
+        return;
+      }
+
+      container.innerHTML = records.map(r => {
+        const scaduta = r.scadenza && new Date(r.scadenza) < new Date();
+        const scadClass = scaduta ? "expired" : "valid";
+        const safeLink = r.link ? escapeHtml(r.link) : "";
+        return `
+          <div class="record-card">
+            <div class="record-title">${escapeHtml(r.nome_file || "Senza nome")}</div>
+            ${safeLink ? `<div class="record-link">Link: <a href="${safeLink}" target="_blank" rel="noopener noreferrer">${safeLink}</a></div>` : ""}
+            <div class="record-meta">
+              ${r.scadenza ? `<span class="${scadClass}">📅 Scadenza Upload: ${escapeHtml(r.scadenza)}</span> · ` : ""}
+              Creato: ${escapeHtml(formatDate(r.creato_il))}
+              ${r.nominativo ? `<br>🔐 Servizio: <b>${escapeHtml(r.nominativo)}</b>` : ""}
+              ${r.informazioni ? `<br>📝 ${escapeHtml(r.informazioni)}` : ""}
+            </div>
+            <div class="record-actions">
+              ${safeLink ? `<button type="button" class="btn-action btn-open" onclick="window.open('${safeLink}','_blank','noopener,noreferrer')">📥 Apri/Scarica</button>` : ""}
+              <button type="button" class="btn-action btn-edit" onclick="modificaRecord(${r.id})">✏️ Modifica</button>
+              <button type="button" class="btn-action btn-delete" onclick="cancellaRecord(${r.id})">🗑️ Cancella</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function apriModal(id = null) {
+      editingId = id;
+      document.getElementById("modal-title").textContent = id ? "✏️ Modifica Record" : "➕ Nuovo Record";
+
+      if (id) {
+        const r = records.find(x => x.id === id);
+        if (r) {
+          document.getElementById("f-nome_file").value = r.nome_file || "";
+          document.getElementById("f-link").value = r.link || "";
+          document.getElementById("f-scadenza").value = r.scadenza || "";
+          document.getElementById("f-percorso").value = r.percorso || "";
+          document.getElementById("f-nominativo").value = r.nominativo || "";
+          document.getElementById("f-user_id").value = r.user_id || "";
+          document.getElementById("f-password").value = r.password || "";
+          document.getElementById("f-file_token").value = r.file_token || "";
+          document.getElementById("f-informazioni").value = r.informazioni || "";
+        }
+      } else {
+        ["f-nome_file", "f-link", "f-scadenza", "f-percorso", "f-nominativo", "f-user_id", "f-password", "f-file_token", "f-informazioni"]
+          .forEach(fid => { document.getElementById(fid).value = ""; });
+      }
+
+      document.getElementById("modal-overlay").classList.add("active");
+    }
+
+    function chiudiModal() {
+      document.getElementById("modal-overlay").classList.remove("active");
+      editingId = null;
+    }
+
+    async function salvaRecord() {
+      const dati = {
+        nome_file: document.getElementById("f-nome_file").value,
+        link: document.getElementById("f-link").value,
+        scadenza: document.getElementById("f-scadenza").value,
+        percorso: document.getElementById("f-percorso").value,
+        nominativo: document.getElementById("f-nominativo").value,
+        user_id: document.getElementById("f-user_id").value,
+        password: document.getElementById("f-password").value,
+        file_token: document.getElementById("f-file_token").value,
+        informazioni: document.getElementById("f-informazioni").value
+      };
+
+      try {
+        const url = editingId ? `/api/credenziali/${editingId}` : "/api/credenziali";
+        const method = editingId ? "PUT" : "POST";
+        const res = await fetch(url, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dati })
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "HTTP " + res.status);
+        }
+
+        chiudiModal();
+        await caricaDati();
+        avviso("✅ Salvato", "Record salvato con successo.");
+      } catch (e) {
+        avviso("❌ Errore", e.message);
+      }
+    }
+
+    function modificaRecord(id) {
+      apriModal(id);
+    }
+
+    async function cancellaRecord(id) {
+      const r = records.find(x => x.id === id);
+      const msg = `Eliminare il record "${r?.nome_file || id}"?`;
+
+      const eseguiDelete = async () => {
+        try {
+          const res = await fetch(`/api/credenziali/${id}`, { method: "DELETE" });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.detail || "HTTP " + res.status);
+          }
+          await caricaDati();
+          avviso("✅ Eliminato", "Record rimosso.");
+        } catch (e) {
+          avviso("❌ Errore", e.message);
+        }
+      };
+
+      if (tg && typeof tg.showConfirm === "function") {
+        tg.showConfirm(msg, ok => { if (ok) eseguiDelete(); });
+      } else if (confirm(msg)) {
+        await eseguiDelete();
+      }
+    }
+
+    document.getElementById("modal-overlay").addEventListener("click", e => {
+      if (e.target === e.currentTarget) chiudiModal();
+    });
+
+    caricaDati();
+  </script>
+</body>
+</html>
