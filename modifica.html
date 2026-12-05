@@ -1,113 +1,364 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Modifica Nominativo</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; background: var(--tg-theme-bg-color, #fff); color: var(--tg-theme-text-color, #17212b); }
-    h1 { font-size: 1.3rem; margin-bottom: 16px; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .row.full { grid-template-columns: 1fr; }
-    label { display: block; font-size: 0.85rem; margin-bottom: 4px; opacity: 0.8; }
-    input, select, textarea { width: 100%; min-height: 44px; padding: 8px; font: inherit; border: 1px solid #88939d; border-radius: 8px; background: var(--tg-theme-secondary-bg-color, #f4f4f5); color: inherit; }
-    button { width: 100%; min-height: 50px; margin-top: 16px; font: inherit; font-weight: bold; border: none; border-radius: 8px; background: var(--tg-theme-button-color, #1769aa); color: var(--tg-theme-button-text-color, #fff); }
-    #status { margin-top: 12px; text-align: center; font-size: 0.9rem; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 16px;
+      margin: 0;
+      background: var(--tg-theme-bg-color, #f4f5f7);
+      color: var(--tg-theme-text-color, #111827);
+    }
+    .card {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--tg-theme-secondary-bg-color, #ffffff);
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    h1 {
+      margin: 0 0 14px 0;
+      font-size: 1.25rem;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .full {
+      grid-column: 1 / -1;
+      margin-bottom: 10px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 15px;
+      box-sizing: border-box;
+      background: var(--tg-theme-bg-color, #ffffff);
+      color: var(--tg-theme-text-color, #111827);
+    }
+    .msg {
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .msg.ok { display: block; background: #dcfce7; color: #166534; }
+    .msg.err { display: block; background: #fee2e2; color: #991b1b; }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    button {
+      flex: 1;
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-save { background: #1769aa; color: #fff; }
+    .btn-back { background: #64748b; color: #fff; }
+    @media (max-width: 540px) {
+      .row { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <h1>✏️ Modifica Nominativo</h1>
-  <form id="form">
-    <input type="hidden" id="id">
-    <div class="row full"><div><label>Nominativo *</label><input id="nominativo" required></div></div>
-    <div class="row"><div><label>UserID</label><input id="user_id"></div><div><label>Password</label><input id="password"></div></div>
-    <div class="row"><div><label>Cellulare</label><input id="cellulare" type="tel"></div><div><label>WhatsApp</label><input id="whatsapp" type="tel"></div></div>
-    <div class="row"><div><label>Server</label><input id="server"></div><div><label>Reseller</label><input id="reseller"></div></div>
-    <div class="row"><div><label>Procuratore</label><input id="procuratore"></div><div><label>Prezzo (€)</label><input id="prezzo" type="number" step="0.01"></div></div>
-    <div class="row">
-      <div><label>Cadenza</label><select id="cadenza"><option value="mensile">Mensile</option><option value="trimestrale">Trimestrale</option><option value="semestrale">Semestrale</option><option value="annuale">Annuale</option></select></div>
-      <div><label>Uso VPN</label><select id="uso_vpn"><option value="0">No</option><option value="1">Sì</option></select></div>
-    </div>
-    <div class="row full"><div><label>Quale VPN</label><input id="quale_vpn"></div></div>
-    <div class="row"><div><label>Città</label><input id="residenza_citta"></div><div><label>CAP</label><input id="residenza_cap"></div></div>
-    <div class="row full"><div><label>Provincia</label><input id="residenza_provincia" maxlength="2"></div></div>
-    <button type="submit">💾 Salva Modifiche</button>
-    <p id="status"></p>
-  </form>
+  <div class="card">
+    <h1>✏️ Modifica Nominativo</h1>
+    <div id="msg" class="msg"></div>
+
+    <form id="editForm">
+      <input type="hidden" id="id" name="id" />
+
+      <div class="full">
+        <label for="nominativo">Nominativo *</label>
+        <input type="text" id="nominativo" name="nominativo" required />
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="user_id">UserID</label>
+          <input type="text" id="user_id" name="user_id" />
+        </div>
+        <div>
+          <label for="password">Password</label>
+          <input type="text" id="password" name="password" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="cellulare">Cellulare</label>
+          <input type="text" id="cellulare" name="cellulare" />
+        </div>
+        <div>
+          <label for="whatsapp">WhatsApp</label>
+          <input type="text" id="whatsapp" name="whatsapp" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="server">Server</label>
+          <input type="text" id="server" name="server" />
+        </div>
+        <div>
+          <label for="reseller">Reseller</label>
+          <input type="text" id="reseller" name="reseller" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="procuratore">Procuratore</label>
+          <input type="text" id="procuratore" name="procuratore" />
+        </div>
+        <div>
+          <label for="prezzo">Prezzo (€)</label>
+          <input type="text" id="prezzo" name="prezzo" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="cadenza">Cadenza</label>
+          <select id="cadenza" name="cadenza">
+            <option value="Mensile">Mensile</option>
+            <option value="Bimestrale">Bimestrale</option>
+            <option value="Trimestrale">Trimestrale</option>
+            <option value="Semestrale">Semestrale</option>
+            <option value="Annuale">Annuale</option>
+          </select>
+        </div>
+        <div>
+          <label for="uso_vpn">Uso VPN</label>
+          <select id="uso_vpn" name="uso_vpn">
+            <option value="No">No</option>
+            <option value="Si">Si</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="full">
+        <label for="quale_vpn">Quale VPN</label>
+        <input type="text" id="quale_vpn" name="quale_vpn" />
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="citta">Città</label>
+          <input type="text" id="citta" name="citta" />
+        </div>
+        <div>
+          <label for="cap">CAP</label>
+          <input type="text" id="cap" name="cap" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-back" onclick="tornaLista()">⬅️ Indietro</button>
+        <button type="submit" class="btn-save">💾 Salva</button>
+      </div>
+    </form>
+  </div>
 
   <script>
     const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
 
-    const params = new URLSearchParams(window.location.search);
-    let datiContatto = null;
-    try {
-      datiContatto = JSON.parse(params.get("contatto") || "null");
-    } catch (e) { console.error(e); }
+    const API_BASE = "";
+    const qs = new URLSearchParams(window.location.search);
+    const targetId = qs.get("id") || qs.get("nominativo_id") || "";
+    const msgEl = document.getElementById("msg");
+    let recordOriginale = {};
 
-    if (datiContatto) {
-      // Popola i campi con i dati esistenti
-      document.getElementById("id").value = datiContatto.id || "";
-      document.getElementById("nominativo").value = datiContatto.nominativo || "";
-      document.getElementById("user_id").value = datiContatto.user_id || "";
-      document.getElementById("password").value = datiContatto.password || "";
-      document.getElementById("cellulare").value = datiContatto.cellulare || "";
-      document.getElementById("whatsapp").value = datiContatto.whatsapp || "";
-      document.getElementById("server").value = datiContatto.server || "";
-      document.getElementById("reseller").value = datiContatto.reseller || "";
-      document.getElementById("procuratore").value = datiContatto.procuratore || "";
-      document.getElementById("prezzo").value = datiContatto.prezzo || 0;
-      document.getElementById("cadenza").value = datiContatto.cadenza || "mensile";
-      document.getElementById("uso_vpn").value = datiContatto.uso_vpn || 0;
-      document.getElementById("quale_vpn").value = datiContatto.quale_vpn || "";
-      
-      // Gestione residenza (se concatenata)
-      if (datiContatto.residenza) {
-        const parti = datiContatto.residenza.split(" ");
-        document.getElementById("residenza_citta").value = parti[0] || "";
-        document.getElementById("residenza_cap").value = parti[1] || "";
-        document.getElementById("residenza_provincia").value = parti[2] || "";
+    function mostraMessaggio(testo, tipo = "ok") {
+      msgEl.textContent = testo;
+      msgEl.className = `msg ${tipo}`;
+    }
+
+    function pick(obj, keys, defVal = "") {
+      if (!obj || typeof obj !== "object") return defVal;
+      for (const k of keys) {
+        if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") {
+          return obj[k];
+        }
+      }
+      return defVal;
+    }
+
+    function impostaSelect(selectEl, val, fallback) {
+      const target = String(val || fallback || "").trim();
+      if (!target) return;
+      const exists = Array.from(selectEl.options).some(
+        o => o.value.toLowerCase() === target.toLowerCase()
+      );
+      if (!exists) {
+        const opt = document.createElement("option");
+        opt.value = target;
+        opt.textContent = target;
+        selectEl.appendChild(opt);
+      }
+      selectEl.value = Array.from(selectEl.options).find(
+        o => o.value.toLowerCase() === target.toLowerCase()
+      )?.value || target;
+    }
+
+    function compilaCampi(rec) {
+      if (!rec || typeof rec !== "object") return;
+      const d = (rec.data && typeof rec.data === "object" && !Array.isArray(rec.data))
+        ? { ...rec, ...rec.data }
+        : rec;
+      recordOriginale = d;
+
+      document.getElementById("id").value = pick(d, ["id", "nominativo_id"], targetId);
+      document.getElementById("nominativo").value = pick(d, ["nominativo", "nome", "intestatario"]);
+      document.getElementById("user_id").value = pick(d, ["user_id", "userid", "userId"]);
+      document.getElementById("password").value = pick(d, ["password", "pwd"]);
+      document.getElementById("cellulare").value = pick(d, ["cellulare", "cell", "telefono", "tel"]);
+      document.getElementById("whatsapp").value = pick(d, ["whatsapp", "wa"]);
+      document.getElementById("server").value = pick(d, ["server"]);
+      document.getElementById("reseller").value = pick(d, ["reseller"]);
+      document.getElementById("procuratore").value = pick(d, ["procuratore"]);
+      document.getElementById("prezzo").value = pick(d, ["prezzo", "importo", "costo"]);
+      impostaSelect(document.getElementById("cadenza"), pick(d, ["cadenza", "rinnovo"]), "Mensile");
+      impostaSelect(document.getElementById("uso_vpn"), pick(d, ["uso_vpn", "vpn"]), "No");
+      document.getElementById("quale_vpn").value = pick(d, ["quale_vpn", "vpn_nome", "nome_vpn"]);
+      document.getElementById("citta").value = pick(d, ["citta", "comune"]);
+      document.getElementById("cap").value = pick(d, ["cap"]);
+    }
+
+    function leggiDaCache() {
+      for (const store of [sessionStorage, localStorage]) {
+        try {
+          const rawSingolo = store.getItem("nominativo_in_modifica");
+          if (rawSingolo) {
+            const parsed = JSON.parse(rawSingolo);
+            const pid = String(parsed?.id ?? parsed?.nominativo_id ?? "");
+            if (!targetId || !pid || pid === String(targetId)) {
+              return parsed;
+            }
+          }
+        } catch (e) {}
+
+        try {
+          const rawLista = store.getItem("nominativi_cache");
+          if (rawLista && targetId) {
+            const arr = JSON.parse(rawLista);
+            const lista = Array.isArray(arr) ? arr : (Array.isArray(arr?.items) ? arr.items : []);
+            const found = lista.find(x => String(x?.id ?? x?.nominativo_id ?? "") === String(targetId));
+            if (found) return found;
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    async function caricaRecord() {
+      const cached = leggiDaCache();
+      if (cached) {
+        compilaCampi(cached);
+      }
+
+      if (!targetId) {
+        if (!cached) mostraMessaggio("ID record mancante nell'URL.", "err");
+        return;
+      }
+
+      const urls = [
+        `${API_BASE}/api/contatti/${encodeURIComponent(targetId)}`,
+        `${API_BASE}/api/nominativi/${encodeURIComponent(targetId)}`,
+        `${API_BASE}/api/contatti`
+      ];
+
+      for (const url of urls) {
+        try {
+          const r = await fetch(url);
+          if (!r.ok) continue;
+          const data = await r.json();
+          if (Array.isArray(data)) {
+            const match = data.find(x => String(x?.id ?? x?.nominativo_id ?? "") === String(targetId));
+            if (match) {
+              compilaCampi(match);
+              return;
+            }
+          } else if (data && typeof data === "object") {
+            const rec = data.item || data.record || data.nominativo || data;
+            if (rec && (rec.nominativo || rec.id !== undefined)) {
+              compilaCampi(rec);
+              return;
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!cached) {
+        mostraMessaggio("Record non trovato dal server.", "err");
       }
     }
 
-    document.getElementById("form").addEventListener("submit", (e) => {
+    document.getElementById("editForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      
-      const dati = {
-        azione: "modifica",
-        id: document.getElementById("id").value,
+      const payload = {
+        ...recordOriginale,
+        id: document.getElementById("id").value || targetId || null,
         nominativo: document.getElementById("nominativo").value.trim(),
         user_id: document.getElementById("user_id").value.trim(),
-        password: document.getElementById("password").value.trim(),
+        password: document.getElementById("password").value,
         cellulare: document.getElementById("cellulare").value.trim(),
         whatsapp: document.getElementById("whatsapp").value.trim(),
         server: document.getElementById("server").value.trim(),
         reseller: document.getElementById("reseller").value.trim(),
         procuratore: document.getElementById("procuratore").value.trim(),
-        prezzo: parseFloat(document.getElementById("prezzo").value) || 0,
+        prezzo: document.getElementById("prezzo").value.trim(),
         cadenza: document.getElementById("cadenza").value,
-        uso_vpn: parseInt(document.getElementById("uso_vpn").value),
+        uso_vpn: document.getElementById("uso_vpn").value,
         quale_vpn: document.getElementById("quale_vpn").value.trim(),
-        residenza_citta: document.getElementById("residenza_citta").value.trim(),
-        residenza_cap: document.getElementById("residenza_cap").value.trim(),
-        residenza_provincia: document.getElementById("residenza_provincia").value.trim().toUpperCase()
+        citta: document.getElementById("citta").value.trim(),
+        cap: document.getElementById("cap").value.trim()
       };
 
-      if (!dati.nominativo) {
-        document.getElementById("status").textContent = "Il nominativo è obbligatorio";
-        return;
+      try {
+        const r = await fetch(`${API_BASE}/api/azione`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dati: { azione: "modifica", ...payload } })
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        mostraMessaggio("Modifica salvata.", "ok");
+      } catch (err) {
+        mostraMessaggio(`Errore salvataggio: ${err.message}`, "err");
       }
-      
-      if (!tg) {
-        document.getElementById("status").textContent = "Apri questa pagina dal bot Telegram";
-        return;
-      }
-      
-      tg.sendData(JSON.stringify(dati));
-      document.getElementById("status").textContent = "Modifiche inviate! Chiudi questa finestra.";
     });
+
+    function tornaLista() {
+      window.location.href = "elenco.html";
+    }
+
+    caricaRecord();
   </script>
 </body>
 </html>
