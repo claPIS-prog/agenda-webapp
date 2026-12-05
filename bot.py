@@ -1,14 +1,66 @@
 import os
+from pathlib import Path
 from fastapi import APIRouter, Request
 from telegram import Update, ReplyKeyboardMarkup, KeyboardButton, WebAppInfo
 from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
 
-BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("BOT_TOKEN") or ""
+
+def _parse_env_value(raw_val: str) -> str:
+    val = raw_val.strip()
+    if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+        return val[1:-1]
+    # Rimuove eventuali commenti inline solo se non racchiusi tra apici
+    if " #" in val:
+        val = val.split(" #", 1)[0].strip()
+    return val
+
+
+def _load_env_files() -> None:
+    here = Path(__file__).resolve().parent
+    cwd = Path.cwd().resolve()
+    candidates = [
+        here / ".env",
+        here.parent / ".env",
+        cwd / ".env",
+    ]
+    seen: set[Path] = set()
+    for env_path in candidates:
+        resolved = env_path.resolve()
+        if resolved in seen or not resolved.exists() or not resolved.is_file():
+            continue
+        seen.add(resolved)
+        for raw_line in resolved.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            if not key:
+                continue
+            parsed = _parse_env_value(val)
+            # Carica se non già impostata oppure se l'attuale è vuota/segnaposto
+            current = (os.environ.get(key) or "").strip()
+            if not current or current.upper() in ("MIO-TOKEN", "YOUR_BOT_TOKEN", "TOKEN_BOT"):
+                os.environ[key] = parsed
+
+
+_load_env_files()
+
+
+def _resolve_bot_token() -> str:
+    for var_name in ("TELEGRAM_BOT_TOKEN", "BOT_TOKEN"):
+        val = (os.environ.get(var_name) or "").strip()
+        if val and val.upper() not in ("MIO-TOKEN", "YOUR_BOT_TOKEN", "TOKEN_BOT"):
+            return val
+    return ""
+
+
+BOT_TOKEN = _resolve_bot_token()
 WEBAPP_BASE_URL = (
     os.environ.get("WEBAPP_URL")
     or os.environ.get("RENDER_EXTERNAL_URL")
     or "https://agenda-webapp.onrender.com"
-).rstrip("/")
+).strip().rstrip("/")
 
 router = APIRouter()
 telegram_app: Application | None = None
@@ -86,7 +138,10 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 
 
 def get_application() -> Application | None:
-    global telegram_app
+    global telegram_app, BOT_TOKEN
+    if not BOT_TOKEN:
+        _load_env_files()
+        BOT_TOKEN = _resolve_bot_token()
     if telegram_app is not None:
         return telegram_app
     if not BOT_TOKEN:
@@ -113,7 +168,15 @@ async def telegram_webhook(request: Request):
 if __name__ == "__main__":
     app_bot = get_application()
     if app_bot is None:
-        print("Errore: imposta BOT_TOKEN o TELEGRAM_BOT_TOKEN prima di avviare bot.py.")
+        print("Errore: inserisci un token valido in BOT_TOKEN o TELEGRAM_BOT_TOKEN nel file .env.")
     else:
         print("Bot avviato in polling...")
         app_bot.run_polling(allowed_updates=Update.ALL_TYPES)
+```[cite: 6]
+
+### Cosa devi fare una sola volta
+* Nel tuo file `.env` sostituisci `BOT_TOKEN=MIO-TOKEN` con il token reale del bot (senza virgolette o spazi superflui).
+* Se vuoi che funzioni anche se lanci lo script da fuori `C:\agenda_bot` o senza `.env`, puoi salvare una volta in PowerShell:
+  `[Environment]::SetEnvironmentVariable("BOT_TOKEN", "TUO_TOKEN_REALE", "User")`
+
+Vuoi che applichiamo la stessa logica di caricamento `.env` anche a `routers/sicurezza.py` così anche backup, reset e invio email non dipendono mai dalla shell?
