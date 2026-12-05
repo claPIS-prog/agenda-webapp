@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import quote
 from fastapi import APIRouter, Request
 from telegram import Update, ReplyKeyboardMarkup, KeyboardButton, WebAppInfo
 from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
@@ -60,43 +61,72 @@ WEBAPP_BASE_URL = (
     or "https://agenda-webapp.onrender.com"
 ).strip().rstrip("/")
 
+COMANDI_PAGINE: dict[str, tuple[str, str]] = {
+    "Nominativo": ("nominativi.html", "form Nominativo"),
+    "Lista": ("lista.html", "Lista"),
+    "Scadenza": ("scadenze.html", "Scadenze"),
+    "Rinnovi": ("rinnovi.html", "Rinnovi"),
+    "Lista Rinnovi": ("lista_rinnovi.html", "Lista Rinnovi"),
+    "Note": ("note.html", "Note"),
+    "Tabelle": ("tabelle.html", "Tabelle"),
+    "Sicurezza": ("sicurezza.html", "Sicurezza"),
+    "Contabilità": ("contabilita.html", "Contabilità"),
+    "Personale": ("personale.html", "Area Personale"),
+}
+
 router = APIRouter()
 telegram_app: Application | None = None
 
 
-def build_main_keyboard(user_id: int | str | None = None) -> ReplyKeyboardMarkup:
-    qs = f"?telegram_id={user_id}&user_id={user_id}" if user_id else ""
+def _build_webapp_url(path_and_file: str, user_id: int | str | None = None, nome: str = "") -> str:
+    params: list[str] = []
+    if user_id not in (None, ""):
+        params.append(f"telegram_id={quote(str(user_id))}")
+        params.append(f"user_id={quote(str(user_id))}")
+    if nome:
+        params.append(f"nome={quote(nome)}")
+    sep = "&" if "?" in path_and_file else "?"
+    query = f"{sep}{'&'.join(params)}" if params else ""
+    return f"{WEBAPP_BASE_URL}/{path_and_file.lstrip('/')}{query}"
+
+
+def build_main_keyboard(user_id: int | str | None = None, nome: str = "") -> ReplyKeyboardMarkup:
+    def _btn(label: str, page: str) -> KeyboardButton:
+        return KeyboardButton(label, web_app=WebAppInfo(url=_build_webapp_url(page, user_id, nome)))
+
     rows = [
         [
-            KeyboardButton("Nominativo", web_app=WebAppInfo(url=f"{WEBAPP_BASE_URL}/nominativi.html{qs}")),
-            KeyboardButton("Lista"),
-            KeyboardButton("Scadenza"),
+            _btn("Nominativo", "nominativi.html"),
+            _btn("Lista", "lista.html"),
+            _btn("Scadenza", "scadenze.html"),
         ],
         [
-            KeyboardButton("Rinnovi"),
-            KeyboardButton("Lista Rinnovi"),
-            KeyboardButton("Note"),
+            _btn("Rinnovi", "rinnovi.html"),
+            _btn("Lista Rinnovi", "lista_rinnovi.html"),
+            _btn("Note", "note.html"),
         ],
         [
-            KeyboardButton("Tabelle"),
-            KeyboardButton("Sicurezza"),
-            KeyboardButton("Contabilità"),
+            _btn("Tabelle", "tabelle.html"),
+            _btn("Sicurezza", "sicurezza.html"),
+            _btn("Contabilità", "contabilita.html"),
         ],
         [
-            KeyboardButton("Personale", web_app=WebAppInfo(url=f"{WEBAPP_BASE_URL}/personale.html{qs}")),
-            KeyboardButton("Files", web_app=WebAppInfo(url=f"{WEBAPP_BASE_URL}/index.html{qs}#moduloFiles")),
+            _btn("Personale", "personale.html"),
+            _btn("Files", "index.html#moduloFiles"),
         ],
     ]
     return ReplyKeyboardMarkup(rows, resize_keyboard=True)
 
 
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not update.message:
+        return
     user = update.effective_user
     uid = user.id if user else ""
     nome = (user.first_name or user.username or "Utente") if user else "Utente"
     await update.message.reply_text(
         f"Benvenuto {nome}!\nSeleziona un'operazione:",
-        reply_markup=build_main_keyboard(uid),
+        reply_markup=build_main_keyboard(uid, nome),
     )
 
 
@@ -106,32 +136,29 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     txt = update.message.text.strip()
     user = update.effective_user
     uid = user.id if user else ""
-    qs = f"?telegram_id={uid}&user_id={uid}" if uid else ""
-
-    if txt == "Nominativo":
-        await update.message.reply_text(
-            f"Apri il form Nominativo da qui:\n{WEBAPP_BASE_URL}/nominativi.html{qs}",
-            reply_markup=build_main_keyboard(uid),
-        )
-        return
+    nome = (user.first_name or user.username or "Utente") if user else "Utente"
+    markup = build_main_keyboard(uid, nome)
 
     if txt == "Files":
+        url = _build_webapp_url("index.html#moduloFiles", uid, nome)
         await update.message.reply_text(
-            f"Apri il modulo Files da qui:\n{WEBAPP_BASE_URL}/index.html{qs}#moduloFiles",
-            reply_markup=build_main_keyboard(uid),
+            f"Apri il modulo Files da qui:\n{url}",
+            reply_markup=markup,
         )
         return
 
-    if txt == "Personale":
+    if txt in COMANDI_PAGINE:
+        pagina, etichetta = COMANDI_PAGINE[txt]
+        url = _build_webapp_url(pagina, uid, nome)
         await update.message.reply_text(
-            f"Apri Area Personale da qui:\n{WEBAPP_BASE_URL}/personale.html{qs}",
-            reply_markup=build_main_keyboard(uid),
+            f"Apri {etichetta} da qui:\n{url}",
+            reply_markup=markup,
         )
         return
 
     await update.message.reply_text(
         f"Comando selezionato: {txt}",
-        reply_markup=build_main_keyboard(uid),
+        reply_markup=markup,
     )
 
 
