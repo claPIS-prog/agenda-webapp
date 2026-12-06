@@ -2,1116 +2,605 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Lista Rinnovi</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    min-height: 100%;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    background: #f5f5f5;
-    color: #222222;
-  }
-  body {
-    padding: 16px;
-  }
-  .container {
-    max-width: 980px;
-    margin: 0 auto;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 20px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-  }
-  h2 {
-    text-align: center;
-    margin: 0 0 6px;
-    color: #222222;
-    font-size: 20px;
-  }
-  .badge-wrap {
-    text-align: center;
-    margin-bottom: 14px;
-  }
-  .badge {
+:root {
+    --tg-theme-bg-color: #ffffff;
+    --tg-theme-text-color: #000000;
+    --tg-theme-hint-color: #999999;
+    --tg-theme-link-color: #2481cc;
+    --tg-theme-button-color: #2481cc;
+    --tg-theme-button-text-color: #ffffff;
+    --tg-theme-secondary-bg-color: #f4f4f5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--tg-theme-secondary-bg-color);
+    margin: 0; padding: 0; color: var(--tg-theme-text-color);
+}
+.header {
+    background-color: var(--tg-theme-bg-color);
+    padding: 15px; text-align: center;
+    border-bottom: 1px solid #e0e0e0;
+    position: sticky; top: 0; z-index: 100;
+}
+.header h2 { font-size: 20px; font-weight: 700; color: var(--tg-theme-text-color); }
+.total-badge {
     display: inline-block;
-    background: #0088cc;
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: bold;
-    padding: 4px 12px;
-    border-radius: 999px;
-  }
-  .toolbar {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 14px;
-    flex-wrap: wrap;
+    background: var(--tg-theme-button-color);
+    color: var(--tg-theme-button-text-color);
+    padding: 4px 14px; border-radius: 14px;
+    font-size: 13px; font-weight: 600; margin-top: 8px;
+}
+.nav-buttons {
+    display: flex; gap: 8px; justify-content: center;
+    margin-top: 10px; flex-wrap: wrap;
+}
+.nav-btn {
+    padding: 8px 14px; border-radius: 16px; border: none;
+    background: #5a7fa8;
+    color: white;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.nav-btn:active { opacity: 0.8; }
+.toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 15px;
+    background: var(--tg-theme-bg-color);
+    border-bottom: 1px solid #e0e0e0;
     align-items: center;
-  }
-  .search-input {
-    flex: 1;
-    min-width: 220px;
-    padding: 10px 12px;
-    border: 1px solid #d0d7de;
-    border-radius: 6px;
-    font-size: 14px;
-    background: #ffffff;
-    color: #222222;
-  }
-  .btn {
-    padding: 9px 13px;
-    border: none;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: bold;
-    cursor: pointer;
-    color: #ffffff;
-    background: #0088cc;
-  }
-  .btn:active { opacity: 0.85; }
-  .btn-green { background: #2e7d32; }
-  .btn-wa { background: #25d366; color: #ffffff; }
-  .btn-info { background: #0277bd; }
-  .btn-warn { background: #ef6c00; }
-  .btn-danger { background: #c62828; }
-  .btn-gray { background: #607d8b; }
-  .btn-saldo { background: #1b5e20; }
-  .btn-sm { padding: 6px 10px; font-size: 12px; }
-
-  .empty-box {
-    text-align: center;
-    padding: 28px 16px;
-    color: #666666;
-    font-size: 14px;
-    background: #fafafa;
-    border: 1px dashed #d0d7de;
-    border-radius: 8px;
-  }
-
-  .card-item {
+}
+.search-box {
+    flex: 1; min-width: 150px; padding: 10px 12px; border-radius: 10px;
     border: 1px solid #e0e0e0;
-    border-left: 4px solid #0088cc;
-    border-radius: 8px;
-    padding: 12px 14px;
-    margin-bottom: 10px;
-    background: #ffffff;
-  }
-  .card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    font-weight: bold;
-    color: #222222;
-    margin-bottom: 6px;
-    flex-wrap: wrap;
-  }
-  .importo-badge {
-    color: #15803d;
-    font-size: 15px;
-    font-weight: bold;
-  }
-  .card-meta {
-    font-size: 13px;
-    color: #555555;
-    line-height: 1.5;
-    margin-bottom: 10px;
-  }
-  .card-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .status-banner {
+    background: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-text-color);
+    font-size: 14px; outline: none;
+}
+.date-filter {
+    padding: 9px 10px; border-radius: 10px;
+    border: 1px solid #e0e0e0;
+    background: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-text-color);
+    font-size: 13px; outline: none;
+}
+.btn-reset-filter {
+    padding: 9px 12px; border-radius: 10px;
+    border: 1px solid #d0d0d0;
+    background: #ececef; color: #333;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.btn-reset-filter:active { opacity: 0.8; }
+.list-container { padding: 10px 15px 20px; }
+.record-card {
+    background: var(--tg-theme-bg-color);
+    border-radius: 12px; padding: 14px;
     margin-bottom: 12px;
-    padding: 10px 12px;
-    border-radius: 6px;
-    font-size: 13px;
-    display: none;
-  }
-  .status-banner.ok {
-    display: block;
-    background: #e8f5e9;
-    color: #1b5e20;
-    border: 1px solid #a5d6a7;
-  }
-  .status-banner.err {
-    display: block;
-    background: #ffebee;
-    color: #b71c1c;
-    border: 1px solid #ef9a9a;
-  }
-
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.5);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 999;
-  }
-  .modal-backdrop.open {
-    display: flex;
-  }
-  .modal-box {
-    width: 100%;
-    max-width: 680px;
-    max-height: 88vh;
-    overflow-y: auto;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 18px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-  }
-  .modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 14px;
-    border-bottom: 1px solid #e2e8f0;
-    padding-bottom: 10px;
-  }
-  .modal-title {
-    font-size: 17px;
-    font-weight: bold;
-    color: #222222;
-  }
-  .grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  @media (max-width: 600px) {
-    .grid-2 { grid-template-columns: 1fr; }
-  }
-  .detail-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px 14px;
-  }
-  @media (max-width: 600px) {
-    .detail-grid { grid-template-columns: 1fr; }
-  }
-  .detail-item {
-    padding: 8px 10px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    font-size: 13px;
-    color: #222222;
-    word-break: break-word;
-  }
-  .detail-item strong {
-    display: block;
-    font-size: 11px;
-    color: #475569;
-    margin-bottom: 2px;
-    text-transform: uppercase;
-  }
-  .detail-note-box {
-    margin-top: 10px;
-    padding: 10px 12px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    font-size: 13px;
-    color: #222222;
-    white-space: pre-wrap;
-  }
-  .detail-note-box strong {
-    display: block;
-    font-size: 11px;
-    color: #475569;
-    margin-bottom: 4px;
-    text-transform: uppercase;
-  }
-  .field {
-    margin-bottom: 10px;
-  }
-  .field label {
-    display: block;
-    font-size: 12px;
-    font-weight: bold;
-    color: #444444;
-    margin-bottom: 4px;
-  }
-  .field input, .field textarea {
-    width: 100%;
-    padding: 8px 10px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    font-size: 13px;
-    color: #222222;
-    background: #ffffff;
-  }
-  .field input[readonly] {
-    background: #f1f5f9;
-  }
-  .field textarea {
-    min-height: 76px;
-    resize: vertical;
-  }
-  .modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 14px;
-    flex-wrap: wrap;
-  }
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.record-header {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; margin-bottom: 8px;
+}
+.record-title { font-size: 16px; font-weight: 700; color: var(--tg-theme-text-color); flex-grow: 1; }
+.record-amount { font-size: 16px; font-weight: 700; color: #27ae60; margin-left: 10px; }
+.record-meta { font-size: 13px; color: var(--tg-theme-hint-color); margin-bottom: 10px; line-height: 1.5; }
+.record-meta .expired { color: #e74c3c; font-weight: 600; }
+.record-meta .valid { color: #27ae60; font-weight: 600; }
+.record-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-action {
+    flex: 1; min-width: 0; padding: 9px 6px;
+    border: none; border-radius: 8px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    white-space: nowrap;
+}
+.btn-action:active { opacity: 0.8; }
+.btn-note { background: #3498db; color: white; }
+.btn-edit { background: #f39c12; color: white; }
+.btn-delete { background: #e74c3c; color: white; }
+.btn-whatsapp { background: #25D366; color: white; }
+.empty-state { text-align: center; padding: 50px 20px; color: var(--tg-theme-hint-color); }
+.modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); z-index: 200;
+    display: none; align-items: flex-end; justify-content: center;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+    background: var(--tg-theme-bg-color);
+    width: 100%; max-width: 700px; max-height: 92vh;
+    border-radius: 16px 16px 0 0; padding: 20px;
+    overflow-y: auto; animation: slideUp 0.3s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal h3 { font-size: 18px; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #3498db; color: var(--tg-theme-text-color); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+.form-group { margin-bottom: 10px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-group label {
+    display: block; font-size: 11px; font-weight: 600;
+    color: #888; margin-bottom: 4px; text-transform: uppercase;
+}
+.form-group input, .form-group textarea, .form-group select {
+    width: 100%; padding: 10px; border: 1px solid #e0e0e0;
+    border-radius: 8px; font-size: 14px;
+    background: #f9f9f9; color: #333; outline: none;
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: #3498db; background: white; }
+.form-group textarea { min-height: 60px; resize: vertical; }
+.form-group input[readonly], .form-group textarea[readonly], .form-group select[disabled] {
+    background: #f0f0f0; color: #333; cursor: default; border-color: #e0e0e0; font-weight: 500;
+}
+.modal-actions { display: flex; gap: 10px; margin-top: 15px; }
+.modal-actions button {
+    flex: 1; padding: 12px; border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.btn-cancel { background: #e0e0e0; color: #555; }
+.btn-save { background: #27ae60; color: white; }
+#loading {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.9);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 300; font-weight: bold; color: var(--tg-theme-button-color);
+}
 </style>
 </head>
 <body>
-<div class="container">
-  <h2>🔄 Lista Rinnovi</h2>
-  <div class="badge-wrap"><span class="badge" id="badgeCount">Rinnovi</span></div>
 
-  <div class="toolbar">
-    <input type="text" id="filtroNominativo" class="search-input" list="listaNominativi" placeholder="Cerca per nominativo..." oninput="applicaFiltro()" onchange="applicaFiltro()">
-    <datalist id="listaNominativi"></datalist>
-    <button type="button" class="btn btn-saldo" onclick="vaiRinnoviSaldati()">✅ Rinnovi Saldati</button>
-    <button type="button" class="btn btn-green" onclick="vaiNuovoRinnovo()">➕ Nuovo Rinnovo</button>
-  </div>
+<div id="loading">⏳ Caricamento...</div>
 
-  <div id="statusBanner" class="status-banner"></div>
-  <div id="listaRinnovi"></div>
+<div class="header">
+    <h2>🔄 Lista Rinnovi</h2>
+    <div class="total-badge" id="total-badge">Rinnovi: 0</div>
+    <div class="nav-buttons">
+        <button class="nav-btn" onclick="window.location.href='rinnovi.html'">🔄 Rinnovi</button>
+        <button class="nav-btn" onclick="window.location.href='index.html'">👤 Nominativi</button>
+    </div>
 </div>
 
-<!-- Modale Note / Dettagli -->
-<div id="modalDettaglio" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalDettaglio')">
-  <div class="modal-box">
-    <div class="modal-header">
-      <div class="modal-title" id="dettaglioTitolo">Note / Dettagli Rinnovo</div>
-      <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalDettaglio')">✕</button>
-    </div>
-    <div id="dettaglioCorpo"></div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-warn btn-sm" id="btnDettaglioModifica">✏️ Modifica</button>
-      <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalDettaglio')">Chiudi</button>
-    </div>
-  </div>
+<div class="toolbar">
+    <select class="search-box" id="searchSelect">
+        <option value="">Tutti i nominativi</option>
+    </select>
+    <input type="date" class="date-filter" id="filterDataOperazione" title="Filtra per data operazione">
+    <select class="date-filter" id="sortOrder" title="Ordine alfabetico">
+        <option value="asc">A → Z (Nominativo)</option>
+        <option value="desc">Z → A (Nominativo)</option>
+    </select>
+    <button type="button" class="btn-reset-filter" id="btnResetFiltri" onclick="resetFiltri()">Reset</button>
 </div>
 
-<!-- Modale Modifica -->
-<div id="modalModifica" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalModifica')">
-  <div class="modal-box">
-    <div class="modal-header">
-      <div class="modal-title">✏️ Modifica Rinnovo</div>
-      <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">✕</button>
+<div class="list-container" id="listContainer"></div>
+
+<!-- MODAL NUOVO/MODIFICA -->
+<div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+        <h3 id="modal-title">➕ Nuovo Rinnovo</h3>
+        <div class="form-grid">
+            <div class="form-group full"><label>Nominativo *</label><select id="f-nominativo_id"><option value="">-- Seleziona --</option></select></div>
+            <div class="form-group"><label>Data Operazione</label><input type="date" id="f-data_operazione"></div>
+            <div class="form-group"><label>Scadenza</label><input type="date" id="f-scadenza"></div>
+            <div class="form-group"><label>Orario Scadenza</label><input type="text" id="f-orario_scadenza" placeholder="es. 18:00"></div>
+            <div class="form-group"><label>Tipo</label><select id="f-tipo"><option value="rinnovo">Rinnovo</option><option value="nuovo">Nuovo</option><option value="omaggio">Omaggio</option></select></div>
+            <div class="form-group"><label>Mesi</label><input type="number" id="f-mesi" value="1"></div>
+            <div class="form-group"><label>Importo Acconto (€)</label><input type="number" id="f-importo_acconto" step="0.01" value="0"></div>
+            <div class="form-group"><label>Importo Saldo (€)</label><input type="number" id="f-importo_saldo" step="0.01" value="0"></div>
+            <div class="form-group"><label>Data Acconto</label><input type="date" id="f-data_acconto"></div>
+            <div class="form-group"><label>Data Saldo</label><input type="date" id="f-data_saldo"></div>
+            <div class="form-group"><label>Credito Richiesto</label><input type="number" id="f-num_credito_rich" value="0"></div>
+            <div class="form-group"><label>Credito Dato</label><input type="number" id="f-num_credito_dato" value="0"></div>
+            <div class="form-group"><label>Credito Dare</label><input type="number" id="f-num_credito_dare" value="0"></div>
+            <div class="form-group"><label>Val. Singolo NC Rich.</label><input type="number" id="f-val_singolo_nc_rich" step="0.01" value="0"></div>
+            <div class="form-group"><label>Val. NC Richiesto</label><input type="number" id="f-val_nc_rich" step="0.01" value="0"></div>
+            <div class="form-group"><label>Data Credito Rich.</label><input type="date" id="f-data_credito_rinnovo_rich"></div>
+            <div class="form-group"><label>Data Credito Dato</label><input type="date" id="f-data_credito_rinnovo_dato"></div>
+            <div class="form-group full"><label>Note</label><textarea id="f-note" placeholder="Note..."></textarea></div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="chiudiModal()">Annulla</button>
+            <button class="btn-save" onclick="salvaRinnovo()">💾 Salva</button>
+        </div>
     </div>
-    <form id="formModificaRinnovo" onsubmit="salvaModifica(event)">
-      <div id="editCampiDinamici" class="grid-2"></div>
-      <div class="field" style="margin-top:10px;">
-        <label for="edit_note">Note</label>
-        <textarea id="edit_note"></textarea>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">Annulla</button>
-        <button type="submit" class="btn btn-green btn-sm">💾 Salva Modifiche</button>
-      </div>
-    </form>
-  </div>
 </div>
 
-<!-- Modale Rinnovo Saldi -->
-<div id="modalRinnovoSaldi" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalRinnovoSaldi')">
-  <div class="modal-box">
-    <div class="modal-header">
-      <div class="modal-title">💰 Rinnovo Saldi</div>
-      <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalRinnovoSaldi')">✕</button>
+<!-- MODAL NOTE/DETTAGLI (tutti i campi in sola lettura) -->
+<div class="modal-overlay" id="modal-note">
+    <div class="modal">
+        <h3 id="note-title">📋 Dettagli Rinnovo</h3>
+        <div class="form-grid">
+            <div class="form-group full"><label>Nominativo</label><input type="text" id="d-nominativo" readonly></div>
+            <div class="form-group"><label>Data Operazione</label><input type="text" id="d-data_operazione" readonly></div>
+            <div class="form-group"><label>Scadenza</label><input type="text" id="d-scadenza" readonly></div>
+            <div class="form-group"><label>Orario Scadenza</label><input type="text" id="d-orario_scadenza" readonly></div>
+            <div class="form-group"><label>Tipo</label><input type="text" id="d-tipo" readonly></div>
+            <div class="form-group"><label>Mesi</label><input type="text" id="d-mesi" readonly></div>
+            <div class="form-group"><label>Importo Acconto</label><input type="text" id="d-importo_acconto" readonly></div>
+            <div class="form-group"><label>Importo Saldo</label><input type="text" id="d-importo_saldo" readonly></div>
+            <div class="form-group"><label>Data Acconto</label><input type="text" id="d-data_acconto" readonly></div>
+            <div class="form-group"><label>Data Saldo</label><input type="text" id="d-data_saldo" readonly></div>
+            <div class="form-group"><label>Credito Richiesto</label><input type="text" id="d-num_credito_rich" readonly></div>
+            <div class="form-group"><label>Credito Dato</label><input type="text" id="d-num_credito_dato" readonly></div>
+            <div class="form-group"><label>Credito Dare</label><input type="text" id="d-num_credito_dare" readonly></div>
+            <div class="form-group"><label>Val. Singolo NC Rich.</label><input type="text" id="d-val_singolo_nc_rich" readonly></div>
+            <div class="form-group"><label>Val. NC Richiesto</label><input type="text" id="d-val_nc_rich" readonly></div>
+            <div class="form-group"><label>Data Credito Rich.</label><input type="text" id="d-data_credito_rinnovo_rich" readonly></div>
+            <div class="form-group"><label>Data Credito Dato</label><input type="text" id="d-data_credito_rinnovo_dato" readonly></div>
+            <div class="form-group full"><label>Note</label><textarea id="d-note" rows="3" readonly></textarea></div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="chiudiModalNote()">Chiudi</button>
+        </div>
     </div>
-    <form id="formRinnovoSaldi" onsubmit="salvaRinnovoSaldi(event)">
-      <div class="grid-2">
-        <div class="field">
-          <label for="saldo_nominativo">Nominativo</label>
-          <input type="text" id="saldo_nominativo" readonly>
-        </div>
-        <div class="field">
-          <label for="saldo_importo">SaldoImporto (€)</label>
-          <input type="text" id="saldo_importo" required>
-        </div>
-        <div class="field">
-          <label for="saldo_crediti">SaldoCrediti</label>
-          <input type="text" id="saldo_crediti" required>
-        </div>
-        <div class="field">
-          <label for="saldo_data">DataSaldo (GG/MM/AAAA)</label>
-          <input type="text" id="saldo_data" placeholder="GG/MM/AAAA" required>
-        </div>
-      </div>
-      <div class="field">
-        <label for="saldo_note">Note</label>
-        <textarea id="saldo_note"></textarea>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalRinnovoSaldi')">Annulla</button>
-        <button type="submit" class="btn btn-green btn-sm">💾 Registra Saldo</button>
-      </div>
-    </form>
-  </div>
 </div>
 
 <script>
-  const STORAGE_SALDI_KEY = "agendagest_rinnovi_saldati_v1";
-  let tuttiRinnovi = [];
-  let mappaNominativi = {};
-  let mappaContattiById = {};
-  let mappaContattiByNome = {};
-  let idxCorrente = -1;
+const tg = window.Telegram.WebApp;
+tg.expand();
 
-  try {
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.expand();
+document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
+document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#000000');
+document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
+document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.themeParams.secondary_bg_color || '#f4f4f5');
+
+let rinnovi = [];
+let nominativi = [];
+let editingId = null;
+let currentNoteId = null;
+
+function formatDataIT(dataStr) {
+    if (!dataStr) return '';
+    const s = String(dataStr).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        const [aaaa, mm, gg] = s.slice(0, 10).split('-');
+        return `${gg}/${mm}/${aaaa}`;
     }
-  } catch (e) {}
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return s;
+    const gg = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const aaaa = d.getFullYear();
+    return `${gg}/${mm}/${aaaa}`;
+}
 
-  function getAuthHeaders() {
-    const headers = { "Content-Type": "application/json" };
-    try {
-      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
-        headers["X-Telegram-Init-Data"] = window.Telegram.WebApp.initData;
-      }
-    } catch (e) {}
-    return headers;
-  }
-
-  function vaiNuovoRinnovo() {
-    window.location.href = "/rinnovi.html?t=" + Date.now();
-  }
-
-  function vaiRinnoviSaldati() {
-    window.location.href = "/rinnovi_saldati.html?t=" + Date.now();
-  }
-
-  function mostraBanner(testo, ok) {
-    const el = document.getElementById("statusBanner");
-    el.textContent = testo;
-    el.className = "status-banner " + (ok ? "ok" : "err");
-  }
-
-  function nascondiBanner() {
-    const el = document.getElementById("statusBanner");
-    el.className = "status-banner";
-    el.textContent = "";
-  }
-
-  function estraiArray(data) {
-    if (Array.isArray(data)) return data;
-    if (data && typeof data === "object") {
-      for (const k of ["righe", "items", "rinnovi", "nominativi", "contatti", "data", "results"]) {
-        if (Array.isArray(data[k])) return data[k];
-      }
+function normalizzaDataISO(dataStr) {
+    if (!dataStr) return '';
+    const s = String(dataStr).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        return s.slice(0, 10);
     }
-    return [];
-  }
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) {
+        const [gg, mm, aaaa] = s.split('/');
+        return `${aaaa}-${mm}-${gg}`;
+    }
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+        const gg = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const aaaa = d.getFullYear();
+        return `${aaaa}-${mm}-${gg}`;
+    }
+    return s.slice(0, 10);
+}
 
-  function appiattisciRecord(raw) {
-    if (!raw || typeof raw !== "object") return {};
-    const base = { ...raw };
-    for (const nestedKey of ["dati", "rinnovo", "record", "dettaglio"]) {
-      if (raw[nestedKey] && typeof raw[nestedKey] === "object" && !Array.isArray(raw[nestedKey])) {
-        for (const [k, v] of Object.entries(raw[nestedKey])) {
-          if (base[k] === undefined || base[k] === null || base[k] === "") {
-            base[k] = v;
-          }
+function ordinaAlfabetico(items, direzione = 'asc') {
+    const factor = direzione === 'desc' ? -1 : 1;
+    return [...items].sort((a, b) => {
+        const nomeA = String(a.nominativo || '').trim();
+        const nomeB = String(b.nominativo || '').trim();
+        const cmp = nomeA.localeCompare(nomeB, 'it', { sensitivity: 'base' });
+        if (cmp !== 0) return cmp * factor;
+        const dataA = normalizzaDataISO(a.data_operazione || a.data || '');
+        const dataB = normalizzaDataISO(b.data_operazione || b.data || '');
+        return dataB.localeCompare(dataA);
+    });
+}
+
+function applicaFiltriEOrdine() {
+    const selectedNome = document.getElementById('searchSelect').value;
+    const selectedData = document.getElementById('filterDataOperazione').value;
+    const direzione = document.getElementById('sortOrder').value || 'asc';
+
+    let filtrati = rinnovi.filter(r => {
+        if (selectedNome && r.nominativo !== selectedNome) {
+            return false;
         }
-      }
-    }
-    return base;
-  }
-
-  function primoValorizzato(obj, keys, fallback = "") {
-    if (!obj || typeof obj !== "object") return fallback;
-    for (const k of keys) {
-      if (Object.prototype.hasOwnProperty.call(obj, k)) {
-        const v = obj[k];
-        if (v !== undefined && v !== null && String(v).trim() !== "") {
-          return v;
+        if (selectedData) {
+            const dataOpISO = normalizzaDataISO(r.data_operazione || r.data || '');
+            if (dataOpISO !== selectedData) {
+                return false;
+            }
         }
-      }
-    }
-    return fallback;
-  }
-
-  function toNum(val, fallback = 0) {
-    if (val === undefined || val === null || String(val).trim() === "") return fallback;
-    const n = Number(String(val).replace(",", ".").replace(/[^\d.-]/g, ""));
-    return Number.isFinite(n) ? n : fallback;
-  }
-
-  function formattaDataItaliana(val, fallback = "-") {
-    const raw = String(val ?? "").trim();
-    if (!raw || raw === "-" || raw === "None" || raw === "null") return fallback;
-
-    const isoMatch = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-    if (isoMatch) {
-      return `${isoMatch[3].padStart(2, "0")}/${isoMatch[2].padStart(2, "0")}/${isoMatch[1]}`;
-    }
-
-    const itMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-    if (itMatch) {
-      return `${itMatch[1].padStart(2, "0")}/${itMatch[2].padStart(2, "0")}/${itMatch[3]}`;
-    }
-
-    return raw;
-  }
-
-  function dataItalianaToIso(val) {
-    const raw = String(val ?? "").trim();
-    if (!raw) return "";
-    const itMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
-    if (itMatch) {
-      return `${itMatch[3]}-${itMatch[2].padStart(2, "0")}-${itMatch[1].padStart(2, "0")}`;
-    }
-    return raw;
-  }
-
-  function dataOggiItaliana() {
-    const now = new Date();
-    const g = String(now.getDate()).padStart(2, "0");
-    const m = String(now.getMonth() + 1).padStart(2, "0");
-    const a = String(now.getFullYear());
-    return `${g}/${m}/${a}`;
-  }
-
-  function leggiNome(it) {
-    if (typeof it === "string") return it;
-    const diretto = String(primoValorizzato(it, ["nominativo", "nome", "cliente", "nominativo_nome"], "")).trim();
-    if (diretto) return diretto;
-    const idNom = primoValorizzato(it, ["nominativo_id", "cliente_id"], "");
-    if (idNom !== "" && mappaNominativi[String(idNom)]) {
-      return mappaNominativi[String(idNom)];
-    }
-    return "Senza nominativo";
-  }
-
-  function trovaContattoCollegato(it) {
-    if (!it || typeof it !== "object") return {};
-    const idNom = primoValorizzato(it, ["nominativo_id", "cliente_id"], "");
-    if (idNom !== "" && mappaContattiById[String(idNom)]) {
-      return mappaContattiById[String(idNom)];
-    }
-    const nomeChiave = leggiNome(it).trim().toLowerCase();
-    if (nomeChiave && mappaContattiByNome[nomeChiave]) {
-      return mappaContattiByNome[nomeChiave];
-    }
-    return {};
-  }
-
-  function normalizzaCifreTelefono(val) {
-    let cifre = String(val || "").replace(/\D+/g, "");
-    if (!cifre) return "";
-    if (cifre.startsWith("00")) cifre = cifre.slice(2);
-    if (cifre.length === 10 && cifre.startsWith("3")) cifre = "39" + cifre;
-    return cifre;
-  }
-
-  function trovaNumeroWhatsapp(it) {
-    const contatto = trovaContattoCollegato(it);
-    const tel = primoValorizzato(it, ["cellulare", "telefono", "whatsapp", "tel"], "")
-      || primoValorizzato(contatto, ["cellulare", "telefono", "whatsapp", "tel"], "");
-    return normalizzaCifreTelefono(tel);
-  }
-
-  function leggiDataOp(it, fallback = "-") {
-    const raw = primoValorizzato(it, ["data", "data_operazione", "data_rinnovo"], "");
-    return formattaDataItaliana(raw, fallback);
-  }
-
-  function leggiScadenza(it, fallback = "-") {
-    const raw = primoValorizzato(it, ["scadenza", "data_scadenza", "data_fine"], "");
-    return formattaDataItaliana(raw, fallback);
-  }
-
-  function leggiDataCredRich(it, fallback = "-") {
-    const raw = primoValorizzato(it, [
-      "data_credito_rinnovo_rich",
-      "data_cred_richiesto",
-      "DataCreditoRichiesto",
-      "datacreditorichiesto"
-    ], "");
-    return formattaDataItaliana(raw, fallback);
-  }
-
-  function leggiDataCredDato(it, fallback = "-") {
-    const raw = primoValorizzato(it, [
-      "data_credito_rinnovo_dato",
-      "data_cred_dato",
-      "DataCreditoDato",
-      "datacreditodato"
-    ], "");
-    return formattaDataItaliana(raw, fallback);
-  }
-
-  function leggiDataCredSaldo(it, fallback = "-") {
-    const raw = primoValorizzato(it, [
-      "data_credito_saldo",
-      "DataCreditoSaldo",
-      "datacreditosaldo"
-    ], "");
-    return formattaDataItaliana(raw, fallback);
-  }
-
-  function leggiPagamento(it) {
-    const contatto = trovaContattoCollegato(it);
-    return String(
-      primoValorizzato(it, ["metodo_pagamento", "pagamento", "modalita_pagamento"], "")
-      || primoValorizzato(contatto, ["metodo_pagamento", "pagamento"], "-")
-    );
-  }
-
-  function formattaEuro(val) {
-    const n = toNum(val, 0);
-    return `${n.toFixed(2)} €`;
-  }
-
-  function leggiAccontoNum(it) {
-    return toNum(primoValorizzato(it, ["importo_acconto", "acconto"], 0), 0);
-  }
-
-  function leggiImportoNum(it) {
-    const rawImp = primoValorizzato(it, ["importo", "Importo"], "");
-    if (rawImp !== "") return toNum(rawImp, 0);
-    const acc = leggiAccontoNum(it);
-    const sal = toNum(primoValorizzato(it, ["importo_saldo", "saldo", "importo_resta", "resta"], 0), 0);
-    return acc + sal;
-  }
-
-  function leggiRestaNum(it) {
-    const imp = leggiImportoNum(it);
-    const acc = leggiAccontoNum(it);
-    const rawResta = primoValorizzato(it, ["importo_resta", "resta", "importo_saldo", "saldo"], "");
-    if (rawResta !== "") {
-      return toNum(rawResta, imp - acc);
-    }
-    return imp - acc;
-  }
-
-  function leggiImportoCard(it) {
-    const imp = leggiImportoNum(it);
-    return `${imp.toFixed(0)} €`;
-  }
-
-  function formattaNumeroBreve(v) {
-    const n = toNum(v, 0);
-    return Number.isInteger(n) ? String(n) : String(n).replace(/\.?0+$/, "");
-  }
-
-  function leggiCredRichNum(it) {
-    return toNum(primoValorizzato(it, [
-      "credito_richiesto",
-      "num_credito_rich",
-      "CreditoRichiesto",
-      "creditorichiesto"
-    ], 0), 0);
-  }
-
-  function leggiCredDatoNum(it) {
-    return toNum(primoValorizzato(it, [
-      "credito_dato",
-      "num_credito_dato",
-      "CreditoDato",
-      "creditodato"
-    ], 0), 0);
-  }
-
-  function leggiCredRestaNum(it) {
-    const rich = leggiCredRichNum(it);
-    const dato = leggiCredDatoNum(it);
-    const rawResta = primoValorizzato(it, [
-      "credito_resta",
-      "num_credito_dare",
-      "credito_saldo",
-      "CreditoResta",
-      "creditoresta"
-    ], "");
-    if (rawResta !== "") {
-      return toNum(rawResta, rich - dato);
-    }
-    return rich - dato;
-  }
-
-  function formattaCrediti(it) {
-    return `${formattaNumeroBreve(leggiCredDatoNum(it))}/${formattaNumeroBreve(leggiCredRichNum(it))}`;
-  }
-
-  function leggiNote(it) {
-    return String(primoValorizzato(it, ["note", "informazioni", "info", "informazioni_note"], ""));
-  }
-
-  function componiMessaggioWhatsapp(it) {
-    const nominativo = leggiNome(it);
-    const dataEffettuata = leggiDataOp(it, "GG/MM/AAAA");
-    const dataScadenza = leggiScadenza(it, "GG/MM/AAAA");
-    return `Ciao ${nominativo}, la tua ricarica richiesta è stata effettuata il giorno ${dataEffettuata} con scadenza ${dataScadenza}. Grazie.`;
-  }
-
-  function inviaWhatsappById(idOrIdx) {
-    const item = trovaItemByIdOrIdx(idOrIdx);
-    if (!item) return;
-
-    const numero = trovaNumeroWhatsapp(item);
-    const messaggio = componiMessaggioWhatsapp(item);
-    const testoEncoded = encodeURIComponent(messaggio);
-    const url = numero
-      ? `https://wa.me/${numero}?text=${testoEncoded}`
-      : `https://wa.me/?text=${testoEncoded}`;
-
-    try {
-      if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.openLink === "function") {
-        window.Telegram.WebApp.openLink(url);
-        return;
-      }
-    } catch (e) {}
-    window.open(url, "_blank", "noopener,noreferrer");
-  }
-
-  function trovaIndiceReale(item) {
-    if (!item) return -1;
-    if (item.id !== undefined && item.id !== null) {
-      const found = tuttiRinnovi.findIndex((x) => String(x.id) === String(item.id));
-      if (found !== -1) return found;
-    }
-    return tuttiRinnovi.indexOf(item);
-  }
-
-  function trovaItemByIdOrIdx(idOrIdx) {
-    if (typeof idOrIdx === "number" && tuttiRinnovi[idOrIdx]) return tuttiRinnovi[idOrIdx];
-    const byId = tuttiRinnovi.find((x) => String(x.id) === String(idOrIdx));
-    if (byId) return byId;
-    const numIdx = Number(idOrIdx);
-    if (Number.isInteger(numIdx) && tuttiRinnovi[numIdx]) return tuttiRinnovi[numIdx];
-    return null;
-  }
-
-  function popolaDatalistNominativi(listaNomi) {
-    const dl = document.getElementById("listaNominativi");
-    if (!dl) return;
-    const unici = [];
-    const visti = new Set();
-    for (const n of listaNomi) {
-      const pulito = String(n || "").trim();
-      if (!pulito) continue;
-      const chiave = pulito.toLowerCase();
-      if (!visti.has(chiave)) {
-        visti.add(chiave);
-        unici.push(pulito);
-      }
-    }
-    unici.sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }));
-    dl.innerHTML = unici.map((nome) => `<option value="${nome.replace(/"/g, "&quot;")}"></option>`).join("");
-  }
-
-  function escapeHtml(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function renderRinnovi(items) {
-    const box = document.getElementById("listaRinnovi");
-    const badge = document.getElementById("badgeCount");
-    if (badge) badge.textContent = `Rinnovi: ${items.length}`;
-
-    if (!items.length) {
-      box.innerHTML = '<div class="empty-box">Nessun rinnovo trovato</div>';
-      return;
-    }
-
-    box.innerHTML = items.map((it) => {
-      const refKey = (it.id !== undefined && it.id !== null) ? String(it.id) : String(tuttiRinnovi.indexOf(it));
-      const nom = leggiNome(it);
-      const dataOp = leggiDataOp(it);
-      const scad = leggiScadenza(it);
-      const pag = leggiPagamento(it);
-      const cred = formattaCrediti(it);
-      const impTesto = leggiImportoCard(it);
-      const noteText = leggiNote(it);
-      const noteHtml = noteText ? `<br><strong>Note:</strong> ${escapeHtml(noteText)}` : "";
-
-      return `
-        <div class="card-item">
-          <div class="card-top">
-            <span>${escapeHtml(nom)}</span>
-            <span class="importo-badge">${escapeHtml(impTesto)}</span>
-          </div>
-          <div class="card-meta">
-            <strong>Data:</strong> ${escapeHtml(dataOp)} &nbsp;|&nbsp;
-            <strong>Scadenza:</strong> ${escapeHtml(scad)} &nbsp;|&nbsp;
-            <strong>Pagamento:</strong> ${escapeHtml(pag)} &nbsp;|&nbsp;
-            <strong>Crediti:</strong> ${escapeHtml(cred)}
-            ${noteHtml}
-          </div>
-          <div class="card-actions">
-            <button type="button" class="btn btn-info btn-sm" onclick="apriNoteDettagli('${escapeHtml(refKey)}')">📝 Note / Dettagli</button>
-            <button type="button" class="btn btn-wa btn-sm" onclick="inviaWhatsappById('${escapeHtml(refKey)}')">💬 WhatsApp</button>
-            <button type="button" class="btn btn-warn btn-sm" onclick="apriModifica('${escapeHtml(refKey)}')">✏️ Modifica</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="cancellaRinnovo('${escapeHtml(refKey)}')">🗑️ Cancella</button>
-            <button type="button" class="btn btn-saldo btn-sm" onclick="apriRinnovoSaldi('${escapeHtml(refKey)}')">💵 Saldo</button>
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  function applicaFiltro() {
-    const q = (document.getElementById("filtroNominativo").value || "").trim().toLowerCase();
-    if (!q) {
-      renderRinnovi(tuttiRinnovi);
-      return;
-    }
-    const filtrati = tuttiRinnovi.filter((it) => leggiNome(it).toLowerCase().includes(q));
-    renderRinnovi(filtrati);
-  }
-
-  function chiudiModale(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.remove("open");
-  }
-
-  function chiudiModaleSeSfondo(ev, id) {
-    if (ev && ev.target && ev.target.id === id) {
-      chiudiModale(id);
-    }
-  }
-
-  function apriRinnovoSaldi(idOrIdx) {
-    const item = trovaItemByIdOrIdx(idOrIdx);
-    if (!item) return;
-    idxCorrente = trovaIndiceReale(item);
-
-    const nome = leggiNome(item);
-    const saldoImporto = leggiRestaNum(item);
-    const saldoCrediti = leggiCredRestaNum(item);
-    const dataSaldo = leggiDataCredSaldo(item, dataOggiItaliana());
-
-    document.getElementById("saldo_nominativo").value = nome;
-    document.getElementById("saldo_importo").value = saldoImporto.toFixed(2);
-    document.getElementById("saldo_crediti").value = formattaNumeroBreve(saldoCrediti);
-    document.getElementById("saldo_data").value = dataSaldo === "-" ? dataOggiItaliana() : dataSaldo;
-    document.getElementById("saldo_note").value = leggiNote(item);
-
-    document.getElementById("modalRinnovoSaldi").classList.add("open");
-  }
-
-  function salvaSaldoLocale(recordSaldo) {
-    try {
-      const raw = localStorage.getItem(STORAGE_SALDI_KEY);
-      const lista = raw ? JSON.parse(raw) : [];
-      const arr = Array.isArray(lista) ? lista : [];
-      arr.unshift(recordSaldo);
-      localStorage.setItem(STORAGE_SALDI_KEY, JSON.stringify(arr));
-    } catch (e) {}
-  }
-
-  async function salvaRinnovoSaldi(ev) {
-    ev.preventDefault();
-    if (idxCorrente < 0 || !tuttiRinnovi[idxCorrente]) return;
-    const item = tuttiRinnovi[idxCorrente];
-
-    const nominativo = document.getElementById("saldo_nominativo").value.trim();
-    const saldoImporto = toNum(document.getElementById("saldo_importo").value, 0);
-    const saldoCrediti = toNum(document.getElementById("saldo_crediti").value, 0);
-    const dataSaldoIt = formattaDataItaliana(document.getElementById("saldo_data").value.trim(), dataOggiItaliana());
-    const dataSaldoIso = dataItalianaToIso(dataSaldoIt);
-    const noteSaldo = document.getElementById("saldo_note").value;
-
-    const recordSaldo = {
-      id: Date.now(),
-      rinnovo_id: item.id ?? null,
-      nominativo: nominativo,
-      SaldoImporto: saldoImporto,
-      SaldoCrediti: saldoCrediti,
-      DataSaldo: dataSaldoIt,
-      importo_saldo: saldoImporto,
-      num_credito_saldo: saldoCrediti,
-      data_credito_rinnovo_saldo: dataSaldoIso,
-      data_saldo: dataSaldoIso,
-      scadenza: primoValorizzato(item, ["scadenza", "data_scadenza", "data_fine"], ""),
-      metodo_pagamento: leggiPagamento(item) === "-" ? "" : leggiPagamento(item),
-      cellulare: trovaNumeroWhatsapp(item),
-      note: noteSaldo,
-      informazioni_note: noteSaldo
-    };
-
-    for (const url of ["/api/saldo_rinnovi", "/api/rinnovi_saldati"]) {
-      try {
-        const res = await fetch(url, {
-          method: "POST",
-          headers: getAuthHeaders(),
-          body: JSON.stringify(recordSaldo)
-        });
-        if (res.ok) {
-          try {
-            const respJson = await res.json();
-            if (respJson && respJson.id !== undefined) recordSaldo.id = respJson.id;
-          } catch (e) {}
-          break;
-        }
-      } catch (e) {}
-    }
-
-    salvaSaldoLocale(recordSaldo);
-
-    const aggiornato = {
-      ...item,
-      importo_saldo: saldoImporto,
-      importo_resta: saldoImporto,
-      data_saldo: dataSaldoIso,
-      data_credito_saldo: dataSaldoIso,
-      num_credito_saldo: saldoCrediti,
-      credito_resta: saldoCrediti,
-      num_credito_dare: saldoCrediti,
-      note: noteSaldo
-    };
-    tuttiRinnovi[idxCorrente] = aggiornato;
-    applicaFiltro();
-    chiudiModale("modalRinnovoSaldi");
-    mostraBanner(`Saldo registrato per "${nominativo}".`, true);
-  }
-
-  function apriNoteDettagli(idOrIdx) {
-    const item = trovaItemByIdOrIdx(idOrIdx);
-    if (!item) return;
-    const realIdx = trovaIndiceReale(item);
-    idxCorrente = realIdx;
-
-    const nomeCliente = leggiNome(item);
-    document.getElementById("dettaglioTitolo").textContent = `📄 Note / Dettagli: ${nomeCliente}`;
-
-    const righe = [
-      ["Nominativo", nomeCliente],
-      ["Tipo", String(primoValorizzato(item, ["tipo", "categoria"], "-"))],
-      ["Data Operazione", leggiDataOp(item)],
-      ["Scadenza", leggiScadenza(item)],
-      ["Metodo Pagamento", leggiPagamento(item)],
-      ["Importo", formattaEuro(leggiImportoNum(item))],
-      ["Importo Acconto", formattaEuro(leggiAccontoNum(item))],
-      ["Importo Resta", formattaEuro(leggiRestaNum(item))],
-      ["Numeraz. Trans. Crediti", String(primoValorizzato(item, ["numeraz_trans_crediti", "NumerazTransCrediti", "credito_id"], "-"))],
-      ["Credito Richiesto", formattaNumeroBreve(leggiCredRichNum(item))],
-      ["Credito Dato", formattaNumeroBreve(leggiCredDatoNum(item))],
-      ["Credito Resta", formattaNumeroBreve(leggiCredRestaNum(item))],
-      ["Data Credito Richiesto", leggiDataCredRich(item)],
-      ["Data Credito Dato", leggiDataCredDato(item)],
-      ["Data Credito Saldo", leggiDataCredSaldo(item)],
-      ["Numero Credito Saldo", String(primoValorizzato(item, ["numero_credito_saldo", "NumeroCreditoSaldo"], "-"))]
-    ];
-
-    const corpo = document.getElementById("dettaglioCorpo");
-    const gridHtml = righe.map(([etichetta, val]) => {
-      return `<div class="detail-item"><strong>${escapeHtml(etichetta)}</strong>${escapeHtml(val || "-")}</div>`;
-    }).join("");
-
-    const noteVal = leggiNote(item) || "-";
-    const noteHtml = `<div class="detail-note-box"><strong>Note</strong>${escapeHtml(noteVal)}</div>`;
-
-    corpo.innerHTML = `<div class="detail-grid">${gridHtml}</div>${noteHtml}`;
-
-    document.getElementById("btnDettaglioModifica").onclick = function () {
-      chiudiModale("modalDettaglio");
-      apriModifica(idOrIdx);
-    };
-
-    document.getElementById("modalDettaglio").classList.add("open");
-  }
-
-  function apriModifica(idOrIdx) {
-    const item = trovaItemByIdOrIdx(idOrIdx);
-    if (!item) return;
-    const realIdx = trovaIndiceReale(item);
-    idxCorrente = realIdx;
-
-    document.getElementById("edit_note").value = leggiNote(item);
-
-    const campiForm = [
-      { key: "nominativo", label: "Nominativo", val: leggiNome(item) },
-      { key: "tipo", label: "Tipo", val: String(primoValorizzato(item, ["tipo", "categoria"], "Rinnovo")) },
-      { key: "data", label: "Data Operazione (GG/MM/AAAA)", val: leggiDataOp(item, "") },
-      { key: "scadenza", label: "Scadenza (GG/MM/AAAA)", val: leggiScadenza(item, "") },
-      { key: "metodo_pagamento", label: "Metodo Pagamento", val: leggiPagamento(item) === "-" ? "" : leggiPagamento(item) },
-      { key: "importo", label: "Importo (€)", val: String(leggiImportoNum(item)) },
-      { key: "importo_acconto", label: "Importo Acconto (€)", val: String(leggiAccontoNum(item)) },
-      { key: "importo_resta", label: "Importo Resta (€)", val: String(leggiRestaNum(item)) },
-      { key: "numeraz_trans_crediti", label: "Numeraz. Trans. Crediti", val: String(primoValorizzato(item, ["numeraz_trans_crediti", "NumerazTransCrediti", "credito_id"], "")) },
-      { key: "credito_richiesto", label: "Credito Richiesto", val: formattaNumeroBreve(leggiCredRichNum(item)) },
-      { key: "credito_dato", label: "Credito Dato", val: formattaNumeroBreve(leggiCredDatoNum(item)) },
-      { key: "credito_resta", label: "Credito Resta", val: formattaNumeroBreve(leggiCredRestaNum(item)) },
-      { key: "data_credito_rinnovo_rich", label: "Data Credito Richiesto (GG/MM/AAAA)", val: leggiDataCredRich(item, "") },
-      { key: "data_credito_rinnovo_dato", label: "Data Credito Dato (GG/MM/AAAA)", val: leggiDataCredDato(item, "") },
-      { key: "data_credito_saldo", label: "Data Credito Saldo (GG/MM/AAAA)", val: leggiDataCredSaldo(item, "") },
-      { key: "numero_credito_saldo", label: "Numero Credito Saldo", val: String(primoValorizzato(item, ["numero_credito_saldo", "NumeroCreditoSaldo"], "")) }
-    ];
-
-    const contenitore = document.getElementById("editCampiDinamici");
-    contenitore.innerHTML = campiForm.map((c) => {
-      const valStr = c.val === null || c.val === undefined ? "" : String(c.val);
-      return `
-        <div class="field">
-          <label for="edit_field_${escapeHtml(c.key)}">${escapeHtml(c.label)}</label>
-          <input type="text" id="edit_field_${escapeHtml(c.key)}" data-campo="${escapeHtml(c.key)}" value="${escapeHtml(valStr)}">
-        </div>
-      `;
-    }).join("");
-
-    document.getElementById("modalModifica").classList.add("open");
-  }
-
-  async function salvaModifica(ev) {
-    ev.preventDefault();
-    if (idxCorrente < 0 || !tuttiRinnovi[idxCorrente]) return;
-    const item = tuttiRinnovi[idxCorrente];
-
-    const aggiornato = { ...item };
-    document.querySelectorAll("#editCampiDinamici input[data-campo]").forEach((inp) => {
-      const campo = inp.getAttribute("data-campo");
-      const val = inp.value.trim();
-      aggiornato[campo] = /data|scadenza/i.test(campo) ? dataItalianaToIso(val) : val;
+        return true;
     });
 
-    aggiornato.data_operazione = aggiornato.data;
-    aggiornato.importo_saldo = aggiornato.importo_resta;
-    aggiornato.num_credito_rich = aggiornato.credito_richiesto;
-    aggiornato.num_credito_dato = aggiornato.credito_dato;
-    aggiornato.num_credito_dare = aggiornato.credito_resta;
+    filtrati = ordinaAlfabetico(filtrati, direzione);
+    renderLista(filtrati);
+}
 
-    const noteNuove = document.getElementById("edit_note").value;
-    aggiornato.note = noteNuove;
+function resetFiltri() {
+    document.getElementById('searchSelect').value = '';
+    document.getElementById('filterDataOperazione').value = '';
+    document.getElementById('sortOrder').value = 'asc';
+    applicaFiltriEOrdine();
+}
 
-    const idRecord = item.id;
-    let ok = false;
-    if (idRecord !== undefined && idRecord !== null) {
-      for (const url of [
-        `/api/rinnovi/${encodeURIComponent(idRecord)}`,
-        `/api/rinnovo/${encodeURIComponent(idRecord)}`
-      ]) {
-        try {
-          const res = await fetch(url, {
-            method: "PUT",
-            headers: getAuthHeaders(),
-            body: JSON.stringify({ ...aggiornato, dati: aggiornato })
-          });
-          if (res.ok) {
-            ok = true;
-            break;
-          }
-        } catch (e) {}
-      }
+async function init() {
+    try {
+        const [resRin, resNom] = await Promise.all([
+            fetch('/api/rinnovi?nocache=' + Date.now()),
+            fetch('/api/nominativi?nocache=' + Date.now())
+        ]);
+        if (!resRin.ok) throw new Error('Errore rinnovi');
+        if (!resNom.ok) throw new Error('Errore nominativi');
+        rinnovi = await resRin.json();
+        nominativi = await resNom.json();
+        if (!Array.isArray(rinnovi)) rinnovi = [];
+        if (!Array.isArray(nominativi)) nominativi = [];
+        popolaSelectNominativi();
+        popolaSelectRicerca();
+        applicaFiltriEOrdine();
+        document.getElementById('loading').style.display = 'none';
+    } catch (e) {
+        document.getElementById('listContainer').innerHTML = `<div class="empty-state">❌ Errore: ${e.message}</div>`;
+        document.getElementById('loading').style.display = 'none';
     }
+}
 
-    tuttiRinnovi[idxCorrente] = aggiornato;
-    applicaFiltro();
-    chiudiModale("modalModifica");
-    mostraBanner(ok ? "Rinnovo modificato e salvato su server." : "Rinnovo aggiornato in elenco.", true);
-  }
+function popolaSelectNominativi() {
+    const select = document.getElementById('f-nominativo_id');
+    select.innerHTML = '<option value="">-- Seleziona --</option>';
+    const ordinati = [...nominativi].sort((a, b) =>
+        String(a.nominativo || '').trim().localeCompare(String(b.nominativo || '').trim(), 'it', { sensitivity: 'base' })
+    );
+    ordinati.forEach(n => {
+        const opt = document.createElement('option');
+        opt.value = n.id;
+        opt.textContent = n.nominativo || 'N/D';
+        select.appendChild(opt);
+    });
+}
 
-  async function cancellaRinnovo(idOrIdx) {
-    const item = trovaItemByIdOrIdx(idOrIdx);
-    if (!item) return;
-    const realIdx = trovaIndiceReale(item);
-    if (realIdx < 0) return;
-
-    const nome = leggiNome(item);
-    if (!window.confirm(`Vuoi davvero cancellare il rinnovo di "${nome}"?`)) return;
-
-    const idRecord = item.id;
-    let ok = false;
-    if (idRecord !== undefined && idRecord !== null) {
-      for (const url of [
-        `/api/rinnovi/${encodeURIComponent(idRecord)}`,
-        `/api/rinnovo/${encodeURIComponent(idRecord)}`
-      ]) {
-        try {
-          const res = await fetch(url, {
-            method: "DELETE",
-            headers: getAuthHeaders()
-          });
-          if (res.ok) {
-            ok = true;
-            break;
-          }
-        } catch (e) {}
-      }
+function popolaSelectRicerca() {
+    const select = document.getElementById('searchSelect');
+    const prevVal = select.value;
+    select.innerHTML = '<option value="">Tutti i nominativi</option>';
+    const nomiUnici = [...new Set(rinnovi.map(r => r.nominativo).filter(n => n && n !== 'N/D'))];
+    nomiUnici.sort((a, b) => String(a).trim().localeCompare(String(b).trim(), 'it', { sensitivity: 'base' }));
+    nomiUnici.forEach(nome => {
+        const opt = document.createElement('option');
+        opt.value = nome;
+        opt.textContent = nome;
+        select.appendChild(opt);
+    });
+    if (prevVal && nomiUnici.includes(prevVal)) {
+        select.value = prevVal;
     }
+}
 
-    tuttiRinnovi.splice(realIdx, 1);
-    applicaFiltro();
-    mostraBanner(ok ? `Rinnovo di "${nome}" cancellato dal database.` : `Rinnovo di "${nome}" rimosso dall'elenco.`, true);
-  }
+function renderLista(items) {
+    const container = document.getElementById('listContainer');
+    document.getElementById('total-badge').textContent = 'Rinnovi: ' + items.length;
+    container.innerHTML = '';
 
-  async function caricaNominativi() {
-    mappaNominativi = {};
-    mappaContattiById = {};
-    mappaContattiByNome = {};
-    const tuttiNomi = [];
-
-    for (const url of ["/api/contatti", "/api/nominativi"]) {
-      try {
-        const res = await fetch(url, { headers: getAuthHeaders() });
-        if (!res.ok) continue;
-        const json = await res.json();
-        const arr = estraiArray(json).map(appiattisciRecord);
-        arr.forEach((x) => {
-          if (!x || typeof x !== "object") return;
-          const nome = String(primoValorizzato(x, ["nominativo", "nome", "cliente"], "")).trim();
-          if (nome) tuttiNomi.push(nome);
-          if (x.id !== undefined && x.id !== null) {
-            if (nome) mappaNominativi[String(x.id)] = nome;
-            mappaContattiById[String(x.id)] = { ...(mappaContattiById[String(x.id)] || {}), ...x };
-          }
-          if (nome) {
-            const k = nome.toLowerCase();
-            mappaContattiByNome[k] = { ...(mappaContattiByNome[k] || {}), ...x };
-          }
-        });
-      } catch (e) {}
-    }
-
-    popolaDatalistNominativi(tuttiNomi.length ? tuttiNomi : tuttiRinnovi.map(leggiNome));
-  }
-
-  async function caricaRinnovi() {
-    nascondiBanner();
-    const box = document.getElementById("listaRinnovi");
-    box.innerHTML = '<div class="empty-box">Caricamento rinnovi...</div>';
-
-    await caricaNominativi();
-
-    let ultimoErrore = "";
-    for (const url of ["/api/lista_rinnovi", "/api/rinnovi"]) {
-      try {
-        const res = await fetch(url, { headers: getAuthHeaders() });
-        if (!res.ok) {
-          ultimoErrore = `${url} -> HTTP ${res.status}`;
-          continue;
-        }
-        const json = await res.json();
-        const arr = estraiArray(json).map(appiattisciRecord);
-        tuttiRinnovi = arr;
-        applicaFiltro();
+    if (items.length === 0) {
+        container.innerHTML = '<div class="empty-state">Nessun rinnovo trovato.</div>';
         return;
-      } catch (e) {
-        ultimoErrore = `${url} -> ${e && e.message ? e.message : "errore rete"}`;
-      }
     }
 
-    tuttiRinnovi = [];
-    renderRinnovi([]);
-    if (ultimoErrore) {
-      mostraBanner(`Errore caricamento rinnovi (${ultimoErrore}).`, false);
-    }
-  }
+    items.forEach(r => {
+        const scaduta = r.scadenza && new Date(r.scadenza) < new Date();
+        const scadClass = scaduta ? 'expired' : 'valid';
+        const nomeEscaped = (r.nominativo || 'N/D').replace(/'/g, "\\'");
 
-  caricaRinnovi();
+        const div = document.createElement('div');
+        div.className = 'record-card';
+        div.innerHTML = `
+            <div class="record-header">
+                <div class="record-title">${r.nominativo || 'N/D'}</div>
+                <div class="record-amount">${r.importo || 0} €</div>
+            </div>
+            <div class="record-meta">
+                Data: ${formatDataIT(r.data_operazione || r.data)} | 
+                Scadenza: <span class="${scadClass}">${formatDataIT(r.scadenza)}</span> | 
+                Pagamento: ${r.metodo_pagamento || '-'}<br>
+                Contanti | Crediti: ${r.num_credito_rich || 0}/${r.num_credito_dato || 0}
+            </div>
+            <div class="record-actions">
+                <button class="btn-action btn-note" onclick="apriNote(${r.id}, '${nomeEscaped}')">📝 Note/Dettagli</button>
+                <button class="btn-action btn-whatsapp" onclick="inviaWhatsapp(${r.id}, '${nomeEscaped}', '${r.scadenza || ''}')">💬 WhatsApp</button>
+                <button class="btn-action btn-edit" onclick="modificaRinnovo(${r.id})">✏️ Modifica</button>
+                <button class="btn-action btn-delete" onclick="cancellaRinnovo(${r.id}, '${nomeEscaped}')">🗑️ Cancella</button>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+function apriModal(id = null) {
+    editingId = id;
+    document.getElementById('modal-title').textContent = id ? '✏️ Modifica Rinnovo' : '➕ Nuovo Rinnovo';
+
+    if (id) {
+        const r = rinnovi.find(x => x.id === id);
+        if (r) {
+            document.getElementById('f-nominativo_id').value = r.nominativo_id || '';
+            document.getElementById('f-data_operazione').value = normalizzaDataISO(r.data_operazione || r.data || '');
+            document.getElementById('f-scadenza').value = normalizzaDataISO(r.scadenza || '');
+            document.getElementById('f-orario_scadenza').value = r.orario_scadenza || '';
+            document.getElementById('f-tipo').value = r.tipo || 'rinnovo';
+            document.getElementById('f-mesi').value = r.mesi || 1;
+            document.getElementById('f-importo_acconto').value = r.importo_acconto || 0;
+            document.getElementById('f-importo_saldo').value = r.importo_saldo || 0;
+            document.getElementById('f-data_acconto').value = normalizzaDataISO(r.data_acconto || '');
+            document.getElementById('f-data_saldo').value = normalizzaDataISO(r.data_saldo || '');
+            document.getElementById('f-num_credito_rich').value = r.num_credito_rich || 0;
+            document.getElementById('f-num_credito_dato').value = r.num_credito_dato || 0;
+            document.getElementById('f-num_credito_dare').value = r.num_credito_dare || 0;
+            document.getElementById('f-val_singolo_nc_rich').value = r.val_singolo_nc_rich || 0;
+            document.getElementById('f-val_nc_rich').value = r.val_nc_rich || 0;
+            document.getElementById('f-data_credito_rinnovo_rich').value = normalizzaDataISO(r.data_credito_rinnovo_rich || '');
+            document.getElementById('f-data_credito_rinnovo_dato').value = normalizzaDataISO(r.data_credito_rinnovo_dato || '');
+            document.getElementById('f-note').value = r.note || '';
+        }
+    } else {
+        document.getElementById('f-nominativo_id').value = '';
+        document.getElementById('f-data_operazione').value = new Date().toISOString().split('T')[0];
+        document.getElementById('f-scadenza').value = '';
+        document.getElementById('f-orario_scadenza').value = '';
+        document.getElementById('f-tipo').value = 'rinnovo';
+        document.getElementById('f-mesi').value = 1;
+        document.getElementById('f-importo_acconto').value = 0;
+        document.getElementById('f-importo_saldo').value = 0;
+        document.getElementById('f-data_acconto').value = '';
+        document.getElementById('f-data_saldo').value = '';
+        document.getElementById('f-num_credito_rich').value = 0;
+        document.getElementById('f-num_credito_dato').value = 0;
+        document.getElementById('f-num_credito_dare').value = 0;
+        document.getElementById('f-val_singolo_nc_rich').value = 0;
+        document.getElementById('f-val_nc_rich').value = 0;
+        document.getElementById('f-data_credito_rinnovo_rich').value = '';
+        document.getElementById('f-data_credito_rinnovo_dato').value = '';
+        document.getElementById('f-note').value = '';
+    }
+
+    document.getElementById('modal-overlay').classList.add('active');
+}
+
+function chiudiModal() {
+    document.getElementById('modal-overlay').classList.remove('active');
+    editingId = null;
+}
+
+async function salvaRinnovo() {
+    const nominativo_id = parseInt(document.getElementById('f-nominativo_id').value);
+    if (!nominativo_id) {
+        tg.showPopup({ title: '⚠️', message: 'Seleziona un nominativo.' });
+        return;
+    }
+
+    const dati = {
+        nominativo_id: nominativo_id,
+        data_operazione: document.getElementById('f-data_operazione').value,
+        scadenza: document.getElementById('f-scadenza').value,
+        orario_scadenza: document.getElementById('f-orario_scadenza').value,
+        tipo: document.getElementById('f-tipo').value,
+        mesi: parseInt(document.getElementById('f-mesi').value) || 1,
+        importo_acconto: parseFloat(document.getElementById('f-importo_acconto').value) || 0,
+        importo_saldo: parseFloat(document.getElementById('f-importo_saldo').value) || 0,
+        data_acconto: document.getElementById('f-data_acconto').value,
+        data_saldo: document.getElementById('f-data_saldo').value,
+        num_credito_rich: parseInt(document.getElementById('f-num_credito_rich').value) || 0,
+        num_credito_dato: parseInt(document.getElementById('f-num_credito_dato').value) || 0,
+        num_credito_dare: parseInt(document.getElementById('f-num_credito_dare').value) || 0,
+        val_singolo_nc_rich: parseFloat(document.getElementById('f-val_singolo_nc_rich').value) || 0,
+        val_nc_rich: parseFloat(document.getElementById('f-val_nc_rich').value) || 0,
+        data_credito_rinnovo_rich: document.getElementById('f-data_credito_rinnovo_rich').value,
+        data_credito_rinnovo_dato: document.getElementById('f-data_credito_rinnovo_dato').value,
+        note: document.getElementById('f-note').value
+    };
+
+    try {
+        let res;
+        if (editingId) {
+            res = await fetch(`/api/rinnovi/${editingId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ dati })
+            });
+        } else {
+            res = await fetch('/api/rinnovi', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dati)
+            });
+        }
+
+        if (!res.ok) throw new Error('Errore salvataggio');
+
+        chiudiModal();
+        await init();
+        tg.showPopup({ title: '✅', message: 'Rinnovo salvato.' });
+    } catch (e) {
+        tg.showPopup({ title: '❌', message: e.message });
+    }
+}
+
+function modificaRinnovo(id) {
+    apriModal(id);
+}
+
+async function cancellaRinnovo(id, nome) {
+    tg.showConfirm(`Eliminare il rinnovo di:\n${nome}?`, async (ok) => {
+        if (!ok) return;
+        try {
+            const res = await fetch(`/api/rinnovi/${id}`, { method: 'DELETE' });
+            if (!res.ok) throw new Error('Errore eliminazione');
+            await init();
+            tg.showPopup({ title: '✅', message: `Rinnovo di ${nome} eliminato.` });
+        } catch (e) {
+            tg.showPopup({ title: '❌', message: e.message });
+        }
+    });
+}
+
+function inviaWhatsapp(id, nome, scadenza) {
+    const scadenzaFmt = formatDataIT(scadenza);
+    const messaggio = `Ciao ${nome}, la tua richiesta di rinnovo linea/abbonamento è stata eseguita. La tua prossima scadenza è ${scadenzaFmt}.`;
+    const url = `https://wa.me/?text=${encodeURIComponent(messaggio)}`;
+    window.open(url, '_blank');
+}
+
+function apriNote(id, nome) {
+    currentNoteId = id;
+    const r = rinnovi.find(x => x.id === id);
+    if (!r) return;
+
+    document.getElementById('note-title').textContent = `📋 Dettagli: ${nome}`;
+
+    document.getElementById('d-nominativo').value = r.nominativo || '';
+    document.getElementById('d-data_operazione').value = formatDataIT(r.data_operazione || r.data);
+    document.getElementById('d-scadenza').value = formatDataIT(r.scadenza);
+    document.getElementById('d-orario_scadenza').value = r.orario_scadenza || '';
+    document.getElementById('d-tipo').value = r.tipo || 'rinnovo';
+    document.getElementById('d-mesi').value = r.mesi || '';
+    document.getElementById('d-importo_acconto').value = (r.importo_acconto || 0) + ' €';
+    document.getElementById('d-importo_saldo').value = (r.importo_saldo || 0) + ' €';
+    document.getElementById('d-data_acconto').value = formatDataIT(r.data_acconto);
+    document.getElementById('d-data_saldo').value = formatDataIT(r.data_saldo);
+    document.getElementById('d-num_credito_rich').value = r.num_credito_rich || 0;
+    document.getElementById('d-num_credito_dato').value = r.num_credito_dato || 0;
+    document.getElementById('d-num_credito_dare').value = r.num_credito_dare || 0;
+    document.getElementById('d-val_singolo_nc_rich').value = r.val_singolo_nc_rich || 0;
+    document.getElementById('d-val_nc_rich').value = r.val_nc_rich || 0;
+    document.getElementById('d-data_credito_rinnovo_rich').value = formatDataIT(r.data_credito_rinnovo_rich);
+    document.getElementById('d-data_credito_rinnovo_dato').value = formatDataIT(r.data_credito_rinnovo_dato);
+    document.getElementById('d-note').value = r.note || '';
+
+    document.getElementById('modal-note').classList.add('active');
+}
+
+function chiudiModalNote() {
+    document.getElementById('modal-note').classList.remove('active');
+    currentNoteId = null;
+}
+
+document.getElementById('searchSelect').addEventListener('change', applicaFiltriEOrdine);
+document.getElementById('filterDataOperazione').addEventListener('change', applicaFiltriEOrdine);
+document.getElementById('sortOrder').addEventListener('change', applicaFiltriEOrdine);
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+            overlay.classList.remove('active');
+        }
+    });
+});
+
+init();
 </script>
 </body>
 </html>
