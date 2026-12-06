@@ -59,6 +59,13 @@ body {
     color: var(--tg-theme-text-color);
     font-size: 14px; outline: none;
 }
+.date-filter-group {
+    display: flex; align-items: center; gap: 6px;
+}
+.date-filter-label {
+    font-size: 12px; font-weight: 600; color: var(--tg-theme-hint-color);
+    white-space: nowrap;
+}
 .date-filter {
     padding: 9px 10px; border-radius: 10px;
     border: 1px solid #e0e0e0;
@@ -82,10 +89,18 @@ body {
 }
 .record-header {
     display: flex; justify-content: space-between;
-    align-items: flex-start; margin-bottom: 8px;
+    align-items: center; margin-bottom: 8px; gap: 8px;
+}
+.row-num-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--tg-theme-button-color);
+    color: var(--tg-theme-button-text-color);
+    font-size: 12px; font-weight: 700;
+    padding: 3px 9px; border-radius: 8px;
+    flex-shrink: 0;
 }
 .record-title { font-size: 16px; font-weight: 700; color: var(--tg-theme-text-color); flex-grow: 1; }
-.record-amount { font-size: 16px; font-weight: 700; color: #27ae60; margin-left: 10px; }
+.record-amount { font-size: 16px; font-weight: 700; color: #27ae60; margin-left: 10px; flex-shrink: 0; }
 .record-meta { font-size: 13px; color: var(--tg-theme-hint-color); margin-bottom: 10px; line-height: 1.5; }
 .record-meta .expired { color: #e74c3c; font-weight: 600; }
 .record-meta .valid { color: #27ae60; font-weight: 600; }
@@ -166,10 +181,13 @@ body {
     <select class="search-box" id="searchSelect">
         <option value="">Tutti i nominativi</option>
     </select>
-    <input type="date" class="date-filter" id="filterDataOperazione" title="Filtra per data operazione">
+    <div class="date-filter-group">
+        <span class="date-filter-label">Data Op.:</span>
+        <input type="date" class="date-filter" id="filterDataOperazione" title="Filtra per data operazione">
+    </div>
     <select class="date-filter" id="sortOrder" title="Ordine alfabetico">
-        <option value="asc">A → Z (Nominativo)</option>
-        <option value="desc">Z → A (Nominativo)</option>
+        <option value="asc">A → Z</option>
+        <option value="desc">Z → A</option>
     </select>
     <button type="button" class="btn-reset-filter" id="btnResetFiltri" onclick="resetFiltri()">Reset</button>
 </div>
@@ -391,7 +409,8 @@ function renderLista(items) {
         return;
     }
 
-    items.forEach(r => {
+    items.forEach((r, idx) => {
+        const numeroProgressivo = idx + 1;
         const scaduta = r.scadenza && new Date(r.scadenza) < new Date();
         const scadClass = scaduta ? 'expired' : 'valid';
         const nomeEscaped = (r.nominativo || 'N/D').replace(/'/g, "\\'");
@@ -400,6 +419,7 @@ function renderLista(items) {
         div.className = 'record-card';
         div.innerHTML = `
             <div class="record-header">
+                <span class="row-num-badge">#${numeroProgressivo}</span>
                 <div class="record-title">${r.nominativo || 'N/D'}</div>
                 <div class="record-amount">${r.importo || 0} €</div>
             </div>
