@@ -181,7 +181,7 @@ body {
     
     <div class="permessi-section">
         <div class="permessi-header">
-            <h4 id="permessi-count">Moduli abilitati: 0 / 21</h4>
+            <h4 id="permessi-count">Moduli abilitati: 0 / 22</h4>
             <div class="permessi-actions">
                 <button class="btn-permesso btn-all-on" onclick="toggleAllPermessi(true)">Tutti ON</button>
                 <button class="btn-permesso btn-all-off" onclick="toggleAllPermessi(false)">Tutti OFF</button>
@@ -207,13 +207,13 @@ document.documentElement.style.setProperty('--tg-theme-text-color', tg.themePara
 document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
 document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.themeParams.secondary_bg_color || '#f4f4f5');
 
-// Lista moduli disponibili
 const MODULI = [
     "Nuovo Nominativo", "Lista Contatti", "Scadenze", "Nuovo Rinnovo",
     "Storico Rinnovi", "Saldo Rinnovi", "Calcoli", "Crediti",
     "Resoconto", "Contabilità", "Evasioni", "Nota",
     "Files", "Tabelle", "Sicurezza", "Rinnovi",
-    "Lista Rinnovi", "Nominativo", "Lista", "Personale", "Report"
+    "Lista Rinnovi", "Nominativo", "Lista", "Personale", "Report",
+    "Alert Crediti"
 ];
 
 let amiciList = [];
@@ -259,7 +259,6 @@ function updatePermessiCount() {
     document.getElementById('permessi-count').textContent = `Moduli abilitati: ${count} / ${MODULI.length}`;
 }
 
-// Carica i NOMINATIVI dalla tabella nominativi (per il dropdown "Cerca e seleziona")
 async function caricaNominativi() {
     try {
         const res = await fetch('/api/nominativi?nocache=' + Date.now());
@@ -279,7 +278,6 @@ async function caricaNominativi() {
     }
 }
 
-// Carica la LISTA AMICI (per il bottone "Lista Amici" e contatore)
 async function caricaAmici() {
     try {
         const res = await fetch('/api/amici?nocache=' + Date.now());
@@ -294,7 +292,6 @@ async function caricaAmici() {
     }
 }
 
-// Quando si seleziona un nominativo dal dropdown, auto-compila il campo "Nominativo / Nome"
 function selezionaNominativo() {
     const nome = document.getElementById('sel-nominativo').value;
     if (nome) {
@@ -309,10 +306,9 @@ async function salvaAmico() {
         return;
     }
     
-    // ✅ Payload corretto con TUTTI i campi
     const dati = {
         id: currentAmicoId || null,
-        nome: nominativo,  // ✅ "nome" non "name"
+        nome: nominativo,
         telegram_id: document.getElementById('f-telegram-id').value.trim(),
         password: document.getElementById('f-password').value.trim(),
         stato: document.getElementById('f-stato').value,
@@ -322,8 +318,6 @@ async function salvaAmico() {
         note: document.getElementById('f-note').value.trim(),
         permessi: {...permessiState}
     };
-    
-    console.log('Dati da inviare:', dati);
     
     try {
         const res = await fetch('/api/amici', {
@@ -338,7 +332,6 @@ async function salvaAmico() {
         }
         
         const result = await res.json();
-        console.log('Risultato salvataggio:', result);
         
         if (!currentAmicoId) currentAmicoId = result.id;
         
@@ -350,7 +343,6 @@ async function salvaAmico() {
     }
 }
 
-// Inizializzazione
 initPermessi();
 caricaNominativi();
 caricaAmici();

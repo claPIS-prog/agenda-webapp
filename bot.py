@@ -79,6 +79,18 @@ def _resolve_bot_password() -> str:
     return (os.environ.get("BOT_PASSWORD") or "").strip()
 
 
+def _resolve_alert_crediti_soglia() -> float:
+    _load_env_files()
+    for key in ("BOT_ALERT_CREDITI_SOGLIA", "ALERT_CREDITI_SOGLIA", "SOGLIA_ALERT_CREDITI"):
+        raw = (os.environ.get(key) or "").strip()
+        if raw:
+            try:
+                return max(0.0, float(raw.replace(",", ".")))
+            except ValueError:
+                pass
+    return 0.0
+
+
 BOT_TOKEN = _resolve_bot_token()
 AUTHORIZED_IDS = _resolve_admin_ids()
 BOT_PASSWORD = _resolve_bot_password()
@@ -356,6 +368,129 @@ def _has_module_permission(
     return any(bool(permessi.get(k)) for k in chiavi_ammessi)
 
 
+def _has_alert_crediti_permission(
+    user_id: int | str | None,
+    context: ContextTypes.DEFAULT_TYPE | None = None,
+) -> bool:
+    info = _get_session_info(user_id, context)
+    if info.get("is_admin"):
+        return True
+
+    amico = _get_amico_record(user_id)
+    if amico is None:
+        return False
+
+    permessi = amico.get("permessi") or {}
+    return any(
+        bool(permessi.get(k))
+        for k in ("Alert Crediti", "alert_crediti", "Saldo Crediti", "Crediti")
+    )
+
+
+def _num_val(val) -> float:
+    if val is None or val == "":
+        return 0.0
+    try:
+        return float(val)
+    except (ValueError, TypeError):
+        return 0.0
+
+
+def _format_saldo(val: float) -> str:
+    if abs(val - round(val)) < 1e-9:
+        return str(int(round(val)))
+    return f"{val:.2f}".rstrip("0").rstrip(".")
+
+
+def _calcola_saldo_crediti() -> float | None:
+    """
+    Calcola SaldoCrediti = Crediti Stock Iniziale + Crediti Acquistati - (Crediti Dati)
+    leggendo le tabelle disponibili nel DB.
+    """
+    if db_conn is None:
+        return None
+    try:
+        conn = db_conn()
+        try:
+            with conn.cursor() as cur:
+                stock_iniziale = 0.0
+                crediti_acquistati = 0.0
+                crediti_dati = 0.0
+
+                try:
+                    cur.execute(
+                        """
+                        SELECT quantita, fornitore, modalita_pagamento, note
+                        FROM crediti
+                        """
+                    )
+                    rows_cred = cur.fetchall() or []
+                    for r in rows_cred:
+                        if isinstance(r, dict):
+                            q = _num_val(r.get("quantita"))
+                            forn = str(r.get("fornitore") or r.get("modalita_pagamento") or "").strip().lower()
+                            note = str(r.get("note") or "").strip().lower()
+                        else:
+                            q = _num_val(r[0] if len(r) > 0 else 0)
+                            forn = str(r[1] or r[2] or "").strip().lower()
+                            note = str(r[3] or "").strip().lower()
+
+                        if "stock" in forn or "inizial" in forn or "stock" in note or "inizial" in note:
+                            stock_iniziale += q
+                        else:
+                            crediti_acquistati += q
+                except Exception:
+                    conn.rollback()
+
+                try:
+                    cur.execute(
+                        """
+                        SELECT COALESCE(SUM(COALESCE(num_credito_dato, 0)), 0) AS tot
+                        FROM rinnovi
+                        """
+                    )
+                    row_rinn = cur.fetchone()
+                    if row_rinn:
+                        if isinstance(row_rinn, dict):
+                            crediti_dati = _num_val(row_rinn.get("tot"))
+                        else:
+                            crediti_dati = _num_val(row_rinn[0])
+                except Exception:
+                    conn.rollback()
+
+                return round(stock_iniziale + crediti_acquistati - crediti_dati, 4)
+        finally:
+            conn.close()
+    except Exception:
+        return None
+
+
+def _messaggio_alert_crediti(
+    user_id: int | str | None,
+    context: ContextTypes.DEFAULT_TYPE | None = None,
+) -> str:
+    if not _has_alert_crediti_permission(user_id, context):
+        return ""
+    saldo = _calcola_saldo_crediti()
+    if saldo is None:
+        return ""
+    soglia = _resolve_alert_crediti_soglia()
+    if soglia > 0 and saldo > soglia:
+        return ""
+    return f"Attenzione. Il tuo credito a disposizione è {_format_saldo(saldo)}"
+
+
+def _componi_testo_ingresso(
+    base_text: str,
+    user_id: int | str | None,
+    context: ContextTypes.DEFAULT_TYPE | None = None,
+) -> str:
+    alert = _messaggio_alert_crediti(user_id, context)
+    if alert:
+        return f"{base_text}\n{alert}"
+    return base_text
+
+
 def _normalizza_data_gg_mm_aaaa(val: str) -> str:
     s = str(val or "").strip()
     if not s:
@@ -515,8 +650,9 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         info = _get_session_info(uid, context)
         nome_auth = info.get("nome") or nome_tg
         testo = _messaggio_bentornato_amico(nome_auth) if not info.get("is_admin") else f"Benvenuto {nome_auth}!"
+        msg = _componi_testo_ingresso(f"{testo}\nSeleziona un'operazione:", uid, context)
         await update.message.reply_text(
-            f"{testo}\nSeleziona un'operazione:",
+            msg,
             reply_markup=build_main_keyboard(uid, nome_auth, context),
         )
         return
@@ -526,8 +662,9 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         permessi = amico.get("permessi") or {}
         _set_authenticated(uid, False, nome_auth, permessi, context)
         testo = _messaggio_bentornato_amico(nome_auth)
+        msg = _componi_testo_ingresso(f"{testo}\nSeleziona un'operazione:", uid, context)
         await update.message.reply_text(
-            f"{testo}\nSeleziona un'operazione:",
+            msg,
             reply_markup=build_main_keyboard(uid, nome_auth, context),
         )
         return
@@ -607,8 +744,9 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
             except Exception:
                 pass
             testo = _messaggio_bentornato_amico(nome_finale) if not is_admin else f"Accesso verificato! Benvenuto {nome_finale}."
+            msg = _componi_testo_ingresso(f"{testo}\nSeleziona un'operazione:", uid, context)
             await update.message.reply_text(
-                f"{testo}\nSeleziona un'operazione:",
+                msg,
                 reply_markup=build_main_keyboard(uid, nome_finale, context),
             )
         else:

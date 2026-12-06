@@ -28,7 +28,7 @@ body {
     border-bottom: 1px solid #e0e0e0;
     position: sticky; top: 0; z-index: 100;
     display: flex; justify-content: space-between; align-items: center;
-    gap: 8px; flex-wrap: wrap;
+    gap: 8px;
 }
 .header h2 { font-size: 19px; font-weight: 700; }
 .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
@@ -41,7 +41,6 @@ body {
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    text-decoration: none;
 }
 .total-badge {
     background: var(--tg-theme-button-color);
@@ -128,10 +127,9 @@ body {
     flex-wrap: wrap;
     gap: 10px;
 }
-.card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.card-actions { display: flex; gap: 8px; }
 .btn-act {
     flex: 1;
-    min-width: 100px;
     padding: 8px 10px;
     border: none;
     border-radius: 8px;
@@ -289,7 +287,7 @@ body {
 .perm-item input[type="checkbox"] {
     width: 16px; height: 16px; margin: 0; cursor: pointer; flex-shrink: 0;
 }
-.modal-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.modal-actions { display: flex; gap: 8px; margin-top: 14px; }
 .btn-primary {
     flex: 1; padding: 10px; border: none; border-radius: 8px;
     background: #27ae60; color: #ffffff; font-size: 14px; font-weight: 700; cursor: pointer;
@@ -316,7 +314,6 @@ body {
 <div class="header">
     <h2>📋 Lista Amici</h2>
     <div class="header-right">
-        <a href="amici.html" class="btn-refresh">👥 Form Amici</a>
         <button type="button" class="btn-refresh" onclick="caricaLista()">🔄 Aggiorna</button>
         <div class="total-badge" id="total-badge">Totale: 0</div>
     </div>
@@ -331,7 +328,7 @@ body {
 <div class="modal-overlay" id="detailModal" onclick="chiudiOverlay(event, 'detailModal')">
     <div class="modal">
         <button type="button" class="close-modal" onclick="chiudiModale('detailModal')">×</button>
-        <h3>📝 Note / Dettagli</h3>
+        <h3>📝 Dettagli</h3>
         <div id="detailContent"></div>
     </div>
 </div>
@@ -360,9 +357,9 @@ body {
                 <div class="form-group">
                     <label for="edit-stato">Stato</label>
                     <select id="edit-stato">
-                        <option value="Attivo">Attivo</option>
-                        <option value="Sospeso">Sospeso</option>
-                        <option value="Revocato">Revocato</option>
+                        <option value="attivo">Attivo</option>
+                        <option value="sospeso">Sospeso</option>
+                        <option value="revocato">Revocato</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -386,7 +383,7 @@ body {
             </div>
             <div class="perm-box">
                 <div class="perm-head">
-                    <span class="perm-title" id="edit-perm-count">Permessi moduli: 0 / 19</span>
+                    <span class="perm-title" id="edit-perm-count">Permessi moduli: 0 / 21</span>
                     <div class="perm-btns">
                         <button type="button" class="btn-perm-mini btn-perm-on" onclick="setTuttiPermessiModifica(true)">Tutti ON</button>
                         <button type="button" class="btn-perm-mini btn-perm-off" onclick="setTuttiPermessiModifica(false)">Tutti OFF</button>
@@ -396,7 +393,7 @@ body {
             </div>
             <div class="modal-actions">
                 <button type="submit" class="btn-primary">💾 Salva Modifiche</button>
-                <button type="button" class="btn-danger-modal" onclick="cancellaDaModaleModifica()">🗑️ Cancella</button>
+                <button type="button" class="btn-danger-modal" onclick="cancellaDaModaleModifica()">🗑️ Cancella Record</button>
                 <button type="button" class="btn-secondary" onclick="chiudiModale('editModal')">Annulla</button>
             </div>
         </form>
@@ -415,7 +412,8 @@ const MODULI = [
     "Storico Rinnovi", "Saldo Rinnovi", "Calcoli", "Crediti",
     "Resoconto", "Contabilità", "Evasioni", "Nota",
     "Files", "Tabelle", "Sicurezza", "Rinnovi",
-    "Lista Rinnovi", "Personale", "Report"
+    "Lista Rinnovi", "Nominativo", "Lista", "Report",
+    "Alert Crediti"
 ];
 
 let items = [];
@@ -433,19 +431,24 @@ function nomeVoce(obj) {
     return obj.nominativo || obj.nome || obj.descrizione || '';
 }
 
-function normalizzaStato(val) {
-    const s = String(val || 'Attivo').trim().toLowerCase();
-    if (s === 'sospeso') return 'Sospeso';
-    if (s === 'revocato') return 'Revocato';
-    return 'Attivo';
-}
-
 function avvisa(titolo, testo) {
+    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.showPopup === 'function') {
+        try {
+            window.Telegram.WebApp.showPopup({ title: titolo, message: testo, buttons: [{ type: 'ok' }] });
+            return;
+        } catch (_) {}
+    }
     alert(`${titolo}\n${testo}`);
 }
 
-function confermaAzione(testo) {
-    return confirm(testo);
+function confermaAzione(testo, cb) {
+    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.showConfirm === 'function') {
+        try {
+            window.Telegram.WebApp.showConfirm(testo, cb);
+            return;
+        } catch (_) {}
+    }
+    cb(confirm(testo));
 }
 
 function estraiArray(raw) {
@@ -595,14 +598,11 @@ async function caricaLista() {
         const validi = [];
         for (const rec of candidati) {
             const nomePulito = String(nomeVoce(rec) || '').trim();
-            const tgPulito = String(rec?.telegram_id || rec?.user_id || '').trim();
-            if (!nomePulito && !tgPulito) continue;
+            if (!nomePulito || /^\d+$/.test(nomePulito)) continue;
             const permMap = estraiMappaPermessi(rec);
             const nPerm = Object.values(permMap).filter(Boolean).length;
             validi.push({
                 ...rec,
-                nome: nomePulito || `TG ${tgPulito}`,
-                nominativo: nomePulito || `TG ${tgPulito}`,
                 permessi: permMap,
                 _permessiCount: nPerm
             });
@@ -638,8 +638,7 @@ function renderLista() {
         const numeroProgressivo = idx + 1;
         const idVal = it.id ?? idx;
         const nomeVal = nomeVoce(it) || `ID ${idVal}`;
-        const statoNorm = normalizzaStato(it.stato);
-        const statoCss = statoNorm.toLowerCase();
+        const statoVal = (it.stato || 'attivo').toLowerCase();
         const tgId = it.telegram_id || it.user_id || '-';
         const permCount = it._permessiCount ?? conteggioPermessiAttivi(it);
 
@@ -651,7 +650,7 @@ function renderLista() {
                     <span class="record-counter">#${numeroProgressivo}</span>
                     <div class="friend-name">${escapeHtml(nomeVal)}</div>
                 </div>
-                <span class="status-pill ${escapeHtml(statoCss)}">${escapeHtml(statoNorm)}</span>
+                <span class="status-pill ${escapeHtml(statoVal)}">${escapeHtml(statoVal)}</span>
             </div>
             <div class="friend-meta">
                 <span>ID Record: <strong>${escapeHtml(idVal)}</strong></span>
@@ -661,7 +660,7 @@ function renderLista() {
             <div class="card-actions">
                 <button type="button" class="btn-act btn-note" onclick="apriDettagli('${encodeURIComponent(String(idVal))}')">📝 Note/Dettagli</button>
                 <button type="button" class="btn-act btn-edit" onclick="apriModifica('${encodeURIComponent(String(idVal))}')">✏️ Modifica</button>
-                <button type="button" class="btn-act btn-del" onclick="eliminaElemento('${encodeURIComponent(String(idVal))}')">🗑️ Cancella</button>
+                <button type="button" class="btn-act btn-del" onclick="eliminaElemento('${encodeURIComponent(String(idVal))}')">🗑️ Cancellazione</button>
             </div>
         `;
         container.appendChild(card);
@@ -697,12 +696,12 @@ function campoDettaglio(etichetta, valore, multiline = false) {
 function apriDettagli(idEncoded) {
     const it = trovaElemento(idEncoded);
     if (!it) return;
-    const dInizio = estraiCampoTesto(it, ['data_inizio', 'data_inizio_validita']).slice(0, 10);
-    const dRevoca = estraiCampoTesto(it, ['data_revoca']).slice(0, 10);
-    const dFine = estraiCampoTesto(it, ['data_fine', 'data_fine_validita']).slice(0, 10);
+    const dInizio = estraiCampoTesto(it, ['data_inizio', 'data_inizio_validita']);
+    const dRevoca = estraiCampoTesto(it, ['data_revoca']);
+    const dFine = estraiCampoTesto(it, ['data_fine', 'data_fine_validita']);
     const tgVal = estraiCampoTesto(it, ['telegram_id', 'user_id']);
     const passVal = estraiCampoTesto(it, ['password']);
-    const statoVal = normalizzaStato(estraiCampoTesto(it, ['stato']));
+    const statoVal = estraiCampoTesto(it, ['stato']) || 'attivo';
     const noteVal = estraiCampoTesto(it, ['note', 'informazioni']);
     const mappaPerm = estraiMappaPermessi(it);
     const permCount = it._permessiCount ?? Object.values(mappaPerm).filter(Boolean).length;
@@ -755,10 +754,10 @@ function apriModifica(idEncoded) {
     document.getElementById('edit-nome').value = nomeVoce(it);
     document.getElementById('edit-tg').value = estraiCampoTesto(it, ['telegram_id', 'user_id']);
     document.getElementById('edit-pass').value = estraiCampoTesto(it, ['password']);
-    document.getElementById('edit-stato').value = normalizzaStato(estraiCampoTesto(it, ['stato']));
-    document.getElementById('edit-inizio').value = estraiCampoTesto(it, ['data_inizio', 'data_inizio_validita']).slice(0, 10);
-    document.getElementById('edit-revoca').value = estraiCampoTesto(it, ['data_revoca']).slice(0, 10);
-    document.getElementById('edit-fine').value = estraiCampoTesto(it, ['data_fine', 'data_fine_validita']).slice(0, 10);
+    document.getElementById('edit-stato').value = (estraiCampoTesto(it, ['stato']) || 'attivo').toLowerCase();
+    document.getElementById('edit-inizio').value = estraiCampoTesto(it, ['data_inizio', 'data_inizio_validita']);
+    document.getElementById('edit-revoca').value = estraiCampoTesto(it, ['data_revoca']);
+    document.getElementById('edit-fine').value = estraiCampoTesto(it, ['data_fine', 'data_fine_validita']);
     document.getElementById('edit-note').value = estraiCampoTesto(it, ['note', 'informazioni']);
     renderPermessiModifica(estraiMappaPermessi(it));
     document.getElementById('editModal').classList.add('active');
@@ -769,17 +768,18 @@ function normalizzaPerSalvataggio(originale, formDati) {
     delete base._permessiCount;
 
     const tgClean = String(formDati.telegram_id || '').trim();
+    const tgNum = /^-?\d+$/.test(tgClean) ? Number(tgClean) : (tgClean || null);
     const nomeClean = String(formDati.nominativo || formDati.nome || '').trim();
 
     const payload = {
         ...base,
         id: formDati.id,
-        user_id: tgClean,
+        user_id: tgNum,
         telegram_id: tgClean,
         password: String(formDati.password || ''),
         nome: nomeClean,
         nominativo: nomeClean,
-        stato: normalizzaStato(formDati.stato),
+        stato: String(formDati.stato || 'attivo'),
         data_inizio: String(formDati.data_inizio || ''),
         data_inizio_validita: String(formDati.data_inizio || ''),
         data_revoca: String(formDati.data_revoca || ''),
@@ -799,70 +799,36 @@ function normalizzaPerSalvataggio(originale, formDati) {
     return payload;
 }
 
-async function tentaRichiestaSalvataggio(url, method, payload) {
-    const res = await fetch(url, {
-        method,
-        headers: apiHeaders(),
-        body: JSON.stringify({ dati: payload, ...payload })
-    });
-
-    const errTxt = await res.text().catch(() => '');
-    let json = null;
-    try { json = errTxt ? JSON.parse(errTxt) : null; } catch (_) {}
-
-    return { res, errTxt, json };
-}
-
 async function inviaSalvataggio(payload) {
-    const tentativi = [
-        { url: '/api/amici', method: 'POST' }
-    ];
-    if (payload && payload.id !== undefined && payload.id !== null && String(payload.id).trim() !== '') {
-        const idPath = encodeURIComponent(String(payload.id).trim());
-        tentativi.push({ url: `/api/amici/${idPath}`, method: 'PUT' });
-        tentativi.push({ url: `/api/amici/${idPath}`, method: 'PATCH' });
+    const headers = apiHeaders();
+    const id = payload.id;
+
+    let res;
+    if (id !== null && id !== undefined && String(id).trim() !== '') {
+        res = await fetch(`/api/amici/${encodeURIComponent(String(id))}`, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify({ dati: payload, ...payload })
+        });
+    } else {
+        res = await fetch('/api/amici', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ dati: payload, ...payload })
+        });
     }
 
-    let post405 = false;
-    const dettagliTentativi = [];
-
-    for (const t of tentativi) {
-        const { res, errTxt, json } = await tentaRichiestaSalvataggio(t.url, t.method, payload);
-
-        if (res.status === 405) {
-            if (t.method === 'POST' && t.url === '/api/amici') {
-                post405 = true;
-            }
-            dettagliTentativi.push(`${t.method} ${t.url} -> 405 Method Not Allowed`);
-            continue;
-        }
-
-        if (res.status === 404 && post405) {
-            dettagliTentativi.push(`${t.method} ${t.url} -> 404 Not Found`);
-            continue;
-        }
-
-        if (!res.ok) {
-            throw new Error(
-                json?.detail || json?.error ||
-                `${t.method} ${t.url} -> HTTP ${res.status}${errTxt ? ': ' + errTxt.slice(0, 140) : ''}`
-            );
-        }
-
-        if (!json || typeof json !== 'object' || json.ok === false || json.success === false || json.error) {
-            throw new Error(json?.detail || json?.error || json?.message || 'Salvataggio non confermato dal server');
-        }
-
-        return json;
+    if (!res.ok) {
+        const errTxt = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status}${errTxt ? ': ' + errTxt.slice(0, 140) : ''}`);
     }
 
-    if (post405) {
-        throw new Error(
-            `Il server non accetta POST su /api/amici (405 Method Not Allowed). (${dettagliTentativi.join(' | ')})`
-        );
+    let json = null;
+    try { json = await res.json(); } catch (_) {}
+    if (!json || typeof json !== 'object' || json.ok === false || json.success === false || json.error) {
+        throw new Error(json?.error || json?.message || 'Salvataggio non confermato dal server');
     }
-
-    throw new Error(dettagliTentativi.join(' | ') || 'Salvataggio non riuscito');
+    return json;
 }
 
 async function salvaModifica(event) {
@@ -901,23 +867,16 @@ async function salvaModifica(event) {
     }
 }
 
-async function eseguiEliminazioneRecord(it) {
+async function eseguiEliminazioneRecord(it, idxFallback = 0) {
     if (!it) return;
     const idVal = it.id;
     if (idVal === undefined || idVal === null || String(idVal).trim() === '') {
         throw new Error('ID record mancante');
     }
-    let r = await fetch(`/api/amici/${encodeURIComponent(String(idVal))}`, {
+    const r = await fetch(`/api/amici/${encodeURIComponent(String(idVal))}`, {
         method: 'DELETE',
         headers: apiHeaders()
     });
-    if (r.status === 405) {
-        r = await fetch('/api/amici/delete', {
-            method: 'POST',
-            headers: apiHeaders(),
-            body: JSON.stringify({ id: idVal })
-        });
-    }
     if (!r.ok) {
         const errTxt = await r.text().catch(() => '');
         throw new Error(`HTTP ${r.status}${errTxt ? ': ' + errTxt.slice(0, 140) : ''}`);
@@ -925,32 +884,36 @@ async function eseguiEliminazioneRecord(it) {
     await caricaLista();
 }
 
-async function eliminaElemento(idEncoded) {
+function eliminaElemento(idEncoded) {
     const it = trovaElemento(idEncoded);
     if (!it) return;
     const etichetta = nomeVoce(it) || it.id || 'record';
-    if (!confermaAzione(`Eliminare "${etichetta}"?`)) return;
-    try {
-        await eseguiEliminazioneRecord(it);
-        avvisa('✅ Eliminato', 'Record cancellato dal database.');
-    } catch (e) {
-        avvisa('❌ Errore', e.message);
-    }
+    confermaAzione(`Eliminare "${etichetta}"?`, async (ok) => {
+        if (!ok) return;
+        try {
+            await eseguiEliminazioneRecord(it);
+            avvisa('✅ Eliminato', 'Record cancellato dal database.');
+        } catch (e) {
+            avvisa('❌ Errore', e.message);
+        }
+    });
 }
 
-async function cancellaDaModaleModifica() {
+function cancellaDaModaleModifica() {
     const idRaw = document.getElementById('edit-id').value;
-    const it = trovaElemento(idRaw);
+    const it = items.find((rec, idx) => String(rec.id ?? idx) === String(idRaw));
     if (!it) return;
     const etichetta = nomeVoce(it) || it.id || 'record';
-    if (!confermaAzione(`Cancellare definitivamente "${etichetta}"?`)) return;
-    try {
-        await eseguiEliminazioneRecord(it);
-        chiudiModale('editModal');
-        avvisa('✅ Eliminato', 'Record cancellato dal database.');
-    } catch (e) {
-        avvisa('❌ Errore', e.message);
-    }
+    confermaAzione(`Cancellare definitivamente "${etichetta}"?`, async (ok) => {
+        if (!ok) return;
+        try {
+            await eseguiEliminazioneRecord(it);
+            chiudiModale('editModal');
+            avvisa('✅ Eliminato', 'Record cancellato dal database.');
+        } catch (e) {
+            avvisa('❌ Errore', e.message);
+        }
+    });
 }
 
 function chiudiModale(id) {
