@@ -11,7 +11,21 @@ from telegram.ext import Application, CommandHandler, MessageHandler, ContextTyp
 try:
     from db import db_conn
 except Exception:
-    db_conn = None
+    try:
+        from database import db_conn
+    except Exception:
+        db_conn = None
+
+try:
+    from alert import (
+        calcola_saldo_crediti as _calcola_saldo_crediti_alert,
+        formatta_con_alert as _componi_testo_ingresso_alert,
+        get_soglia_alert as _resolve_alert_crediti_soglia_alert,
+        valuta_alert_crediti as _valuta_alert_crediti,
+    )
+    _HAS_ALERT_MODULE = True
+except Exception:
+    _HAS_ALERT_MODULE = False
 
 
 def _parse_env_value(raw_val: str) -> str:
@@ -80,8 +94,13 @@ def _resolve_bot_password() -> str:
 
 
 def _resolve_alert_crediti_soglia() -> float:
+    if _HAS_ALERT_MODULE:
+        try:
+            return float(_resolve_alert_crediti_soglia_alert("alert", 0.0))
+        except Exception:
+            pass
     _load_env_files()
-    for key in ("BOT_ALERT_CREDITI_SOGLIA", "ALERT_CREDITI_SOGLIA", "SOGLIA_ALERT_CREDITI"):
+    for key in ("ALERT", "BOT_ALERT_CREDITI_SOGLIA", "ALERT_CREDITI_SOGLIA", "SOGLIA_ALERT_CREDITI"):
         raw = (os.environ.get(key) or "").strip()
         if raw:
             try:
@@ -169,7 +188,7 @@ def _is_admin_id(telegram_id: int | str | None) -> bool:
 
 def _get_amico_record(telegram_id: int | str | None) -> dict | None:
     """
-    Recupera l'amico dalla tabella `amici` verificando stato Attivo e validità date.
+    Recupera l'amico dalla tabella `amici` verificando stato Attivo e validita date.
     Restituisce un dict normalizzato oppure None se non attivo/non valido.
     """
     if telegram_id in (None, "") or db_conn is None:
@@ -255,7 +274,7 @@ def _verifica_accesso_iniziale(telegram_id: int | str | None) -> tuple[str, dict
 def _verifica_password_utente(telegram_id: int | str | None, password_inserita: str) -> tuple[bool, str, dict, str]:
     """
     Verifica la password per admin (BOT_PASSWORD da .env) o amico (password su tabella `amici`).
-    Se l'amico non ha una password impostata sul record, considera verificata l'identità attiva.
+    Se l'amico non ha una password impostata sul record, considera verificata l'identita attiva.
     """
     tid_str = str(telegram_id or "").strip()
     pwd_in = (password_inserita or "").strip()
@@ -407,6 +426,11 @@ def _calcola_saldo_crediti() -> float | None:
     Calcola SaldoCrediti = Crediti Stock Iniziale + Crediti Acquistati - (Crediti Dati)
     leggendo le tabelle disponibili nel DB.
     """
+    if _HAS_ALERT_MODULE:
+        try:
+            return _calcola_saldo_crediti_alert()
+        except Exception:
+            pass
     if db_conn is None:
         return None
     try:
@@ -469,15 +493,22 @@ def _messaggio_alert_crediti(
     user_id: int | str | None,
     context: ContextTypes.DEFAULT_TYPE | None = None,
 ) -> str:
-    if not _has_alert_crediti_permission(user_id, context):
+    abilitato = _has_alert_crediti_permission(user_id, context)
+    if not abilitato:
         return ""
+    if _HAS_ALERT_MODULE:
+        try:
+            esito = _valuta_alert_crediti(abilitato=True)
+            return str(esito.get("messaggio") or "")
+        except Exception:
+            pass
     saldo = _calcola_saldo_crediti()
     if saldo is None:
         return ""
     soglia = _resolve_alert_crediti_soglia()
     if soglia > 0 and saldo > soglia:
         return ""
-    return f"Attenzione. Il tuo credito a disposizione è {_format_saldo(saldo)}"
+    return f"Attenzione. Il tuo credito a disposizione e {_format_saldo(saldo)}"
 
 
 def _componi_testo_ingresso(
@@ -486,6 +517,11 @@ def _componi_testo_ingresso(
     context: ContextTypes.DEFAULT_TYPE | None = None,
 ) -> str:
     alert = _messaggio_alert_crediti(user_id, context)
+    if _HAS_ALERT_MODULE:
+        try:
+            return _componi_testo_ingresso_alert(base_text, alert)
+        except Exception:
+            pass
     if alert:
         return f"{base_text}\n{alert}"
     return base_text
@@ -594,7 +630,7 @@ def _messaggio_bentornato_amico(nominativo: str, salta_piu_recente: bool = False
     ora_fmt = _normalizza_ora_hh_mm_ss(target.get("ora_entrata") or "")
 
     if data_fmt:
-        return f"Ciao {nom}, bentornato! Il tuo ultimo ingresso/visita è del {data_fmt} delle h.{ora_fmt}"
+        return f"Ciao {nom}, bentornato! Il tuo ultimo ingresso/visita e del {data_fmt} delle h.{ora_fmt}"
     return f"Ciao {nom}, bentornato!"
 
 
