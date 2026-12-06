@@ -194,7 +194,6 @@ body {
 
 <div class="list-container" id="listContainer"></div>
 
-<!-- MODAL NUOVO/MODIFICA -->
 <div class="modal-overlay" id="modal-overlay">
     <div class="modal">
         <h3 id="modal-title">➕ Nuovo Rinnovo</h3>
@@ -225,7 +224,6 @@ body {
     </div>
 </div>
 
-<!-- MODAL NOTE/DETTAGLI (tutti i campi in sola lettura) -->
 <div class="modal-overlay" id="modal-note">
     <div class="modal">
         <h3 id="note-title">📋 Dettagli Rinnovo</h3>
@@ -346,18 +344,35 @@ function resetFiltri() {
     applicaFiltriEOrdine();
 }
 
+async function fetchRinnoviConFallback() {
+    const qs = window.location.search ? window.location.search + '&nocache=' + Date.now() : '?nocache=' + Date.now();
+    const endpoints = ['/api/lista_rinnovi', '/api/rinnovi'];
+    let lastStatus = '';
+
+    for (const ep of endpoints) {
+        try {
+            const res = await fetch(ep + qs);
+            if (res.ok) {
+                return await res.json();
+            }
+            lastStatus = `${ep} (${res.status})`;
+        } catch (err) {
+            lastStatus = `${ep} (${err.message})`;
+        }
+    }
+    throw new Error('errore rinnovi' + (lastStatus ? ` [${lastStatus}]` : ''));
+}
+
 async function init() {
     try {
-        const [resRin, resNom] = await Promise.all([
-            fetch('/api/rinnovi?nocache=' + Date.now()),
+        const [dataRin, resNom] = await Promise.all([
+            fetchRinnoviConFallback(),
             fetch('/api/nominativi?nocache=' + Date.now())
         ]);
-        if (!resRin.ok) throw new Error('Errore rinnovi');
-        if (!resNom.ok) throw new Error('Errore nominativi');
-        rinnovi = await resRin.json();
-        nominativi = await resNom.json();
-        if (!Array.isArray(rinnovi)) rinnovi = [];
-        if (!Array.isArray(nominativi)) nominativi = [];
+        if (!resNom.ok) throw new Error(`errore nominativi (${resNom.status})`);
+        rinnovi = Array.isArray(dataRin) ? dataRin : [];
+        const dataNom = await resNom.json();
+        nominativi = Array.isArray(dataNom) ? dataNom : [];
         popolaSelectNominativi();
         popolaSelectRicerca();
         applicaFiltriEOrdine();
