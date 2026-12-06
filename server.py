@@ -58,6 +58,21 @@ def init_db():
             cur.execute("CREATE TABLE IF NOT EXISTS rinnovi (id SERIAL PRIMARY KEY, nominativo_id INTEGER NOT NULL REFERENCES nominativi(id), tipo TEXT, data_operazione TEXT, mesi INTEGER, scadenza TEXT, orario_scadenza TEXT, importo_acconto REAL DEFAULT 0, importo_saldo REAL DEFAULT 0, data_acconto TEXT, data_saldo TEXT, note TEXT, creato_il TEXT, num_credito_rich INTEGER DEFAULT 0, num_credito_dato INTEGER DEFAULT 0, num_credito_dare INTEGER DEFAULT 0, data_credito_rinnovo_rich TEXT, data_credito_rinnovo_dato TEXT, val_singolo_nc_rich REAL DEFAULT 0, val_nc_rich REAL DEFAULT 0)")
             cur.execute("CREATE TABLE IF NOT EXISTS servers (id SERIAL PRIMARY KEY, nominativo TEXT NOT NULL)")
             cur.execute("CREATE TABLE IF NOT EXISTS resellers (id SERIAL PRIMARY KEY, nominativo TEXT NOT NULL)")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS codice VARCHAR(50) NOT NULL DEFAULT '';")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS ruolo VARCHAR(100) NOT NULL DEFAULT 'Reseller';")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS telegram_id VARCHAR(64) NOT NULL DEFAULT '';")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS telegram_username VARCHAR(100) NOT NULL DEFAULT '';")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS telefono VARCHAR(50) NOT NULL DEFAULT '';")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(50) NOT NULL DEFAULT '';")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS email VARCHAR(255) NOT NULL DEFAULT '';")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS canale_telegram BOOLEAN NOT NULL DEFAULT TRUE;")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS canale_email BOOLEAN NOT NULL DEFAULT TRUE;")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS canale_sms BOOLEAN NOT NULL DEFAULT TRUE;")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS canale_whatsapp BOOLEAN NOT NULL DEFAULT TRUE;")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS attivo BOOLEAN NOT NULL DEFAULT TRUE;")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS note TEXT NOT NULL DEFAULT '';")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();")
+            cur.execute("ALTER TABLE resellers ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();")
             cur.execute("CREATE TABLE IF NOT EXISTS procuratori (id SERIAL PRIMARY KEY, nominativo TEXT NOT NULL)")
             cur.execute("CREATE TABLE IF NOT EXISTS autorizzati (id SERIAL PRIMARY KEY, telegram_id BIGINT UNIQUE NOT NULL, password TEXT NOT NULL, nome TEXT, note TEXT)")
             cur.execute("CREATE TABLE IF NOT EXISTS dispositivi (id SERIAL PRIMARY KEY, nome TEXT NOT NULL)")
@@ -514,8 +529,18 @@ def api_resellers(request: Request):
     conn = db_conn()
     try:
         with conn.cursor() as cur:
-            cur.execute("SELECT id, nominativo FROM resellers ORDER BY nominativo"); return cur.fetchall()
-    finally: conn.close()
+            cur.execute(
+                """
+                SELECT id, nominativo, codice, ruolo, telegram_id, telegram_username,
+                       telefono, whatsapp, email, canale_telegram, canale_email,
+                       canale_sms, canale_whatsapp, attivo, note, created_at, updated_at
+                FROM resellers
+                ORDER BY id ASC
+                """
+            )
+            return cur.fetchall()
+    finally:
+        conn.close()
 
 @app.get("/api/procuratori")
 def api_procuratori(request: Request):
