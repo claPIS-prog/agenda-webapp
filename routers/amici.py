@@ -12,7 +12,7 @@ MODULI_AMMESSI = [
     "Storico Rinnovi", "Saldo Rinnovi", "Calcoli", "Crediti",
     "Resoconto", "Contabilità", "Evasioni", "Nota",
     "Files", "Tabelle", "Sicurezza", "Rinnovi",
-    "Lista Rinnovi", "Personale", "Report"
+    "Lista Rinnovi", "Personale", "Report", "Alert Crediti"
 ]
 
 
