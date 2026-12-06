@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 try:
     from db import db_conn
@@ -68,6 +68,7 @@ def _row_to_dict(r: Any) -> dict[str, Any]:
             "note": str(r.get("note") or "").strip(),
             "created_at": str(r.get("created_at") or ""),
             "updated_at": str(r.get("updated_at") or ""),
+            "_source": "routers/resellers.py",
         }
     return {
         "id": r[0] if len(r) > 0 else None,
@@ -87,6 +88,7 @@ def _row_to_dict(r: Any) -> dict[str, Any]:
         "note": str(r[14] or "").strip() if len(r) > 14 else "",
         "created_at": str(r[15] or "") if len(r) > 15 else "",
         "updated_at": str(r[16] or "") if len(r) > 16 else "",
+        "_source": "routers/resellers.py",
     }
 
 
@@ -151,7 +153,8 @@ def lista_resellers(request: Request):
             )
             rows = cur.fetchall() or []
             conn.commit()
-            return [_row_to_dict(r) for r in rows]
+            data = [_row_to_dict(r) for r in rows]
+            return JSONResponse(content=data, headers={"Cache-Control": "no-store"})
     except HTTPException:
         raise
     except Exception as exc:
@@ -271,7 +274,10 @@ async def crea_reseller(payload: dict, request: Request):
             row = cur.fetchone()
             conn.commit()
             record = _row_to_dict(row)
-            return {"ok": True, "id": record.get("id"), "record": record}
+            return JSONResponse(
+                content={"ok": True, "id": record.get("id"), "record": record},
+                headers={"Cache-Control": "no-store"},
+            )
     except HTTPException:
         raise
     except Exception as exc:
@@ -349,7 +355,10 @@ async def modifica_reseller(reseller_id: int, payload: dict, request: Request):
                 raise HTTPException(status_code=404, detail="Reseller non trovato.")
             conn.commit()
             record = _row_to_dict(row)
-            return {"ok": True, "id": record.get("id"), "record": record}
+            return JSONResponse(
+                content={"ok": True, "id": record.get("id"), "record": record},
+                headers={"Cache-Control": "no-store"},
+            )
     except HTTPException:
         raise
     except Exception as exc:
@@ -381,7 +390,10 @@ def elimina_reseller(reseller_id: int, request: Request):
             if not eliminato:
                 raise HTTPException(status_code=404, detail="Reseller non trovato.")
             conn.commit()
-            return {"ok": True, "id": _estrai_id(eliminato)}
+            return JSONResponse(
+                content={"ok": True, "id": _estrai_id(eliminato)},
+                headers={"Cache-Control": "no-store"},
+            )
     except HTTPException:
         raise
     except Exception as exc:
