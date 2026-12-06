@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="alert-crediti-soglia" content="0">
 <title>Lista Amici</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -178,6 +179,21 @@ body {
     background: none; border: none; font-size: 24px;
     color: #888888; cursor: pointer;
 }
+.credit-alert-banner {
+    display: none;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #f59e0b;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+.credit-alert-banner.visible {
+    display: block;
+}
 
 .detail-box-group { margin-bottom: 10px; }
 .detail-box-label {
@@ -329,6 +345,7 @@ body {
     <div class="modal">
         <button type="button" class="close-modal" onclick="chiudiModale('detailModal')">×</button>
         <h3>📝 Dettagli</h3>
+        <div id="detail-credit-alert" class="credit-alert-banner"></div>
         <div id="detailContent"></div>
     </div>
 </div>
@@ -337,6 +354,7 @@ body {
     <div class="modal">
         <button type="button" class="close-modal" onclick="chiudiModale('editModal')">×</button>
         <h3>✏️ Modifica Amico</h3>
+        <div id="edit-credit-alert" class="credit-alert-banner"></div>
         <form onsubmit="salvaModifica(event)">
             <input type="hidden" id="edit-id">
             <div class="form-group">
@@ -417,6 +435,106 @@ const MODULI = [
 ];
 
 let items = [];
+let currentSaldoCrediti = null;
+
+function getSogliaAlertCrediti() {
+    const meta = document.querySelector('meta[name="alert-crediti-soglia"]');
+    const raw = meta ? meta.getAttribute('content') : '0';
+    const val = parseFloat(String(raw || '0').replace(',', '.'));
+    return Number.isNaN(val) || val < 0 ? 0 : val;
+}
+
+function formatSaldo(val) {
+    if (val === null || val === undefined || Number.isNaN(Number(val))) return null;
+    const n = Number(val);
+    return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '');
+}
+
+async function calcolaSaldoCreditiClient() {
+    let stockIniziale = 0;
+    let creditiAcquistati = 0;
+    let creditiDati = 0;
+    let lettoQualcosa = false;
+
+    try {
+        const resCred = await fetch(`/api/crediti?nocache=${Date.now()}`, { headers: apiHeaders() });
+        if (resCred.ok) {
+            const raw = await resCred.json();
+            const righe = Array.isArray(raw) ? raw : [];
+            lettoQualcosa = true;
+            righe.forEach(r => {
+                const q = parseFloat(r.quantita ?? r.qta ?? 0) || 0;
+                const forn = String(r.fornitore || r.modalita_pagamento || '').toLowerCase();
+                const note = String(r.note || '').toLowerCase();
+                if (forn.includes('stock') || forn.includes('inizial') || note.includes('stock') || note.includes('inizial')) {
+                    stockIniziale += q;
+                } else {
+                    creditiAcquistati += q;
+                }
+            });
+        }
+    } catch (_) {}
+
+    try {
+        const resRinn = await fetch(`/api/rinnovi?nocache=${Date.now()}`, { headers: apiHeaders() });
+        if (resRinn.ok) {
+            const raw = await resRinn.json();
+            const righe = Array.isArray(raw) ? raw : [];
+            lettoQualcosa = true;
+            righe.forEach(r => {
+                const d = parseFloat(r.num_credito_dato ?? r.crediti_dati ?? 0) || 0;
+                creditiDati += d;
+            });
+        }
+    } catch (_) {}
+
+    if (!lettoQualcosa) return null;
+    return Number((stockIniziale + creditiAcquistati - creditiDati).toFixed(4));
+}
+
+async function impostaBannerAlert(bannerId, abilitato) {
+    const banner = document.getElementById(bannerId);
+    if (!banner) return;
+
+    if (!abilitato) {
+        banner.textContent = '';
+        banner.classList.remove('visible');
+        return;
+    }
+
+    if (currentSaldoCrediti === null) {
+        currentSaldoCrediti = await calcolaSaldoCreditiClient();
+    }
+
+    if (currentSaldoCrediti === null) {
+        banner.textContent = '';
+        banner.classList.remove('visible');
+        return;
+    }
+
+    const soglia = getSogliaAlertCrediti();
+    if (soglia > 0 && currentSaldoCrediti > soglia) {
+        banner.textContent = '';
+        banner.classList.remove('visible');
+        return;
+    }
+
+    banner.textContent = `Attenzione. Il tuo credito a disposizione è ${formatSaldo(currentSaldoCrediti)}`;
+    banner.classList.add('visible');
+}
+
+function haPermessoAlertInModifica() {
+    const cb = document.querySelector('#edit-permessi-grid input[type="checkbox"][data-modulo="Alert Crediti"]');
+    return Boolean(cb && cb.checked);
+}
+
+async function aggiornaAlertInModifica() {
+    await impostaBannerAlert('edit-credit-alert', haPermessoAlertInModifica());
+}
+
+async function aggiornaAlertInDettagli(mappaPerm) {
+    await impostaBannerAlert('detail-credit-alert', Boolean(mappaPerm && mappaPerm['Alert Crediti']));
+}
 
 function apiHeaders() {
     const h = { 'Content-Type': 'application/json' };
@@ -528,6 +646,7 @@ function aggiornaContatorePermessiModifica() {
     if (el) {
         el.textContent = `Permessi moduli: ${attivi} / ${MODULI.length}`;
     }
+    aggiornaAlertInModifica();
 }
 
 function renderPermessiModifica(mappaPermessi) {
@@ -693,7 +812,7 @@ function campoDettaglio(etichetta, valore, multiline = false) {
     `;
 }
 
-function apriDettagli(idEncoded) {
+async function apriDettagli(idEncoded) {
     const it = trovaElemento(idEncoded);
     if (!it) return;
     const dInizio = estraiCampoTesto(it, ['data_inizio', 'data_inizio_validita']);
@@ -745,6 +864,7 @@ function apriDettagli(idEncoded) {
         </div>
     `;
     document.getElementById('detailModal').classList.add('active');
+    await aggiornaAlertInDettagli(mappaPerm);
 }
 
 function apriModifica(idEncoded) {
