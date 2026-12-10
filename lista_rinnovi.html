@@ -264,6 +264,7 @@ input:checked + .slider:before {
             <div class="form-group"><label>Val. NC Richiesto</label><input type="number" id="f-val_nc_rich" step="0.01" value="0"></div>
             <div class="form-group"><label>Data Credito Rich.</label><input type="date" id="f-data_credito_rinnovo_rich"></div>
             <div class="form-group"><label>Data Credito Dato</label><input type="date" id="f-data_credito_rinnovo_dato"></div>
+            <div class="form-group"><label>Metodo Pagamento</label><input type="text" id="f-metodo_pagamento" placeholder="es. Contanti"></div>
             <div class="form-group full"><label>Note</label><textarea id="f-note" placeholder="Note..."></textarea></div>
         </div>
         <div class="modal-actions">
@@ -294,6 +295,7 @@ input:checked + .slider:before {
             <div class="form-group"><label>Val. NC Richiesto</label><input type="text" id="d-val_nc_rich" readonly></div>
             <div class="form-group"><label>Data Credito Rich.</label><input type="text" id="d-data_credito_rinnovo_rich" readonly></div>
             <div class="form-group"><label>Data Credito Dato</label><input type="text" id="d-data_credito_rinnovo_dato" readonly></div>
+            <div class="form-group"><label>Metodo Pagamento</label><input type="text" id="d-metodo_pagamento" readonly></div>
             <div class="form-group full"><label>Note</label><textarea id="d-note" rows="3" readonly></textarea></div>
         </div>
         <div class="modal-actions">
@@ -528,7 +530,7 @@ function renderLista(items) {
                 Data: ${formatDataIT(r.data_operazione || r.data)} | 
                 Scadenza: <span class="${scadClass}">${formatDataIT(r.scadenza)}</span> | 
                 Pagamento: ${r.metodo_pagamento || '-'}<br>
-                Contanti | Crediti: ${r.num_credito_rich || 0}/${r.num_credito_dato || 0}
+                Crediti: ${r.num_credito_rich || 0}/${r.num_credito_dato || 0}
             </div>
             <div class="record-actions">
                 <button class="btn-action btn-note" onclick="apriNote(${r.id}, '${nomeEscaped}')">📝 Note/Dettagli</button>
@@ -565,6 +567,7 @@ function apriModal(id = null) {
             document.getElementById('f-val_nc_rich').value = r.val_nc_rich || 0;
             document.getElementById('f-data_credito_rinnovo_rich').value = normalizzaDataISO(r.data_credito_rinnovo_rich || '');
             document.getElementById('f-data_credito_rinnovo_dato').value = normalizzaDataISO(r.data_credito_rinnovo_dato || '');
+            document.getElementById('f-metodo_pagamento').value = r.metodo_pagamento || '';
             document.getElementById('f-note').value = r.note || '';
         }
     } else {
@@ -585,6 +588,7 @@ function apriModal(id = null) {
         document.getElementById('f-val_nc_rich').value = 0;
         document.getElementById('f-data_credito_rinnovo_rich').value = '';
         document.getElementById('f-data_credito_rinnovo_dato').value = '';
+        document.getElementById('f-metodo_pagamento').value = '';
         document.getElementById('f-note').value = '';
     }
 
@@ -621,6 +625,7 @@ async function salvaRinnovo() {
         val_nc_rich: parseFloat(document.getElementById('f-val_nc_rich').value) || 0,
         data_credito_rinnovo_rich: document.getElementById('f-data_credito_rinnovo_rich').value,
         data_credito_rinnovo_dato: document.getElementById('f-data_credito_rinnovo_dato').value,
+        metodo_pagamento: document.getElementById('f-metodo_pagamento').value,
         note: document.getElementById('f-note').value
     };
 
@@ -699,6 +704,7 @@ function apriNote(id, nome) {
     document.getElementById('d-val_nc_rich').value = r.val_nc_rich || 0;
     document.getElementById('d-data_credito_rinnovo_rich').value = formatDataIT(r.data_credito_rinnovo_rich);
     document.getElementById('d-data_credito_rinnovo_dato').value = formatDataIT(r.data_credito_rinnovo_dato);
+    document.getElementById('d-metodo_pagamento').value = r.metodo_pagamento || '';
     document.getElementById('d-note').value = r.note || '';
 
     document.getElementById('modal-note').classList.add('active');
