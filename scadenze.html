@@ -450,13 +450,26 @@
     return Number.isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
   }
 
-  function formattaDataIT(str) {
-    const d = parseData(str);
-    if (!d) return str ? String(str) : "-";
-    const gg = String(d.getDate()).padStart(2, "0");
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const aaaa = d.getFullYear();
-    return `${gg}/${mm}/${aaaa}`;
+  function isCampoData(nome) {
+    if (!nome) return false;
+    const n = String(nome).toLowerCase();
+    return n.includes("data") || n.includes("scadenza") || n.endsWith("_il") || n === "creato" || n === "aggiornato";
+  }
+
+  function formattaValorePerVisualizzazione(chiave, valore) {
+    if (valore === null || valore === undefined || valore === "") return "-";
+    if (isCampoData(chiave)) {
+      return formattaDataIT(valore);
+    }
+    return String(valore);
+  }
+
+  function formattaValorePerEdit(chiave, valore) {
+    if (valore === null || valore === undefined) return "";
+    if (isCampoData(chiave)) {
+      return formattaDataIT(valore);
+    }
+    return String(valore);
   }
 
   function calcolaGiorniDaOggi(dataScadStr) {
@@ -696,7 +709,7 @@
     document.getElementById("dettaglioTitolo").textContent = `📄 Dettaglio: ${leggiNome(item)}`;
     const corpo = document.getElementById("dettaglioCorpo");
     corpo.innerHTML = Object.entries(item).map(([k, v]) => {
-      const val = v === null || v === undefined || v === "" ? "-" : String(v);
+      const val = formattaValorePerVisualizzazione(k, v);
       return `<div class="detail-row"><strong>${k}:</strong> ${val}</div>`;
     }).join("");
 
@@ -728,12 +741,12 @@
     const chiavi = Object.keys(item).filter((k) => !escluse.has(k));
 
     contenitore.innerHTML = chiavi.map((chiave) => {
-      const val = item[chiave] === null || item[chiave] === undefined ? "" : String(item[chiave]);
+      const val = formattaValorePerEdit(chiave, item[chiave]);
       const safeVal = val.replace(/"/g, "&quot;");
       return `
         <div class="field">
           <label for="edit_field_${chiave}">${chiave}</label>
-          <input type="text" id="edit_field_${chiave}" data-campo="${chiave}" value="${safeVal}">
+          <input type="text" id="edit_field_${chiave}" data-campo="${chiave}" value="${safeVal}" placeholder="${isCampoData(chiave) ? 'gg/mm/aaaa' : ''}">
         </div>
       `;
     }).join("");
