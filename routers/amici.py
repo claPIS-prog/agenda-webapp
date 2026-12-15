@@ -149,9 +149,9 @@ def _formatta_record(r) -> dict:
     if isinstance(r, dict):
         raw = dict(r)
         permessi = _parse_permessi(raw.get("permessi_json"))
-        d_inizio = _data_str(raw.get("data_inizio"))
-        d_revoca = _data_str(raw.get("data_revoca"))
-        d_fine = _data_str(raw.get("data_fine"))
+        d_inizio = _data_it(raw.get("data_inizio"))
+        d_revoca = _data_it(raw.get("data_revoca"))
+        d_fine = _data_it(raw.get("data_fine"))
         nome = raw.get("nome") or ""
         tg_id = raw.get("telegram_id") or ""
         pwd = raw.get("password") or ""
@@ -160,9 +160,9 @@ def _formatta_record(r) -> dict:
         rec_id = raw.get("id")
     else:
         permessi = _parse_permessi(r[9])
-        d_inizio = _data_str(r[5])
-        d_revoca = _data_str(r[6])
-        d_fine = _data_str(r[7])
+        d_inizio = _data_it(r[5])
+        d_revoca = _data_it(r[6])
+        d_fine = _data_it(r[7])
         rec_id = r[0]
         nome = r[1] or ""
         tg_id = r[2] or ""
@@ -412,9 +412,9 @@ def _persisti_amico(raw_payload: dict, forzato_id: int | None = None) -> dict:
             "telegram_id": telegram_id,
             "password": password,
             "stato": stato,
-            "data_inizio": _data_str(d_inizio_sql),
-            "data_revoca": _data_str(d_revoca_sql),
-            "data_fine": _data_str(d_fine_sql),
+            "data_inizio": _data_it(d_inizio_sql),
+            "data_revoca": _data_it(d_revoca_sql),
+            "data_fine": _data_it(d_fine_sql),
             "note": note,
             "permessi": permessi,
         }
