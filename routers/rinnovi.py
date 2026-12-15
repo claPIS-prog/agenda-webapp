@@ -1,7 +1,6 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from fastapi import APIRouter, Request, HTTPException, Query
 from db import db_conn, get_current_user
-import json
 
 router = APIRouter()
 
@@ -18,8 +17,11 @@ def _assicura_colonne_rinnovi(cur):
         ("mesi", "INTEGER DEFAULT 1"),
         ("importo_acconto", "NUMERIC DEFAULT 0"),
         ("importo_saldo", "NUMERIC DEFAULT 0"),
+        ("importo_resta", "NUMERIC DEFAULT 0"),
+        ("saldato", "NUMERIC DEFAULT 0"),
         ("data_acconto", "TEXT"),
         ("data_saldo", "TEXT"),
+        ("data_saldato", "TEXT"),
         ("num_credito_rich", "NUMERIC DEFAULT 0"),
         ("num_credito_dato", "NUMERIC DEFAULT 0"),
         ("num_credito_dare", "NUMERIC DEFAULT 0"),
@@ -66,8 +68,11 @@ def api_lista_rinnovi(request: Request):
                 else:
                     continue
                 rec["nominativo"] = rec.get("nominativo") or "N/D"
-                for campo in ("data_operazione", "scadenza", "data_acconto", "data_saldo",
-                              "data_credito_rinnovo_rich", "data_credito_rinnovo_dato"):
+                for campo in (
+                    "data_operazione", "scadenza", "data_acconto",
+                    "data_saldo", "data_saldato",
+                    "data_credito_rinnovo_rich", "data_credito_rinnovo_dato"
+                ):
                     if rec.get(campo):
                         rec[campo] = str(rec[campo])[:10]
                 rec.setdefault("tipo", "rinnovo")
@@ -75,6 +80,8 @@ def api_lista_rinnovi(request: Request):
                 rec.setdefault("orario_scadenza", "")
                 rec.setdefault("importo_acconto", 0)
                 rec.setdefault("importo_saldo", 0)
+                rec.setdefault("importo_resta", rec.get("importo_saldo", 0))
+                rec.setdefault("saldato", 0)
                 rec.setdefault("num_credito_rich", 0)
                 rec.setdefault("num_credito_dato", 0)
                 rec.setdefault("num_credito_dare", 0)
@@ -90,7 +97,7 @@ def api_lista_rinnovi(request: Request):
     finally:
         try:
             conn.close()
-        except:
+        except Exception:
             pass
 
 # -----------------------------------------------------------------------------
@@ -120,11 +127,11 @@ async def _salva_rinnovo(request: Request, item_id: int | None):
         with conn.cursor() as cur:
             _assicura_colonne_rinnovi(cur)
 
-            # Campi ammessi
             campi = [
                 "nominativo_id", "data_operazione", "scadenza", "orario_scadenza",
-                "tipo", "mesi", "importo_acconto", "importo_saldo",
-                "data_acconto", "data_saldo", "num_credito_rich", "num_credito_dato",
+                "tipo", "mesi", "importo", "importo_acconto", "importo_saldo",
+                "importo_resta", "saldato", "data_acconto", "data_saldo",
+                "data_saldato", "num_credito_rich", "num_credito_dato",
                 "num_credito_dare", "val_singolo_nc_rich", "val_nc_rich",
                 "data_credito_rinnovo_rich", "data_credito_rinnovo_dato",
                 "metodo_pagamento", "note"
@@ -139,7 +146,6 @@ async def _salva_rinnovo(request: Request, item_id: int | None):
                 raise HTTPException(status_code=400, detail="Nessun campo valido")
 
             if item_id is None:
-                # INSERT
                 cols = list(valori.keys())
                 placeholders = ", ".join(["%s"] * len(cols))
                 cols_sql = ", ".join(cols)
@@ -148,7 +154,6 @@ async def _salva_rinnovo(request: Request, item_id: int | None):
                     list(valori.values())
                 )
             else:
-                # UPDATE
                 sets = ", ".join([f"{k} = %s" for k in valori.keys()])
                 cur.execute(
                     f"UPDATE rinnovi SET {sets} WHERE id = %s RETURNING *",
@@ -169,11 +174,11 @@ async def _salva_rinnovo(request: Request, item_id: int | None):
     finally:
         try:
             conn.close()
-        except:
+        except Exception:
             pass
 
 # -----------------------------------------------------------------------------
-# 3. SCADENZE (invariato)
+# 3. SCADENZE
 # -----------------------------------------------------------------------------
 @router.get("/api/scadenze")
 def api_scadenze(request: Request):
@@ -198,12 +203,12 @@ def api_scadenze(request: Request):
                     if '/' in date_str:
                         try:
                             scad_date = datetime.strptime(date_str, "%d/%m/%Y").date()
-                        except:
+                        except Exception:
                             pass
                     elif '-' in date_str:
                         try:
                             scad_date = datetime.strptime(date_str, "%Y-%m-%d").date()
-                        except:
+                        except Exception:
                             pass
                 if not scad_date:
                     continue
@@ -223,7 +228,7 @@ def api_scadenze(request: Request):
         conn.close()
 
 # -----------------------------------------------------------------------------
-# 4. CALCOLI LISTA (invariato, semplificato)
+# 4. CALCOLI LISTA
 # -----------------------------------------------------------------------------
 @router.get("/api/calcoli/lista")
 def api_calcoli_lista(
