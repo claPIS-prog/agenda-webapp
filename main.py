@@ -1,4 +1,6 @@
+import importlib
 import os
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -8,12 +10,44 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 BASE_DIR = Path(__file__).resolve().parent
+ROUTERS_DIR = BASE_DIR / "routers"
+
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
 try:
     import bot as telegram_bot
 except Exception as e:
     telegram_bot = None
     print(f"Avviso import bot: {e}")
+
+
+def _carica_router_moduli(app_instance: FastAPI) -> None:
+    if not ROUTERS_DIR.is_dir():
+        return
+
+    loaded_names: set[str] = set()
+    for router_file in sorted(ROUTERS_DIR.glob("*.py")):
+        if router_file.stem == "__init__":
+            continue
+        mod_name = f"routers.{router_file.stem}"
+        try:
+            mod = importlib.import_module(mod_name)
+        except Exception as e:
+            print(f"Avviso import router {mod_name}: {e}")
+            continue
+
+        loaded_names.add(router_file.stem)
+        r = getattr(mod, "router", None)
+        if r is not None:
+            app_instance.include_router(r)
+
+    pkg_routers = sys.modules.get("routers")
+    if pkg_routers is not None:
+        for name in loaded_names:
+            submod = sys.modules.get(f"routers.{name}")
+            if submod is not None and not hasattr(pkg_routers, name):
+                setattr(pkg_routers, name, submod)
 
 
 @asynccontextmanager
@@ -52,20 +86,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for _router_file in sorted((BASE_DIR / "routers").glob("*.py")) if (BASE_DIR / "routers").is_dir() else []:
-    if _router_file.stem == "__init__":
-        continue
-    _mod = __import__(f"routers.{_router_file.stem}", fromlist=["router"])
-    _r = getattr(_mod, "router", None)
-    if _r is not None:
-        app.include_router(_r)
+_carica_router_moduli(app)
 
 if telegram_bot is not None and hasattr(telegram_bot, "router"):
     app.include_router(telegram_bot.router)
 
 
 def _trova_html(nome_file: str) -> Path | None:
-    for cartella in (BASE_DIR, BASE_DIR / "routers", BASE_DIR / "static", BASE_DIR / "templates"):
+    for cartella in (BASE_DIR, ROUTERS_DIR, BASE_DIR / "static", BASE_DIR / "templates"):
         p = cartella / nome_file
         if p.is_file():
             return p
