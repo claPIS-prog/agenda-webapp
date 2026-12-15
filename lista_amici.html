@@ -440,17 +440,17 @@ body {
                 </div>
                 <div class="form-group">
                     <label for="edit-inizio">Inizio Validità</label>
-                    <input type="date" id="edit-inizio">
+                    <input type="text" id="edit-inizio" placeholder="gg/mm/aaaa">
                 </div>
             </div>
             <div class="grid-2">
                 <div class="form-group">
                     <label for="edit-revoca">Data Revoca</label>
-                    <input type="date" id="edit-revoca">
+                    <input type="text" id="edit-revoca" placeholder="gg/mm/aaaa">
                 </div>
                 <div class="form-group">
                     <label for="edit-fine">Fine Validità</label>
-                    <input type="date" id="edit-fine">
+                    <input type="text" id="edit-fine" placeholder="gg/mm/aaaa">
                 </div>
             </div>
             <div class="form-group">
@@ -491,6 +491,21 @@ const MODULI = [
     "Lista Rinnovi", "Nominativo", "Lista", "Report",
     "Alert Crediti"
 ];
+
+function formattaDataIT(val) {
+    if (!val && val !== 0) return '';
+    const s = String(val).trim();
+    if (!s || s === '-') return '';
+    const it = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (it) {
+        return `${it[1].padStart(2, '0')}/${it[2].padStart(2, '0')}/${it[3]}`;
+    }
+    const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (iso) {
+        return `${iso[3].padStart(2, '0')}/${iso[2].padStart(2, '0')}/${iso[1]}`;
+    }
+    return s;
+}
 
 let items = [];
 let currentSaldoCrediti = null;
@@ -962,9 +977,9 @@ function campoDettaglio(etichetta, valore, multiline = false) {
 async function apriDettagli(idEncoded) {
     const it = trovaElemento(idEncoded);
     if (!it) return;
-    const dInizio = estraiCampoTesto(it, ['data_inizio', 'data_inizio_validita']);
-    const dRevoca = estraiCampoTesto(it, ['data_revoca']);
-    const dFine = estraiCampoTesto(it, ['data_fine', 'data_fine_validita']);
+    const dInizio = formattaDataIT(estraiCampoTesto(it, ['data_inizio_it', 'data_inizio', 'data_inizio_validita']));
+    const dRevoca = formattaDataIT(estraiCampoTesto(it, ['data_revoca_it', 'data_revoca']));
+    const dFine = formattaDataIT(estraiCampoTesto(it, ['data_fine_it', 'data_fine', 'data_fine_validita']));
     const tgVal = estraiCampoTesto(it, ['telegram_id', 'user_id']);
     const passVal = estraiCampoTesto(it, ['password']);
     const statoVal = estraiCampoTesto(it, ['stato']) || 'attivo';
@@ -1022,9 +1037,9 @@ function apriModifica(idEncoded) {
     document.getElementById('edit-tg').value = estraiCampoTesto(it, ['telegram_id', 'user_id']);
     document.getElementById('edit-pass').value = estraiCampoTesto(it, ['password']);
     document.getElementById('edit-stato').value = (estraiCampoTesto(it, ['stato']) || 'attivo').toLowerCase();
-    document.getElementById('edit-inizio').value = estraiCampoTesto(it, ['data_inizio', 'data_inizio_validita']);
-    document.getElementById('edit-revoca').value = estraiCampoTesto(it, ['data_revoca']);
-    document.getElementById('edit-fine').value = estraiCampoTesto(it, ['data_fine', 'data_fine_validita']);
+    document.getElementById('edit-inizio').value = formattaDataIT(estraiCampoTesto(it, ['data_inizio_it', 'data_inizio', 'data_inizio_validita']));
+    document.getElementById('edit-revoca').value = formattaDataIT(estraiCampoTesto(it, ['data_revoca_it', 'data_revoca']));
+    document.getElementById('edit-fine').value = formattaDataIT(estraiCampoTesto(it, ['data_fine_it', 'data_fine', 'data_fine_validita']));
     document.getElementById('edit-note').value = estraiCampoTesto(it, ['note', 'informazioni']);
     renderPermessiModifica(estraiMappaPermessi(it));
     document.getElementById('editModal').classList.add('active');
@@ -1092,10 +1107,10 @@ async function inviaSalvataggio(payload) {
 
     let json = null;
     try { json = await res.json(); } catch (_) {}
-    if (!json || typeof json !== 'object' || json.ok === false || json.success === false || json.error) {
-        throw new Error(json?.error || json?.message || 'Salvataggio non confermato dal server');
+    if (json && typeof json === 'object' && (json.ok === false || json.success === false || json.error)) {
+        throw new Error(json?.error || json?.message || json?.detail || 'Salvataggio non confermato dal server');
     }
-    return json;
+    return json || { ok: true };
 }
 
 async function salvaModifica(event) {
@@ -1115,9 +1130,9 @@ async function salvaModifica(event) {
         nome: nomeVal,
         nominativo: nomeVal,
         stato: document.getElementById('edit-stato').value,
-        data_inizio: document.getElementById('edit-inizio').value || '',
-        data_revoca: document.getElementById('edit-revoca').value || '',
-        data_fine: document.getElementById('edit-fine').value || '',
+        data_inizio: formattaDataIT(document.getElementById('edit-inizio').value || ''),
+        data_revoca: formattaDataIT(document.getElementById('edit-revoca').value || ''),
+        data_fine: formattaDataIT(document.getElementById('edit-fine').value || ''),
         note: document.getElementById('edit-note').value,
         permessi: permessiAggiornati
     };
