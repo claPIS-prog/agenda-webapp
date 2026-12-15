@@ -1,12 +1,18 @@
+import io
 import json
 import os
+import smtplib
+import ssl
+import zipfile
 from datetime import date, datetime
+from email.message import EmailMessage
 from pathlib import Path
 from urllib.parse import quote, urlencode
 from urllib.request import urlopen
+
 from fastapi import APIRouter, Request
-from telegram import Update, ReplyKeyboardMarkup, KeyboardButton, WebAppInfo
-from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
+from telegram import KeyboardButton, ReplyKeyboardMarkup, Update, WebAppInfo
+from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 try:
     from db import db_conn
@@ -108,6 +114,26 @@ def _resolve_bot_password() -> str:
     return (os.environ.get("BOT_PASSWORD") or "").strip()
 
 
+def _resolve_email_config() -> dict[str, str]:
+    _load_env_files()
+    sender = (os.environ.get("EMAIL_SENDER") or os.environ.get("SMTP_USER") or "").strip()
+    password = (os.environ.get("EMAIL_PASSWORD") or os.environ.get("SMTP_PASSWORD") or "").strip().replace(" ", "")
+    receiver = (os.environ.get("EMAIL_RECEIVER") or sender or "claudiopiscopo@gmail.com").strip()
+    smtp_host = (os.environ.get("SMTP_HOST") or os.environ.get("EMAIL_HOST") or "smtp.gmail.com").strip()
+    smtp_port_raw = (os.environ.get("SMTP_PORT") or os.environ.get("EMAIL_PORT") or "465").strip()
+    try:
+        smtp_port = int(smtp_port_raw)
+    except ValueError:
+        smtp_port = 465
+    return {
+        "sender": sender,
+        "password": password,
+        "receiver": receiver,
+        "smtp_host": smtp_host,
+        "smtp_port": str(smtp_port),
+    }
+
+
 def _resolve_alert_crediti_soglia() -> float:
     if _HAS_ALERT_MODULE:
         try:
@@ -150,11 +176,6 @@ PULSANTI_CONFIG: list[tuple[str, str, str, tuple[str, ...]]] = [
     ("Personale", "personale.html", "Area Personale", ("Personale",)),
 ]
 
-# Ordine esplicito delle righe della tastiera principale:
-# Riga 1: Nominativo | Lista | Scadenza
-# Riga 2: Rinnovi | Lista Rinnovi | Lista Pagamenti
-# Riga 3: Tabelle | Sicurezza
-# Riga 4: Contabilità | Note | Personale
 RIGHE_TASTIERA: list[tuple[str, ...]] = [
     ("Nominativo", "Lista", "Scadenza"),
     ("Rinnovi", "Lista Rinnovi", "Lista Pagamenti"),
@@ -163,7 +184,7 @@ RIGHE_TASTIERA: list[tuple[str, ...]] = [
 ]
 
 _PULSANTI_BY_LABEL: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
-    label: item for item in PULSANTI_CONFIG for label in (item[0],)
+    label: item for item in PULSANTI_CONFIG
 }
 
 COMANDI_PAGINE: dict[str, tuple[str, str]] = {
@@ -219,10 +240,6 @@ def _is_admin_id(telegram_id: int | str | None) -> bool:
 
 
 def _get_amico_record(telegram_id: int | str | None) -> dict | None:
-    """
-    Recupera l'amico dalla tabella `amici` verificando stato Attivo e validita date.
-    Restituisce un dict normalizzato oppure None se non attivo/non valido.
-    """
     if telegram_id in (None, "") or db_conn is None:
         return None
     tid_str = str(telegram_id).strip()
@@ -286,12 +303,6 @@ def _get_amico_record(telegram_id: int | str | None) -> dict | None:
 
 
 def _verifica_accesso_iniziale(telegram_id: int | str | None) -> tuple[str, dict | None, str]:
-    """
-    Determina il ruolo iniziale dell'utente:
-    - 'admin': ID presente in AUTHORIZED_IDS (.env)
-    - 'amico': record attivo e valido nella tabella `amici`
-    - 'negato': accesso non consentito
-    """
     tid_str = str(telegram_id or "").strip()
     if _is_admin_id(tid_str):
         return "admin", None, ""
@@ -304,10 +315,6 @@ def _verifica_accesso_iniziale(telegram_id: int | str | None) -> tuple[str, dict
 
 
 def _verifica_password_utente(telegram_id: int | str | None, password_inserita: str) -> tuple[bool, str, dict, str]:
-    """
-    Verifica la password per admin (BOT_PASSWORD da .env) o amico (password su tabella `amici`).
-    Se l'amico non ha una password impostata sul record, considera verificata l'identita attiva.
-    """
     tid_str = str(telegram_id or "").strip()
     pwd_in = (password_inserita or "").strip()
 
@@ -454,10 +461,6 @@ def _format_saldo(val: float) -> str:
 
 
 def _calcola_saldo_crediti() -> float | None:
-    """
-    Calcola SaldoCrediti = Crediti Stock Iniziale + Crediti Acquistati - (Crediti Dati)
-    leggendo le tabelle disponibili nel DB.
-    """
     if _HAS_ALERT_MODULE:
         try:
             return _calcola_saldo_crediti_alert()
@@ -717,6 +720,157 @@ def build_main_keyboard(
     return ReplyKeyboardMarkup(rows, resize_keyboard=True)
 
 
+def _crea_archivio_backup_zip() -> tuple[bytes, str, dict[str, int]]:
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    zip_filename = f"backup_agenda_{timestamp}.zip"
+    conteggi_tabelle: dict[str, int] = {}
+    dump_db: dict[str, list] = {}
+
+    if db_conn is not None:
+        conn = db_conn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT table_name
+                    FROM information_schema.tables
+                    WHERE table_schema = 'public'
+                    ORDER BY table_name
+                    """
+                )
+                tabelle_rows = cur.fetchall() or []
+                tabelle = []
+                for r in tabelle_rows:
+                    t_name = r.get("table_name") if isinstance(r, dict) else r[0]
+                    if t_name:
+                        tabelle.append(str(t_name))
+
+                for tabella in tabelle:
+                    try:
+                        cur.execute(f'SELECT * FROM "{tabella}"')
+                        righe = cur.fetchall() or []
+                        righe_serializzabili = [
+                            dict(row) if isinstance(row, dict) else list(row)
+                            for row in righe
+                        ]
+                        dump_db[tabella] = righe_serializzabili
+                        conteggi_tabelle[tabella] = len(righe_serializzabili)
+                    except Exception as e:
+                        conn.rollback()
+                        dump_db[tabella] = [{"errore_lettura": str(e)}]
+                        conteggi_tabelle[tabella] = -1
+        finally:
+            conn.close()
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        metadata = {
+            "generato_il": datetime.now().isoformat(),
+            "tabelle": conteggi_tabelle,
+        }
+        zf.writestr("metadata.json", json.dumps(metadata, indent=2, ensure_ascii=False, default=str))
+        zf.writestr("database_backup.json", json.dumps(dump_db, indent=2, ensure_ascii=False, default=str))
+
+        _load_env_files()
+        db_file_env = (os.environ.get("DB_FILE") or "").strip()
+        if db_file_env:
+            db_path = Path(db_file_env)
+            if not db_path.is_absolute():
+                db_path = Path(__file__).resolve().parent / db_path
+            if db_path.is_file():
+                zf.write(db_path, arcname=db_path.name)
+
+    return buf.getvalue(), zip_filename, conteggi_tabelle
+
+
+def _invia_backup_email(zip_bytes: bytes, zip_filename: str, conteggi_tabelle: dict[str, int]) -> str:
+    cfg = _resolve_email_config()
+    sender = cfg["sender"]
+    password = cfg["password"]
+    receiver = cfg["receiver"]
+    smtp_host = cfg["smtp_host"]
+    smtp_port = int(cfg["smtp_port"])
+
+    if not sender or not password or not receiver:
+        raise RuntimeError("Configurazione email incompleta nel file .env (EMAIL_SENDER / EMAIL_PASSWORD / EMAIL_RECEIVER).")
+
+    msg = EmailMessage()
+    ora_it = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+    msg["Subject"] = f"Backup Agenda WebApp - {ora_it}"
+    msg["From"] = sender
+    msg["To"] = receiver
+
+    dettaglio_tabelle = "\n".join(
+        f"- {nome}: {cnt} record" for nome, cnt in conteggi_tabelle.items()
+    ) or "- Nessuna tabella trovata"
+
+    msg.set_content(
+        f"Backup generato il {ora_it}.\n\n"
+        f"Riepilogo tabelle:\n{dettaglio_tabelle}\n\n"
+        f"Archivio allegato: {zip_filename}"
+    )
+
+    msg.add_attachment(
+        zip_bytes,
+        maintype="application",
+        subtype="zip",
+        filename=zip_filename,
+    )
+
+    context = ssl.create_default_context()
+    if smtp_port == 465:
+        with smtplib.SMTP_SSL(smtp_host, smtp_port, context=context, timeout=30) as server:
+            server.login(sender, password)
+            server.send_message(msg)
+    else:
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=30) as server:
+            server.starttls(context=context)
+            server.login(sender, password)
+            server.send_message(msg)
+
+    return receiver
+
+
+async def cmd_backup(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not update.message:
+        return
+    user = update.effective_user
+    uid = user.id if user else ""
+    nome_tg = (user.first_name or user.username or "Utente") if user else "Utente"
+
+    ruolo, _, err_msg = _verifica_accesso_iniziale(uid)
+    if ruolo == "negato":
+        await update.message.reply_text(err_msg)
+        return
+
+    if not _is_authenticated(uid, context):
+        await update.message.reply_text("Sessione non autenticata. Invia /start e inserisci la password.")
+        return
+
+    if ruolo != "admin":
+        await update.message.reply_text("Comando /backup riservato all'amministratore.")
+        return
+
+    info = _get_session_info(uid, context)
+    nome_auth = info.get("nome") or nome_tg
+    markup = build_main_keyboard(uid, nome_auth, context)
+
+    await update.message.reply_text("⏳ Creazione backup, compressione e invio email in corso...", reply_markup=markup)
+
+    try:
+        zip_bytes, zip_filename, conteggi = _crea_archivio_backup_zip()
+        destinatario = _invia_backup_email(zip_bytes, zip_filename, conteggi)
+        tot_tabelle = len(conteggi)
+        await update.message.reply_text(
+            f"✅ Backup completato e inviato a {destinatario}\n"
+            f"File: {zip_filename}\n"
+            f"Tabelle esportate: {tot_tabelle}",
+            reply_markup=markup,
+        )
+    except Exception as e:
+        await update.message.reply_text(f"❌ Errore durante il backup: {e}", reply_markup=markup)
+
+
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not update.message:
         return
@@ -840,6 +994,10 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
             )
         return
 
+    if txt.lower() in ("/backup", "backup"):
+        await cmd_backup(update, context)
+        return
+
     info = _get_session_info(uid, context)
     nome_auth = info.get("nome") or nome_tg
     markup = build_main_keyboard(uid, nome_auth, context)
@@ -881,6 +1039,7 @@ def get_application() -> Application | None:
     app_bot = Application.builder().token(BOT_TOKEN).build()
     app_bot.add_handler(CommandHandler("start", cmd_start))
     app_bot.add_handler(CommandHandler("logout", cmd_logout))
+    app_bot.add_handler(CommandHandler("backup", cmd_backup))
     app_bot.add_handler(MessageHandler(filters.StatusUpdate.WEB_APP_DATA, handle_web_app_data))
     app_bot.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
     telegram_app = app_bot
