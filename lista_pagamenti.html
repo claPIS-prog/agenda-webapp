@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lista Pagamenti</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+    --tg-theme-bg-color: #ffffff;
+    --tg-theme-text-color: #000000;
+    --tg-theme-hint-color: #999999;
+    --tg-theme-link-color: #2481cc;
+    --tg-theme-button-color: #2481cc;
+    --tg-theme-button-text-color: #ffffff;
+    --tg-theme-secondary-bg-color: #f4f4f5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-text-color);
+}
+.header {
+    background-color: var(--tg-theme-bg-color);
+    padding: 15px;
+    text-align: center;
+    border-bottom: 1px solid #e0e0e0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+.header h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--tg-theme-text-color);
+}
+.total-badge {
+    display: inline-block;
+    background: var(--tg-theme-button-color);
+    color: var(--tg-theme-button-text-color);
+    padding: 4px 14px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 8px;
+}
+.nav-buttons {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+.nav-btn {
+    padding: 8px 14px;
+    border-radius: 16px;
+    border: none;
+    background: #5a7fa8;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+.nav-btn:active { opacity: 0.8; }
+.toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 15px;
+    background: var(--tg-theme-bg-color);
+    border-bottom: 1px solid #e0e0e0;
+}
+.toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+.search-box {
+    flex: 1;
+    min-width: 160px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #e0e0e0;
+    background: var(--tg-theme-secondary-bg-color);
+    color: var(--tg-theme-text-color);
+    font-size: 14px;
+    outline: none;
+}
+.toggles-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+}
+.toggles-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+.toggle-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+}
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #cbd5e1;
+    transition: 0.25s;
+    border-radius: 24px;
+}
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #ffffff;
+    transition: 0.25s;
+    border-radius: 50%;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+input:checked + .slider {
+    background-color: var(--tg-theme-button-color);
+}
+input:checked + .slider:before {
+    transform: translateX(18px);
+}
+.btn-reset-filter {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid #d0d0d0;
+    background: #ececef;
+    color: #333333;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.btn-reset-filter:active { opacity: 0.8; }
+
+.list-container {
+    padding: 10px 15px 24px;
+}
+.record-card {
+    background: var(--tg-theme-bg-color);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.record-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 8px;
+}
+.row-num-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tg-theme-button-color);
+    color: var(--tg-theme-button-text-color);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 8px;
+    flex-shrink: 0;
+}
+.record-title {
+    font-size: 16px;
+    font-weight: 700;
+    flex-grow: 1;
+}
+.status-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+.status-open {
+    background: #fef3c7;
+    color: #92400e;
+}
+.status-paid {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    background: var(--tg-theme-secondary-bg-color);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 13px;
+}
+.field-box .lbl {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--tg-theme-hint-color);
+    margin-bottom: 2px;
+}
+.field-box .val {
+    font-weight: 600;
+    color: var(--tg-theme-text-color);
+    word-break: break-word;
+}
+.val-saldo-aperto {
+    color: #dc2626 !important;
+    font-weight: 700 !important;
+}
+.val-saldo-zero {
+    color: #16a34a !important;
+    font-weight: 700 !important;
+}
+
+.record-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.btn-action {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.btn-action:active { opacity: 0.85; }
+.btn-saldo {
+    background: #16a34a;
+    color: #ffffff;
+}
+.btn-saldo:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+    opacity: 0.75;
+}
+.btn-dettagli {
+    background: #3498db;
+    color: #ffffff;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--tg-theme-hint-color);
+}
+
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+    background: var(--tg-theme-bg-color);
+    width: 100%;
+    max-width: 650px;
+    max-height: 90vh;
+    border-radius: 16px 16px 0 0;
+    padding: 20px;
+    overflow-y: auto;
+}
+.modal h3 {
+    font-size: 18px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #3498db;
+}
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.form-group.full { grid-column: 1 / -1; }
+.form-group label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+}
+.form-group input {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #f8fafc;
+    color: #0f172a;
+}
+.modal-actions {
+    display: flex;
+    gap: 10px;
+}
+.modal-actions button {
+    flex: 1;
+    padding: 11px;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.btn-cancel { background: #e2e8f0; color: #334155; }
+
+.toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #ffffff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 400;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+.toast.show { opacity: 1; }
+
+#loading {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    font-weight: 700;
+    color: var(--tg-theme-button-color);
+}
+</style>
+</head>
+<body>
+
+<div id="loading">⏳ Caricamento...</div>
+
+<div class="header">
+    <h2>💳 Lista Pagamenti</h2>
+    <div class="total-badge" id="total-badge">Pagamenti: 0</div>
+    <div class="nav-buttons">
+        <button type="button" class="nav-btn" onclick="vaiA('lista_rinnovi.html')">🔄 Lista Rinnovi</button>
+        <button type="button" class="nav-btn" onclick="vaiA('rinnovi.html')">➕ Nuovo Rinnovo</button>
+        <button type="button" class="nav-btn" onclick="vaiA('index.html')">🏠 Home</button>
+    </div>
+</div>
+
+<div class="toolbar">
+    <div class="toolbar-row">
+        <select class="search-box" id="searchSelect">
+            <option value="">Tutti i nominativi</option>
+        </select>
+        <button type="button" class="btn-reset-filter" onclick="resetFiltri()">Reset</button>
+    </div>
+
+    <div class="toggles-bar">
+        <div class="toggles-group">
+            <label class="toggle-item" for="toggleSoloAperti">
+                <span class="switch">
+                    <input type="checkbox" id="toggleSoloAperti">
+                    <span class="slider"></span>
+                </span>
+                <span>Solo Saldo &gt; 0</span>
+            </label>
+
+            <label class="toggle-item" for="toggleAlfabetico">
+                <span class="switch">
+                    <input type="checkbox" id="toggleAlfabetico">
+                    <span class="slider"></span>
+                </span>
+                <span>Alfabetico</span>
+            </label>
+        </div>
+    </div>
+</div>
+
+<div class="list-container" id="listContainer"></div>
+
+<div class="modal-overlay" id="modal-dettaglio">
+    <div class="modal">
+        <h3>📋 Dettaglio Pagamento</h3>
+        <div class="form-grid">
+            <div class="form-group full"><label>Nominativo</label><input type="text" id="m-nominativo" readonly></div>
+            <div class="form-group"><label>Data Rinnovo (gg/mm/aaaa)</label><input type="text" id="m-data_rinnovo" readonly></div>
+            <div class="form-group"><label>Crediti Dati</label><input type="text" id="m-crediti_dati" readonly></div>
+            <div class="form-group"><label>Importo (€)</label><input type="text" id="m-importo" readonly></div>
+            <div class="form-group"><label>Acconto (€)</label><input type="text" id="m-acconto" readonly></div>
+            <div class="form-group"><label>Saldo / Resta (€)</label><input type="text" id="m-saldo_resta" readonly></div>
+            <div class="form-group"><label>Saldato (€)</label><input type="text" id="m-saldato" readonly></div>
+            <div class="form-group full"><label>Data Saldato (gg/mm/aaaa)</label><input type="text" id="m-data_saldato" readonly></div>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="chiudiDettaglio()">Chiudi</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+if (tg && typeof tg.expand === 'function') {
+    tg.expand();
+    if (tg.themeParams) {
+        document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
+        document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#000000');
+        document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
+        document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.themeParams.secondary_bg_color || '#f4f4f5');
+    }
+}
+
+let pagamenti = [];
+let salvataggiLocali = {};
+
+function getUserQuerySuffix(includeAmp = false) {
+    const search = window.location.search || '';
+    if (!search || search === '?') return '';
+    const clean = search.startsWith('?') ? search.slice(1) : search;
+    return (includeAmp ? '&' : '?') + clean;
+}
+
+function vaiA(pagina) {
+    const params = new URLSearchParams(window.location.search);
+    const qs = params.toString();
+    window.location.href = qs ? `${pagina}?${qs}` : pagina;
+}
+
+function mostraToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function parseNum(val, fallback = 0) {
+    if (val === null || val === undefined || val === '') return fallback;
+    if (typeof val === 'number') return Number.isFinite(val) ? val : fallback;
+    const cleaned = String(val).replace('€', '').replace(/\s+/g, '').replace(',', '.');
+    const n = parseFloat(cleaned);
+    return Number.isFinite(n) ? n : fallback;
+}
+
+function formatEuro(val) {
+    return parseNum(val, 0).toFixed(2).replace('.', ',') + ' €';
+}
+
+function dataSistemaGGMMAAAA() {
+    const oggi = new Date();
+    const gg = String(oggi.getDate()).padStart(2, '0');
+    const mm = String(oggi.getMonth() + 1).padStart(2, '0');
+    const aaaa = oggi.getFullYear();
+    return `${gg}/${mm}/${aaaa}`;
+}
+
+function dataSistemaISO() {
+    const oggi = new Date();
+    const gg = String(oggi.getDate()).padStart(2, '0');
+    const mm = String(oggi.getMonth() + 1).padStart(2, '0');
+    const aaaa = oggi.getFullYear();
+    return `${aaaa}-${mm}-${gg}`;
+}
+
+function formatDataGGMMAAAA(val) {
+    if (!val) return '-';
+    const s = String(val).trim();
+    const itMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (itMatch) return `${itMatch[1]}/${itMatch[2]}/${itMatch[3]}`;
+    const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+        const gg = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const aaaa = d.getFullYear();
+        return `${gg}/${mm}/${aaaa}`;
+    }
+    return s;
+}
+
+function normalizzaRecordPagamento(r) {
+    const id = r.id;
+    const local = salvataggiLocali[id] || {};
+
+    const nominativo = (r.nominativo || r.nome || 'N/D').toString().trim();
+    const dataRinnovo = r.data_operazione || r.data_rinnovo || r.data || '';
+    const creditiDati = parseNum(r.num_credito_dato ?? r.crediti_dati ?? r.credito_dato, 0);
+    const importo = parseNum(r.importo, parseNum(r.importo_acconto, 0) + parseNum(r.importo_saldo, 0));
+    const acconto = parseNum(r.importo_acconto ?? r.acconto, 0);
+
+    let saldoResta = (r.importo_saldo !== undefined && r.importo_saldo !== null && r.importo_saldo !== '')
+        ? parseNum(r.importo_saldo, 0)
+        : (r.importo_resta !== undefined && r.importo_resta !== null && r.importo_resta !== '')
+            ? parseNum(r.importo_resta, 0)
+            : Math.max(0, Number((importo - acconto).toFixed(2)));
+
+    let saldato = (r.saldato !== undefined && r.saldato !== null && r.saldato !== '')
+        ? parseNum(r.saldato, 0)
+        : 0;
+
+    let dataSaldato = r.data_saldo || r.data_saldato || '';
+
+    if (local.saldatoApplicato) {
+        saldoResta = 0;
+        saldato = local.saldato;
+        dataSaldato = local.data_saldato;
+    }
+
+    return {
+        ...r,
+        id,
+        nominativo,
+        data_rinnovo_fmt: formatDataGGMMAAAA(dataRinnovo),
+        crediti_dati: creditiDati,
+        importo: Number(importo.toFixed(2)),
+        acconto: Number(acconto.toFixed(2)),
+        saldo_resta: Number(Math.max(0, saldoResta).toFixed(2)),
+        saldato: Number(saldato.toFixed(2)),
+        data_saldato: dataSaldato ? formatDataGGMMAAAA(dataSaldato) : '-'
+    };
+}
+
+async function fetchRinnovi() {
+    const suffix = getUserQuerySuffix(true) + '&nocache=' + Date.now();
+    for (const ep of ['/api/lista_rinnovi', '/api/rinnovi']) {
+        try {
+            const res = await fetch(ep + suffix);
+            if (res.ok) {
+                const json = await res.json();
+                return Array.isArray(json) ? json : (json.items || json.rinnovi || []);
+            }
+        } catch (_) {}
+    }
+    throw new Error('Impossibile leggere i dati da Rinnovi');
+}
+
+function popolaFiltroNominativi() {
+    const select = document.getElementById('searchSelect');
+    const prev = select.value;
+    select.innerHTML = '<option value="">Tutti i nominativi</option>';
+    const nomi = [...new Set(pagamenti.map(p => p.nominativo).filter(n => n && n !== 'N/D'))]
+        .sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' }));
+    nomi.forEach(nome => {
+        const opt = document.createElement('option');
+        opt.value = nome;
+        opt.textContent = nome;
+        select.appendChild(opt);
+    });
+    if (prev && nomi.includes(prev)) {
+        select.value = prev;
+    }
+}
+
+function applicaFiltri() {
+    const nomeSelezionato = document.getElementById('searchSelect').value;
+    const soloAperti = document.getElementById('toggleSoloAperti').checked;
+    const alfabetico = document.getElementById('toggleAlfabetico').checked;
+
+    let lista = pagamenti.filter(item => {
+        if (nomeSelezionato && item.nominativo !== nomeSelezionato) return false;
+        if (soloAperti && item.saldo_resta <= 0) return false;
+        return true;
+    });
+
+    if (alfabetico) {
+        lista = [...lista].sort((a, b) =>
+            a.nominativo.localeCompare(b.nominativo, 'it', { sensitivity: 'base' })
+        );
+    }
+
+    renderLista(lista);
+}
+
+function resetFiltri() {
+    document.getElementById('searchSelect').value = '';
+    document.getElementById('toggleSoloAperti').checked = false;
+    document.getElementById('toggleAlfabetico').checked = false;
+    applicaFiltri();
+}
+
+function renderLista(items) {
+    const container = document.getElementById('listContainer');
+    document.getElementById('total-badge').textContent = 'Pagamenti: ' + items.length;
+    container.innerHTML = '';
+
+    if (!items.length) {
+        container.innerHTML = '<div class="empty-state">Nessun pagamento trovato.</div>';
+        return;
+    }
+
+    items.forEach((p, idx) => {
+        const isSaldoAperto = p.saldo_resta > 0;
+        const statoHtml = isSaldoAperto
+            ? '<span class="status-pill status-open">Da saldare</span>'
+            : '<span class="status-pill status-paid">Pareggiato</span>';
+
+        const card = document.createElement('div');
+        card.className = 'record-card';
+        card.innerHTML = `
+            <div class="record-header">
+                <span class="row-num-badge">#${idx + 1}</span>
+                <div class="record-title">${escapeHtml(p.nominativo)}</div>
+                ${statoHtml}
+            </div>
+
+            <div class="fields-grid">
+                <div class="field-box">
+                    <span class="lbl">Nominativo</span>
+                    <span class="val">${escapeHtml(p.nominativo)}</span>
+                </div>
+                <div class="field-box">
+                    <span class="lbl">Data Rinnovo</span>
+                    <span class="val">${escapeHtml(p.data_rinnovo_fmt)}</span>
+                </div>
+                <div class="field-box">
+                    <span class="lbl">Crediti Dati</span>
+                    <span class="val">${escapeHtml(String(p.crediti_dati))}</span>
+                </div>
+                <div class="field-box">
+                    <span class="lbl">Importo</span>
+                    <span class="val">${escapeHtml(formatEuro(p.importo))}</span>
+                </div>
+                <div class="field-box">
+                    <span class="lbl">Acconto</span>
+                    <span class="val">${escapeHtml(formatEuro(p.acconto))}</span>
+                </div>
+                <div class="field-box">
+                    <span class="lbl">Saldo / Resta</span>
+                    <span class="val ${isSaldoAperto ? 'val-saldo-aperto' : 'val-saldo-zero'}">${escapeHtml(formatEuro(p.saldo_resta))}</span>
+                </div>
+                <div class="field-box">
+                    <span class="lbl">Saldato</span>
+                    <span class="val">${escapeHtml(formatEuro(p.saldato))}</span>
+                </div>
+                <div class="field-box">
+                    <span class="lbl">Data Saldato</span>
+                    <span class="val">${escapeHtml(p.data_saldato)}</span>
+                </div>
+            </div>
+
+            <div class="record-actions">
+                <button type="button" class="btn-action btn-saldo" ${!isSaldoAperto ? 'disabled' : ''} onclick="eseguiSaldo(${p.id})">
+                    ✅ Saldo
+                </button>
+                <button type="button" class="btn-action btn-dettagli" onclick="apriDettaglio(${p.id})">
+                    📋 Dettagli
+                </button>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+async function eseguiSaldo(id) {
+    const rec = pagamenti.find(x => Number(x.id) === Number(id));
+    if (!rec) return;
+
+    const importoDaSaldare = Number(parseNum(rec.saldo_resta, 0).toFixed(2));
+    if (importoDaSaldare <= 0) {
+        mostraToast('Saldo già a 0,00 €');
+        return;
+    }
+
+    const dataSaldatoIT = dataSistemaGGMMAAAA();
+    const dataSaldatoISO = dataSistemaISO();
+    const nuovoSaldato = Number((parseNum(rec.saldato, 0) + importoDaSaldare).toFixed(2));
+    const nuovoAcconto = Number((parseNum(rec.acconto, 0) + importoDaSaldare).toFixed(2));
+
+    const payloadDati = {
+        importo_saldo: 0,
+        importo_resta: 0,
+        saldato: nuovoSaldato,
+        importo_acconto: nuovoAcconto,
+        data_saldo: dataSaldatoISO,
+        data_saldato: dataSaldatoIT
+    };
+
+    try {
+        const res = await fetch(`/api/rinnovi/${id}` + getUserQuerySuffix(false), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ dati: payloadDati, ...payloadDati })
+        });
+        if (!res.ok) {
+            let errMsg = `Errore salvataggio saldo (${res.status})`;
+            try {
+                const errJson = await res.json();
+                if (errJson && errJson.detail) errMsg = errJson.detail;
+            } catch (_) {}
+            throw new Error(errMsg);
+        }
+
+        salvataggiLocali[id] = {
+            saldatoApplicato: true,
+            saldato: nuovoSaldato,
+            data_saldato: dataSaldatoIT
+        };
+
+        await caricaDati();
+        mostraToast(`Saldo pareggiato (${formatEuro(importoDaSaldare)}) il ${dataSaldatoIT}`);
+    } catch (e) {
+        if (tg && typeof tg.showPopup === 'function') {
+            tg.showPopup({ title: '❌ Errore', message: e.message });
+        } else {
+            alert('❌ ' + e.message);
+        }
+    }
+}
+
+function apriDettaglio(id) {
+    const rec = pagamenti.find(x => Number(x.id) === Number(id));
+    if (!rec) return;
+    document.getElementById('m-nominativo').value = rec.nominativo;
+    document.getElementById('m-data_rinnovo').value = rec.data_rinnovo_fmt;
+    document.getElementById('m-crediti_dati').value = String(rec.crediti_dati);
+    document.getElementById('m-importo').value = formatEuro(rec.importo);
+    document.getElementById('m-acconto').value = formatEuro(rec.acconto);
+    document.getElementById('m-saldo_resta').value = formatEuro(rec.saldo_resta);
+    document.getElementById('m-saldato').value = formatEuro(rec.saldato);
+    document.getElementById('m-data_saldato').value = rec.data_saldato;
+    document.getElementById('modal-dettaglio').classList.add('active');
+}
+
+function chiudiDettaglio() {
+    document.getElementById('modal-dettaglio').classList.remove('active');
+}
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+async function caricaDati() {
+    const rawRinnovi = await fetchRinnovi();
+    pagamenti = rawRinnovi.map(normalizzaRecordPagamento);
+    popolaFiltroNominativi();
+    applicaFiltri();
+}
+
+async function init() {
+    try {
+        await caricaDati();
+    } catch (e) {
+        document.getElementById('listContainer').innerHTML =
+            `<div class="empty-state">❌ ${escapeHtml(e.message)}</div>`;
+    } finally {
+        document.getElementById('loading').style.display = 'none';
+    }
+}
+
+document.getElementById('searchSelect').addEventListener('change', applicaFiltri);
+document.getElementById('toggleSoloAperti').addEventListener('change', applicaFiltri);
+document.getElementById('toggleAlfabetico').addEventListener('change', applicaFiltri);
+document.getElementById('modal-dettaglio').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-dettaglio') chiudiDettaglio();
+});
+
+init();
+</script>
+</body>
+</html>

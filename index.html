@@ -29,6 +29,12 @@
       margin-bottom: 16px;
       flex-wrap: wrap;
     }
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
     .btn {
       background: #2563eb;
       color: #fff;
@@ -39,9 +45,13 @@
       font-size: 14px;
       text-decoration: none;
       display: inline-block;
+      font-weight: 600;
     }
     .btn-secondary {
       background: #475569;
+    }
+    .btn-note {
+      background: #0ea5e9;
     }
     .utente-box {
       background: #f1f5f9;
@@ -50,11 +60,21 @@
       margin-bottom: 16px;
       font-size: 14px;
     }
-    .nav-grid {
-      display: flex;
+    .nav-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 520px) {
+      .nav-row {
+        grid-template-columns: 1fr;
+      }
+    }
+    .nav-row .btn {
+      text-align: center;
+      width: 100%;
+      box-sizing: border-box;
     }
     .sez-box {
       border: 1px solid #e2e8f0;
@@ -122,14 +142,22 @@
   <div class="card">
     <div class="top">
       <h2 style="margin: 0; font-size: 20px;">Agenda WebApp</h2>
-      <a id="linkPersonale" class="btn" href="personale.html">Personale</a>
+      <div class="top-actions">
+        <a id="linkPersonale" class="btn" href="personale.html">Personale</a>
+        <a id="linkNote" class="btn btn-note" href="note.html">Note</a>
+      </div>
     </div>
 
     <div id="utenteInfo" class="utente-box">Utente: Utente (ID: -)</div>
 
-    <div class="nav-grid">
+    <div class="nav-row">
       <a id="linkRinnoviPers" class="btn btn-secondary" href="RinnoviPers.html">Rinnovi Personali</a>
       <a id="linkScadenziario" class="btn btn-secondary" href="scadenziario.html">Scadenziario</a>
+    </div>
+
+    <div class="nav-row">
+      <a id="linkListaRinnovi" class="btn" href="lista_rinnovi.html">Lista Rinnovi</a>
+      <a id="linkListaPagamenti" class="btn" href="lista_pagamenti.html">Lista Pagamenti</a>
     </div>
 
     <div id="moduloFiles" class="sez-box">
@@ -192,8 +220,11 @@
     function aggiornaLinkConId(id) {
       const qs = id ? `?telegram_id=${encodeURIComponent(id)}&user_id=${encodeURIComponent(id)}` : "";
       document.getElementById("linkPersonale").href = `personale.html${qs}`;
+      document.getElementById("linkNote").href = `note.html${qs}`;
       document.getElementById("linkRinnoviPers").href = `RinnoviPers.html${qs}`;
       document.getElementById("linkScadenziario").href = `scadenziario.html${qs}`;
+      document.getElementById("linkListaRinnovi").href = `lista_rinnovi.html${qs}`;
+      document.getElementById("linkListaPagamenti").href = `lista_pagamenti.html${qs}`;
     }
 
     function escapeHtml(str) {
