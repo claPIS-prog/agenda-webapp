@@ -438,7 +438,7 @@ input:checked + .slider:before {
             <div class="form-group"><label>Importo (€)</label><input type="number" step="0.01" id="m-importo" oninput="ricalcolaDaImporto()"></div>
             <div class="form-group"><label>Acconto (€)</label><input type="number" step="0.01" id="m-acconto" oninput="ricalcolaDaAcconto()"></div>
             <div class="form-group"><label>Saldo / Resta (€)</label><input type="number" step="0.01" id="m-saldo_resta" oninput="ricalcolaDaSaldo()"></div>
-            <div class="form-group"><label>Saldato (€)</label><input type="number" step="0.01" id="m-saldato"></div>
+            <div class="form-group"><label>Saldato (€)</label><input type="number" step="0.01" id="m-saldato" oninput="ricalcolaDaSaldato()"></div>
             <div class="form-group full"><label>Data Saldato (gg/mm/aaaa)</label><input type="text" id="m-data_saldato" placeholder="gg/mm/aaaa"></div>
         </div>
         <div class="modal-actions">
@@ -569,9 +569,28 @@ function estraiArrayRinnovi(raw) {
     return [];
 }
 
+function calcolaSaldoRestaEffettivo(importo, acconto, saldato, saldoEsplicito = null) {
+    const imp = Math.max(0, parseNum(importo, 0));
+    const acc = Math.max(0, parseNum(acconto, 0));
+    const sald = Math.max(0, parseNum(saldato, 0));
+
+    // Se è già stato saldato un importo che copre l'importo totale, Saldo / Resta si azzera
+    if (sald > 0 && (acc + sald) >= imp) {
+        return 0;
+    }
+    if (saldoEsplicito !== null && saldoEsplicito !== undefined && saldoEsplicito !== '') {
+        const valEspl = Math.max(0, parseNum(saldoEsplicito, 0));
+        if (sald > 0 && valEspl > 0 && (acc + sald) >= imp) {
+            return 0;
+        }
+        return Number(valEspl.toFixed(2));
+    }
+    return Number(Math.max(0, imp - acc - sald).toFixed(2));
+}
+
 function normalizzaRecordPagamento(r) {
     const id = r.id;
-    const local = salvataggiLocali[id] || {};
+    const local = salvataggiLocali[id];
 
     const nominativo = (r.nominativo || r.nome || r.cliente || 'N/D').toString().trim();
     const dataRinnovo = r.data_operazione || r.data_rinnovo || r.data || '';
@@ -579,31 +598,26 @@ function normalizzaRecordPagamento(r) {
 
     let importo = parseNum(r.importo, 0);
     let acconto = parseNum(r.importo_acconto ?? r.acconto, 0);
-
-    let saldoResta;
-    if (r.importo_saldo !== undefined && r.importo_saldo !== null && r.importo_saldo !== '') {
-        saldoResta = parseNum(r.importo_saldo, 0);
-    } else if (r.importo_resta !== undefined && r.importo_resta !== null && r.importo_resta !== '') {
-        saldoResta = parseNum(r.importo_resta, 0);
-    } else {
-        saldoResta = Math.max(0, Number((importo - acconto).toFixed(2)));
-    }
-
-    if (importo === 0 && (acconto > 0 || saldoResta > 0)) {
-        importo = Number((acconto + saldoResta).toFixed(2));
-    }
-
-    let saldato = (r.saldato !== undefined && r.saldato !== null && r.saldato !== '')
-        ? parseNum(r.saldato, 0)
-        : 0;
-
+    let saldato = parseNum(r.saldato, 0);
     let dataSaldato = r.data_saldato || r.data_saldo || '';
 
-    if (local.override) {
+    const rawSaldoEsplicito = (r.importo_saldo !== undefined && r.importo_saldo !== null && r.importo_saldo !== '')
+        ? r.importo_saldo
+        : ((r.importo_resta !== undefined && r.importo_resta !== null && r.importo_resta !== '')
+            ? r.importo_resta
+            : null);
+
+    if (importo === 0 && (acconto > 0 || saldato > 0 || (rawSaldoEsplicito !== null && parseNum(rawSaldoEsplicito, 0) > 0))) {
+        importo = Number((acconto + saldato + parseNum(rawSaldoEsplicito, 0)).toFixed(2));
+    }
+
+    let saldoResta = calcolaSaldoRestaEffettivo(importo, acconto, saldato, rawSaldoEsplicito);
+
+    if (local && local.override) {
         importo = local.importo;
         acconto = local.acconto;
-        saldoResta = local.saldo_resta;
         saldato = local.saldato;
+        saldoResta = local.saldo_resta;
         dataSaldato = local.data_saldato;
     }
 
@@ -616,8 +630,8 @@ function normalizzaRecordPagamento(r) {
         importo: Number(importo.toFixed(2)),
         acconto: Number(acconto.toFixed(2)),
         saldo_resta: Number(Math.max(0, saldoResta).toFixed(2)),
-        saldato: Number(saldato.toFixed(2)),
-        data_saldato: dataSaldato ? formatDataGGMMAAAA(dataSaldato) : '-'
+        saldato: Number(Math.max(0, saldato).toFixed(2)),
+        data_saldato: dataSaldato && dataSaldato !== '-' ? formatDataGGMMAAAA(dataSaldato) : '-'
     };
 }
 
@@ -804,20 +818,19 @@ async function eseguiSaldo(id) {
     const rec = pagamenti.find(x => Number(x.id) === Number(id));
     if (!rec) return;
 
-    const importoDaSaldare = Number(parseNum(rec.saldo_resta, 0).toFixed(2));
+    const importoDaSaldare = Number(Math.max(0, parseNum(rec.saldo_resta, 0)).toFixed(2));
     if (importoDaSaldare <= 0) {
-        mostraToast('Saldo già pareggiato');
+        mostraToast('Saldo già a 0,00 €');
         return;
     }
 
     const dataSaldatoIT = dataSistemaGGMMAAAA();
     const dataSaldatoISO = dataSistemaISO();
     const nuovoSaldato = Number((parseNum(rec.saldato, 0) + importoDaSaldare).toFixed(2));
-    const nuovoAcconto = Number((parseNum(rec.acconto, 0) + importoDaSaldare).toFixed(2));
 
     const payloadDati = {
         importo: rec.importo,
-        importo_acconto: nuovoAcconto,
+        importo_acconto: rec.acconto,
         importo_saldo: 0,
         importo_resta: 0,
         saldato: nuovoSaldato,
@@ -830,7 +843,7 @@ async function eseguiSaldo(id) {
         salvataggiLocali[id] = {
             override: true,
             importo: rec.importo,
-            acconto: nuovoAcconto,
+            acconto: rec.acconto,
             saldo_resta: 0,
             saldato: nuovoSaldato,
             data_saldato: dataSaldatoIT
@@ -867,21 +880,37 @@ function chiudiModal() {
 }
 
 function ricalcolaDaImporto() {
-    const imp = parseNum(document.getElementById('m-importo').value, 0);
-    const acc = parseNum(document.getElementById('m-acconto').value, 0);
-    document.getElementById('m-saldo_resta').value = Math.max(0, Number((imp - acc).toFixed(2))).toFixed(2);
+    const imp = Math.max(0, parseNum(document.getElementById('m-importo').value, 0));
+    const acc = Math.max(0, parseNum(document.getElementById('m-acconto').value, 0));
+    const sald = Math.max(0, parseNum(document.getElementById('m-saldato').value, 0));
+    const resta = calcolaSaldoRestaEffettivo(imp, acc, sald);
+    document.getElementById('m-saldo_resta').value = resta.toFixed(2);
 }
 
 function ricalcolaDaAcconto() {
-    const imp = parseNum(document.getElementById('m-importo').value, 0);
-    const acc = parseNum(document.getElementById('m-acconto').value, 0);
-    document.getElementById('m-saldo_resta').value = Math.max(0, Number((imp - acc).toFixed(2))).toFixed(2);
+    const imp = Math.max(0, parseNum(document.getElementById('m-importo').value, 0));
+    const acc = Math.max(0, parseNum(document.getElementById('m-acconto').value, 0));
+    const sald = Math.max(0, parseNum(document.getElementById('m-saldato').value, 0));
+    const resta = calcolaSaldoRestaEffettivo(imp, acc, sald);
+    document.getElementById('m-saldo_resta').value = resta.toFixed(2);
+}
+
+function ricalcolaDaSaldato() {
+    const imp = Math.max(0, parseNum(document.getElementById('m-importo').value, 0));
+    const acc = Math.max(0, parseNum(document.getElementById('m-acconto').value, 0));
+    const sald = Math.max(0, parseNum(document.getElementById('m-saldato').value, 0));
+    const resta = calcolaSaldoRestaEffettivo(imp, acc, sald);
+    document.getElementById('m-saldo_resta').value = resta.toFixed(2);
+    if (sald > 0 && !document.getElementById('m-data_saldato').value.trim()) {
+        document.getElementById('m-data_saldato').value = dataSistemaGGMMAAAA();
+    }
 }
 
 function ricalcolaDaSaldo() {
-    const acc = parseNum(document.getElementById('m-acconto').value, 0);
-    const salRes = parseNum(document.getElementById('m-saldo_resta').value, 0);
-    document.getElementById('m-importo').value = Number((acc + salRes).toFixed(2)).toFixed(2);
+    const acc = Math.max(0, parseNum(document.getElementById('m-acconto').value, 0));
+    const sald = Math.max(0, parseNum(document.getElementById('m-saldato').value, 0));
+    const salRes = Math.max(0, parseNum(document.getElementById('m-saldo_resta').value, 0));
+    document.getElementById('m-importo').value = Number((acc + sald + salRes).toFixed(2)).toFixed(2);
 }
 
 async function saldoDaModal() {
@@ -889,17 +918,20 @@ async function saldoDaModal() {
     const rec = pagamenti.find(x => Number(x.id) === Number(editingPagamentoId));
     if (!rec) return;
 
-    const residuoAttuale = Number(parseNum(document.getElementById('m-saldo_resta').value, rec.saldo_resta).toFixed(2));
+    const imp = Number(Math.max(0, parseNum(document.getElementById('m-importo').value, rec.importo)).toFixed(2));
+    const acc = Number(Math.max(0, parseNum(document.getElementById('m-acconto').value, rec.acconto)).toFixed(2));
+    const residuoAttuale = Number(Math.max(0, parseNum(document.getElementById('m-saldo_resta').value, rec.saldo_resta)).toFixed(2));
+    const saldatoAttuale = Number(Math.max(0, parseNum(document.getElementById('m-saldato').value, rec.saldato)).toFixed(2));
     const dataOggiIT = dataSistemaGGMMAAAA();
-    const saldatoAttuale = parseNum(document.getElementById('m-saldato').value, rec.saldato);
-    const accontoAttuale = parseNum(document.getElementById('m-acconto').value, rec.acconto);
 
-    const nuovoSaldato = Number((saldatoAttuale + Math.max(0, residuoAttuale)).toFixed(2));
-    const nuovoAcconto = Number((accontoAttuale + Math.max(0, residuoAttuale)).toFixed(2));
+    const nuovoSaldato = residuoAttuale > 0
+        ? Number((saldatoAttuale + residuoAttuale).toFixed(2))
+        : Number(Math.max(saldatoAttuale, imp - acc).toFixed(2));
 
+    document.getElementById('m-importo').value = imp.toFixed(2);
+    document.getElementById('m-acconto').value = acc.toFixed(2);
     document.getElementById('m-saldo_resta').value = '0.00';
     document.getElementById('m-saldato').value = nuovoSaldato.toFixed(2);
-    document.getElementById('m-acconto').value = nuovoAcconto.toFixed(2);
     document.getElementById('m-data_saldato').value = dataOggiIT;
 
     await salvaModificheModal();
@@ -909,13 +941,23 @@ async function salvaModificheModal() {
     if (!editingPagamentoId) return;
     const id = editingPagamentoId;
 
-    const importo = Number(parseNum(document.getElementById('m-importo').value, 0).toFixed(2));
-    const acconto = Number(parseNum(document.getElementById('m-acconto').value, 0).toFixed(2));
-    const saldoResta = Number(parseNum(document.getElementById('m-saldo_resta').value, 0).toFixed(2));
-    const saldato = Number(parseNum(document.getElementById('m-saldato').value, 0).toFixed(2));
+    const importo = Number(Math.max(0, parseNum(document.getElementById('m-importo').value, 0)).toFixed(2));
+    const acconto = Number(Math.max(0, parseNum(document.getElementById('m-acconto').value, 0)).toFixed(2));
+    const saldato = Number(Math.max(0, parseNum(document.getElementById('m-saldato').value, 0)).toFixed(2));
+    const rawSaldoInput = Number(Math.max(0, parseNum(document.getElementById('m-saldo_resta').value, 0)).toFixed(2));
+
+    // Se saldato copre l'importo totale, Saldo / Resta viene forzato a 0.00
+    const saldoResta = (saldato > 0 && (acconto + saldato) >= importo)
+        ? 0
+        : rawSaldoInput;
+
+    document.getElementById('m-saldo_resta').value = saldoResta.toFixed(2);
+
     const dataSaldatoRaw = document.getElementById('m-data_saldato').value.trim();
-    const dataSaldatoIT = dataSaldatoRaw ? formatDataGGMMAAAA(dataSaldatoRaw) : '';
-    const dataSaldatoISO = dataSaldatoRaw ? normalizzaDataISO(dataSaldatoRaw) : '';
+    const dataSaldatoIT = dataSaldatoRaw
+        ? formatDataGGMMAAAA(dataSaldatoRaw)
+        : ((saldato > 0 && saldoResta === 0) ? dataSistemaGGMMAAAA() : '');
+    const dataSaldatoISO = dataSaldatoIT ? normalizzaDataISO(dataSaldatoIT) : '';
 
     const payloadDati = {
         importo,
@@ -939,7 +981,7 @@ async function salvaModificheModal() {
         };
         chiudiModal();
         await caricaDati();
-        mostraToast('Pagamento aggiornato');
+        mostraToast(saldoResta === 0 ? 'Pagamento saldato: Saldo / Resta azzerato' : 'Pagamento aggiornato');
     } catch (e) {
         if (tg && typeof tg.showPopup === 'function') {
             tg.showPopup({ title: '❌ Errore', message: e.message });
