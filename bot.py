@@ -29,9 +29,9 @@ except Exception:
 
 
 def _parse_env_value(raw_val: str) -> str:
-    val = raw_val.strip()
+    val = raw_val.lstrip("\ufeff").strip()
     if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
-        return val[1:-1]
+        return val[1:-1].strip()
     if " #" in val:
         val = val.split(" #", 1)[0].strip()
     return val
@@ -42,8 +42,10 @@ def _load_env_files() -> None:
     cwd = Path.cwd().resolve()
     candidates = [
         here / ".env",
+        here / "routers" / ".env",
         here.parent / ".env",
         cwd / ".env",
+        cwd / "routers" / ".env",
     ]
     seen: set[Path] = set()
     for env_path in candidates:
@@ -51,17 +53,29 @@ def _load_env_files() -> None:
         if resolved in seen or not resolved.exists() or not resolved.is_file():
             continue
         seen.add(resolved)
-        for raw_line in resolved.read_text(encoding="utf-8", errors="replace").splitlines():
-            line = raw_line.strip()
+        for enc in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
+            try:
+                content = resolved.read_text(encoding=enc)
+                break
+            except Exception:
+                content = ""
+        if not content:
+            continue
+        for raw_line in content.splitlines():
+            line = raw_line.lstrip("\ufeff").strip()
             if not line or line.startswith("#") or "=" not in line:
                 continue
+            if line.lower().startswith("export "):
+                line = line[7:].strip()
+            if "=" not in line:
+                continue
             key, val = line.split("=", 1)
-            key = key.strip()
+            key = key.lstrip("\ufeff").strip()
             if not key:
                 continue
             parsed = _parse_env_value(val)
             current = (os.environ.get(key) or "").strip()
-            if not current or current.upper() in ("MIO-TOKEN", "YOUR_BOT_TOKEN", "TOKEN_BOT"):
+            if not current or current.lower() in ("mio-token", "your_bot_token", "token_bot", "inserisci_token", "changeme"):
                 os.environ[key] = parsed
 
 
@@ -69,9 +83,10 @@ _load_env_files()
 
 
 def _resolve_bot_token() -> str:
+    _load_env_files()
     for var_name in ("TELEGRAM_BOT_TOKEN", "BOT_TOKEN"):
-        val = (os.environ.get(var_name) or "").strip()
-        if val and val.upper() not in ("MIO-TOKEN", "YOUR_BOT_TOKEN", "TOKEN_BOT"):
+        val = (os.environ.get(var_name) or "").strip().strip('"').strip("'")
+        if val and val.lower() not in ("mio-token", "your_bot_token", "token_bot", "inserisci_token", "changeme"):
             return val
     return ""
 
@@ -821,8 +836,9 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 def get_application() -> Application | None:
     global telegram_app, BOT_TOKEN, AUTHORIZED_IDS, BOT_PASSWORD
     _load_env_files()
-    if not BOT_TOKEN:
-        BOT_TOKEN = _resolve_bot_token()
+    resolved_tok = _resolve_bot_token()
+    if resolved_tok:
+        BOT_TOKEN = resolved_tok
     AUTHORIZED_IDS = _resolve_admin_ids()
     BOT_PASSWORD = _resolve_bot_password()
 
@@ -854,7 +870,8 @@ async def telegram_webhook(request: Request):
 if __name__ == "__main__":
     app_bot = get_application()
     if app_bot is None:
-        print("Errore: inserisci un token valido in BOT_TOKEN o TELEGRAM_BOT_TOKEN nel file .env.")
+        print("Errore: imposta BOT_TOKEN o TELEGRAM_BOT_TOKEN nel file .env (oppure nelle variabili d'ambiente) prima di avviare bot.py.")
+        print(f"Percorso .env controllato: {Path(__file__).resolve().parent / '.env'}")
     else:
         print("Bot avviato in polling...")
         app_bot.run_polling(allowed_updates=Update.ALL_TYPES)
