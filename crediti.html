@@ -250,6 +250,40 @@ const MODALITA_PAGAMENTO_DEFAULT = [
 
 let movimentiCrediti = [];
 
+function formattaDataIT(val) {
+    if (val === null || val === undefined || val === '') return '-';
+    if (val instanceof Date && !Number.isNaN(val.getTime())) {
+        const gg = String(val.getUTCDate()).padStart(2, '0');
+        const mm = String(val.getUTCMonth() + 1).padStart(2, '0');
+        const aaaa = val.getUTCFullYear();
+        return `${gg}/${mm}/${aaaa}`;
+    }
+    const s = String(val).trim();
+    if (!s || s === '-') return '-';
+    const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (iso) {
+        return `${iso[3].padStart(2, '0')}/${iso[2].padStart(2, '0')}/${iso[1]}`;
+    }
+    const it = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (it) {
+        return `${it[1].padStart(2, '0')}/${it[2].padStart(2, '0')}/${it[3]}`;
+    }
+    const d = new Date(s);
+    if (!Number.isNaN(d.getTime())) {
+        const gg = String(d.getUTCDate()).padStart(2, '0');
+        const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const aaaa = d.getUTCFullYear();
+        return `${gg}/${mm}/${aaaa}`;
+    }
+    return s;
+}
+
+function leggiDataMovimento(item) {
+    if (!item || typeof item !== 'object') return '-';
+    const raw = item.data_acquisto ?? item.dataAcquisto ?? item.data ?? item.data_saldo ?? item.created_at ?? '';
+    return formattaDataIT(raw);
+}
+
 function tornaMenu() {
     window.history.back();
 }
@@ -448,7 +482,7 @@ function renderMovimentiCrediti(items) {
         div.className = 'list-item';
         const fornitore = item.fornitore || '-';
         const modPag = item.modalita_pagamento || '-';
-        const dataAcq = item.data_acquisto || '-';
+        const dataAcq = leggiDataMovimento(item);
         const qta = Number(item.quantita || 0);
         const val = Number(item.valore || 0).toFixed(2);
         const note = item.note ? ` | Note: ${item.note}` : '';
@@ -485,7 +519,7 @@ function apriInfoCredito(id) {
             <div class="info-section-title">Generale</div>
             <div class="info-row"><div class="info-label">ID Transazione:</div><div class="info-value">#${v(item.id)}</div></div>
             <div class="info-row"><div class="info-label">Fornitore:</div><div class="info-value">${v(item.fornitore)}</div></div>
-            <div class="info-row"><div class="info-label">Data Acquisto:</div><div class="info-value">${v(item.data_acquisto)}</div></div>
+            <div class="info-row"><div class="info-label">Data Acquisto:</div><div class="info-value">${leggiDataMovimento(item)}</div></div>
             <div class="info-row"><div class="info-label">Modalità Pagamento:</div><div class="info-value">${v(item.modalita_pagamento)}</div></div>
 
             <div class="info-section-title">Importi & Crediti</div>
