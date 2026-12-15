@@ -142,12 +142,29 @@ PULSANTI_CONFIG: list[tuple[str, str, str, tuple[str, ...]]] = [
     ("Scadenza", "scadenze.html", "Scadenze", ("Scadenza", "Scadenze")),
     ("Rinnovi", "rinnovi.html", "Rinnovi", ("Rinnovi", "Nuovo Rinnovo")),
     ("Lista Rinnovi", "lista_rinnovi.html", "Lista Rinnovi", ("Lista Rinnovi", "Storico Rinnovi")),
-    ("Note", "note.html", "Note", ("Note", "Nota")),
+    ("Lista Pagamenti", "lista_pagamenti.html", "Lista Pagamenti", ("Lista Pagamenti", "Pagamenti", "Lista Rinnovi")),
     ("Tabelle", "tabelle.html", "Tabelle", ("Tabelle",)),
     ("Sicurezza", "sicurezza.html", "Sicurezza", ("Sicurezza",)),
     ("Contabilità", "contabilita.html", "Contabilità", ("Contabilità",)),
+    ("Note", "note.html", "Note", ("Note", "Nota")),
     ("Personale", "personale.html", "Area Personale", ("Personale",)),
 ]
+
+# Ordine esplicito delle righe della tastiera principale:
+# Riga 1: Nominativo | Lista | Scadenza
+# Riga 2: Rinnovi | Lista Rinnovi | Lista Pagamenti
+# Riga 3: Tabelle | Sicurezza
+# Riga 4: Contabilità | Note | Personale
+RIGHE_TASTIERA: list[tuple[str, ...]] = [
+    ("Nominativo", "Lista", "Scadenza"),
+    ("Rinnovi", "Lista Rinnovi", "Lista Pagamenti"),
+    ("Tabelle", "Sicurezza"),
+    ("Contabilità", "Note", "Personale"),
+]
+
+_PULSANTI_BY_LABEL: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
+    label: item for item in PULSANTI_CONFIG for label in (item[0],)
+}
 
 COMANDI_PAGINE: dict[str, tuple[str, str]] = {
     label: (page, etichetta) for label, page, etichetta, _ in PULSANTI_CONFIG
@@ -670,17 +687,32 @@ def build_main_keyboard(
         return KeyboardButton(label, web_app=WebAppInfo(url=_build_webapp_url(page, user_id, nome)))
 
     rows: list[list[KeyboardButton]] = []
-    current_row: list[KeyboardButton] = []
+    visti: set[str] = set()
 
+    for riga_labels in RIGHE_TASTIERA:
+        row: list[KeyboardButton] = []
+        for label in riga_labels:
+            cfg = _PULSANTI_BY_LABEL.get(label)
+            if not cfg:
+                continue
+            visti.add(label)
+            _, page, _, _ = cfg
+            if _has_module_permission(user_id, label, context):
+                row.append(_btn(label, page))
+        if row:
+            rows.append(row)
+
+    extra_row: list[KeyboardButton] = []
     for label, page, _, _ in PULSANTI_CONFIG:
+        if label in visti:
+            continue
         if _has_module_permission(user_id, label, context):
-            current_row.append(_btn(label, page))
-            if len(current_row) == 3:
-                rows.append(current_row)
-                current_row = []
-
-    if current_row:
-        rows.append(current_row)
+            extra_row.append(_btn(label, page))
+            if len(extra_row) == 3:
+                rows.append(extra_row)
+                extra_row = []
+    if extra_row:
+        rows.append(extra_row)
 
     return ReplyKeyboardMarkup(rows, resize_keyboard=True)
 
