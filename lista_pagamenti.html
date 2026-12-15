@@ -61,7 +61,6 @@ body {
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    text-decoration: none;
 }
 .nav-btn:active { opacity: 0.8; }
 .toolbar {
@@ -246,17 +245,17 @@ input:checked + .slider:before {
 }
 .btn-action {
     flex: 1;
-    min-width: 120px;
-    padding: 10px 12px;
+    min-width: 110px;
+    padding: 10px 10px;
     border: none;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
 }
 .btn-action:active { opacity: 0.85; }
 .btn-saldo {
@@ -268,15 +267,16 @@ input:checked + .slider:before {
     cursor: not-allowed;
     opacity: 0.75;
 }
-.btn-dettagli {
-    background: #3498db;
+.btn-gestisci {
+    background: #f59e0b;
     color: #ffffff;
 }
 
 .empty-state {
     text-align: center;
-    padding: 50px 20px;
+    padding: 40px 20px;
     color: var(--tg-theme-hint-color);
+    line-height: 1.5;
 }
 
 .modal-overlay {
@@ -293,7 +293,7 @@ input:checked + .slider:before {
     background: var(--tg-theme-bg-color);
     width: 100%;
     max-width: 650px;
-    max-height: 90vh;
+    max-height: 92vh;
     border-radius: 16px 16px 0 0;
     padding: 20px;
     overflow-y: auto;
@@ -302,7 +302,7 @@ input:checked + .slider:before {
     font-size: 18px;
     margin-bottom: 14px;
     padding-bottom: 10px;
-    border-bottom: 2px solid #3498db;
+    border-bottom: 2px solid #2563eb;
 }
 .form-grid {
     display: grid;
@@ -325,23 +325,32 @@ input:checked + .slider:before {
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     font-size: 14px;
-    background: #f8fafc;
+    background: #ffffff;
     color: #0f172a;
+}
+.form-group input[readonly] {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 600;
 }
 .modal-actions {
     display: flex;
-    gap: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 .modal-actions button {
     flex: 1;
+    min-width: 100px;
     padding: 11px;
     border: none;
     border-radius: 10px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
 }
 .btn-cancel { background: #e2e8f0; color: #334155; }
+.btn-save { background: #2563eb; color: #ffffff; }
+.btn-modal-saldo { background: #16a34a; color: #ffffff; }
 
 .toast {
     position: fixed;
@@ -403,7 +412,7 @@ input:checked + .slider:before {
                     <input type="checkbox" id="toggleSoloAperti">
                     <span class="slider"></span>
                 </span>
-                <span>Solo Saldo &gt; 0</span>
+                <span>Da pagare (Saldo &gt; 0)</span>
             </label>
 
             <label class="toggle-item" for="toggleAlfabetico">
@@ -419,21 +428,23 @@ input:checked + .slider:before {
 
 <div class="list-container" id="listContainer"></div>
 
-<div class="modal-overlay" id="modal-dettaglio">
+<div class="modal-overlay" id="modal-pagamento">
     <div class="modal">
-        <h3>📋 Dettaglio Pagamento</h3>
+        <h3>💳 Gestione Pagamento</h3>
         <div class="form-grid">
             <div class="form-group full"><label>Nominativo</label><input type="text" id="m-nominativo" readonly></div>
             <div class="form-group"><label>Data Rinnovo (gg/mm/aaaa)</label><input type="text" id="m-data_rinnovo" readonly></div>
             <div class="form-group"><label>Crediti Dati</label><input type="text" id="m-crediti_dati" readonly></div>
-            <div class="form-group"><label>Importo (€)</label><input type="text" id="m-importo" readonly></div>
-            <div class="form-group"><label>Acconto (€)</label><input type="text" id="m-acconto" readonly></div>
-            <div class="form-group"><label>Saldo / Resta (€)</label><input type="text" id="m-saldo_resta" readonly></div>
-            <div class="form-group"><label>Saldato (€)</label><input type="text" id="m-saldato" readonly></div>
-            <div class="form-group full"><label>Data Saldato (gg/mm/aaaa)</label><input type="text" id="m-data_saldato" readonly></div>
+            <div class="form-group"><label>Importo (€)</label><input type="number" step="0.01" id="m-importo" oninput="ricalcolaDaImporto()"></div>
+            <div class="form-group"><label>Acconto (€)</label><input type="number" step="0.01" id="m-acconto" oninput="ricalcolaDaAcconto()"></div>
+            <div class="form-group"><label>Saldo / Resta (€)</label><input type="number" step="0.01" id="m-saldo_resta" oninput="ricalcolaDaSaldo()"></div>
+            <div class="form-group"><label>Saldato (€)</label><input type="number" step="0.01" id="m-saldato"></div>
+            <div class="form-group full"><label>Data Saldato (gg/mm/aaaa)</label><input type="text" id="m-data_saldato" placeholder="gg/mm/aaaa"></div>
         </div>
         <div class="modal-actions">
-            <button type="button" class="btn-cancel" onclick="chiudiDettaglio()">Chiudi</button>
+            <button type="button" class="btn-modal-saldo" onclick="saldoDaModal()">✅ Saldo</button>
+            <button type="button" class="btn-save" onclick="salvaModificheModal()">💾 Salva</button>
+            <button type="button" class="btn-cancel" onclick="chiudiModal()">Chiudi</button>
         </div>
     </div>
 </div>
@@ -453,18 +464,36 @@ if (tg && typeof tg.expand === 'function') {
 }
 
 let pagamenti = [];
-let salvataggiLocali = {};
+let editingPagamentoId = null;
+const salvataggiLocali = {};
 
-function getUserQuerySuffix(includeAmp = false) {
-    const search = window.location.search || '';
-    if (!search || search === '?') return '';
-    const clean = search.startsWith('?') ? search.slice(1) : search;
-    return (includeAmp ? '&' : '?') + clean;
+function getHeaders(json = false) {
+    const h = {};
+    if (json) h['Content-Type'] = 'application/json';
+    if (tg && tg.initData) h['X-Telegram-Init-Data'] = tg.initData;
+    return h;
+}
+
+function getQueryStringConUtente() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.get('telegram_id') && !params.get('user_id')) {
+        const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+        if (tgUser && tgUser.id) {
+            params.set('telegram_id', String(tgUser.id));
+            params.set('user_id', String(tgUser.id));
+        } else {
+            const savedId = sessionStorage.getItem('sim_telegram_id') || localStorage.getItem('sim_telegram_id');
+            if (savedId) {
+                params.set('telegram_id', savedId);
+                params.set('user_id', savedId);
+            }
+        }
+    }
+    return params.toString();
 }
 
 function vaiA(pagina) {
-    const params = new URLSearchParams(window.location.search);
-    const qs = params.toString();
+    const qs = getQueryStringConUtente();
     window.location.href = qs ? `${pagina}?${qs}` : pagina;
 }
 
@@ -472,7 +501,7 @@ function mostraToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2200);
+    setTimeout(() => t.classList.remove('show'), 2400);
 }
 
 function parseNum(val, fallback = 0) {
@@ -520,30 +549,60 @@ function formatDataGGMMAAAA(val) {
     return s;
 }
 
+function normalizzaDataISO(val) {
+    if (!val) return '';
+    const s = String(val).trim();
+    const itMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (itMatch) return `${itMatch[3]}-${itMatch[2]}-${itMatch[1]}`;
+    const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+    return '';
+}
+
+function estraiArrayRinnovi(raw) {
+    if (Array.isArray(raw)) return raw;
+    if (raw && typeof raw === 'object') {
+        for (const k of ['righe', 'items', 'rinnovi', 'pagamenti', 'data', 'results']) {
+            if (Array.isArray(raw[k])) return raw[k];
+        }
+    }
+    return [];
+}
+
 function normalizzaRecordPagamento(r) {
     const id = r.id;
     const local = salvataggiLocali[id] || {};
 
-    const nominativo = (r.nominativo || r.nome || 'N/D').toString().trim();
+    const nominativo = (r.nominativo || r.nome || r.cliente || 'N/D').toString().trim();
     const dataRinnovo = r.data_operazione || r.data_rinnovo || r.data || '';
     const creditiDati = parseNum(r.num_credito_dato ?? r.crediti_dati ?? r.credito_dato, 0);
-    const importo = parseNum(r.importo, parseNum(r.importo_acconto, 0) + parseNum(r.importo_saldo, 0));
-    const acconto = parseNum(r.importo_acconto ?? r.acconto, 0);
 
-    let saldoResta = (r.importo_saldo !== undefined && r.importo_saldo !== null && r.importo_saldo !== '')
-        ? parseNum(r.importo_saldo, 0)
-        : (r.importo_resta !== undefined && r.importo_resta !== null && r.importo_resta !== '')
-            ? parseNum(r.importo_resta, 0)
-            : Math.max(0, Number((importo - acconto).toFixed(2)));
+    let importo = parseNum(r.importo, 0);
+    let acconto = parseNum(r.importo_acconto ?? r.acconto, 0);
+
+    let saldoResta;
+    if (r.importo_saldo !== undefined && r.importo_saldo !== null && r.importo_saldo !== '') {
+        saldoResta = parseNum(r.importo_saldo, 0);
+    } else if (r.importo_resta !== undefined && r.importo_resta !== null && r.importo_resta !== '') {
+        saldoResta = parseNum(r.importo_resta, 0);
+    } else {
+        saldoResta = Math.max(0, Number((importo - acconto).toFixed(2)));
+    }
+
+    if (importo === 0 && (acconto > 0 || saldoResta > 0)) {
+        importo = Number((acconto + saldoResta).toFixed(2));
+    }
 
     let saldato = (r.saldato !== undefined && r.saldato !== null && r.saldato !== '')
         ? parseNum(r.saldato, 0)
         : 0;
 
-    let dataSaldato = r.data_saldo || r.data_saldato || '';
+    let dataSaldato = r.data_saldato || r.data_saldo || '';
 
-    if (local.saldatoApplicato) {
-        saldoResta = 0;
+    if (local.override) {
+        importo = local.importo;
+        acconto = local.acconto;
+        saldoResta = local.saldo_resta;
         saldato = local.saldato;
         dataSaldato = local.data_saldato;
     }
@@ -563,17 +622,29 @@ function normalizzaRecordPagamento(r) {
 }
 
 async function fetchRinnovi() {
-    const suffix = getUserQuerySuffix(true) + '&nocache=' + Date.now();
-    for (const ep of ['/api/lista_rinnovi', '/api/rinnovi']) {
+    const qs = getQueryStringConUtente();
+    const sep = qs ? '&' : '?';
+    const querySuffix = (qs ? '?' + qs : '') + sep + 'nocache=' + Date.now();
+    const endpoints = [
+        '/api/lista_rinnovi',
+        '/api/rinnovi',
+        '/api/calcoli/lista'
+    ];
+    const errors = [];
+
+    for (const ep of endpoints) {
         try {
-            const res = await fetch(ep + suffix);
+            const res = await fetch(ep + querySuffix, { headers: getHeaders(false) });
             if (res.ok) {
                 const json = await res.json();
-                return Array.isArray(json) ? json : (json.items || json.rinnovi || []);
+                return estraiArrayRinnovi(json);
             }
-        } catch (_) {}
+            errors.push(`${ep}: HTTP ${res.status}`);
+        } catch (err) {
+            errors.push(`${ep}: ${err.message}`);
+        }
     }
-    throw new Error('Impossibile leggere i dati da Rinnovi');
+    throw new Error('Impossibile leggere i dati da Rinnovi (' + errors.join(' | ') + ')');
 }
 
 function popolaFiltroNominativi() {
@@ -626,15 +697,15 @@ function renderLista(items) {
     container.innerHTML = '';
 
     if (!items.length) {
-        container.innerHTML = '<div class="empty-state">Nessun pagamento trovato.</div>';
+        container.innerHTML = '<div class="empty-state">Nessun rinnovo/pagamento trovato con i filtri attivi.</div>';
         return;
     }
 
     items.forEach((p, idx) => {
         const isSaldoAperto = p.saldo_resta > 0;
         const statoHtml = isSaldoAperto
-            ? '<span class="status-pill status-open">Da saldare</span>'
-            : '<span class="status-pill status-paid">Pareggiato</span>';
+            ? '<span class="status-pill status-open">Da pagare</span>'
+            : '<span class="status-pill status-paid">Saldato</span>';
 
         const card = document.createElement('div');
         card.className = 'record-card';
@@ -684,13 +755,49 @@ function renderLista(items) {
                 <button type="button" class="btn-action btn-saldo" ${!isSaldoAperto ? 'disabled' : ''} onclick="eseguiSaldo(${p.id})">
                     ✅ Saldo
                 </button>
-                <button type="button" class="btn-action btn-dettagli" onclick="apriDettaglio(${p.id})">
-                    📋 Dettagli
+                <button type="button" class="btn-action btn-gestisci" onclick="apriGestionePagamento(${p.id})">
+                    💳 Gestisci Pagamento
                 </button>
             </div>
         `;
         container.appendChild(card);
     });
+}
+
+async function inviaAggiornamentoPagamento(id, dati) {
+    const qs = getQueryStringConUtente();
+    const queryStr = qs ? '?' + qs : '';
+    const urls = [
+        `/api/rinnovi/${id}${queryStr}`,
+        `/api/rinnovo/${id}${queryStr}`
+    ];
+    let ultimoErrore = null;
+
+    for (const url of urls) {
+        for (const method of ['PUT', 'PATCH']) {
+            try {
+                const res = await fetch(url, {
+                    method,
+                    headers: getHeaders(true),
+                    body: JSON.stringify({ dati, ...dati })
+                });
+                if (res.ok) return;
+                if (res.status === 404 || res.status === 405) {
+                    ultimoErrore = new Error(`${method} ${url} -> ${res.status}`);
+                    continue;
+                }
+                let det = `Errore salvataggio (${res.status})`;
+                try {
+                    const j = await res.json();
+                    if (j && j.detail) det = j.detail;
+                } catch (_) {}
+                throw new Error(det);
+            } catch (e) {
+                ultimoErrore = e;
+            }
+        }
+    }
+    throw ultimoErrore || new Error('Errore durante il salvataggio del pagamento');
 }
 
 async function eseguiSaldo(id) {
@@ -699,7 +806,7 @@ async function eseguiSaldo(id) {
 
     const importoDaSaldare = Number(parseNum(rec.saldo_resta, 0).toFixed(2));
     if (importoDaSaldare <= 0) {
-        mostraToast('Saldo già a 0,00 €');
+        mostraToast('Saldo già pareggiato');
         return;
     }
 
@@ -709,37 +816,27 @@ async function eseguiSaldo(id) {
     const nuovoAcconto = Number((parseNum(rec.acconto, 0) + importoDaSaldare).toFixed(2));
 
     const payloadDati = {
+        importo: rec.importo,
+        importo_acconto: nuovoAcconto,
         importo_saldo: 0,
         importo_resta: 0,
         saldato: nuovoSaldato,
-        importo_acconto: nuovoAcconto,
         data_saldo: dataSaldatoISO,
         data_saldato: dataSaldatoIT
     };
 
     try {
-        const res = await fetch(`/api/rinnovi/${id}` + getUserQuerySuffix(false), {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ dati: payloadDati, ...payloadDati })
-        });
-        if (!res.ok) {
-            let errMsg = `Errore salvataggio saldo (${res.status})`;
-            try {
-                const errJson = await res.json();
-                if (errJson && errJson.detail) errMsg = errJson.detail;
-            } catch (_) {}
-            throw new Error(errMsg);
-        }
-
+        await inviaAggiornamentoPagamento(id, payloadDati);
         salvataggiLocali[id] = {
-            saldatoApplicato: true,
+            override: true,
+            importo: rec.importo,
+            acconto: nuovoAcconto,
+            saldo_resta: 0,
             saldato: nuovoSaldato,
             data_saldato: dataSaldatoIT
         };
-
         await caricaDati();
-        mostraToast(`Saldo pareggiato (${formatEuro(importoDaSaldare)}) il ${dataSaldatoIT}`);
+        mostraToast(`Saldato ${formatEuro(importoDaSaldare)} il ${dataSaldatoIT}`);
     } catch (e) {
         if (tg && typeof tg.showPopup === 'function') {
             tg.showPopup({ title: '❌ Errore', message: e.message });
@@ -749,22 +846,107 @@ async function eseguiSaldo(id) {
     }
 }
 
-function apriDettaglio(id) {
+function apriGestionePagamento(id) {
     const rec = pagamenti.find(x => Number(x.id) === Number(id));
     if (!rec) return;
+    editingPagamentoId = id;
     document.getElementById('m-nominativo').value = rec.nominativo;
     document.getElementById('m-data_rinnovo').value = rec.data_rinnovo_fmt;
     document.getElementById('m-crediti_dati').value = String(rec.crediti_dati);
-    document.getElementById('m-importo').value = formatEuro(rec.importo);
-    document.getElementById('m-acconto').value = formatEuro(rec.acconto);
-    document.getElementById('m-saldo_resta').value = formatEuro(rec.saldo_resta);
-    document.getElementById('m-saldato').value = formatEuro(rec.saldato);
-    document.getElementById('m-data_saldato').value = rec.data_saldato;
-    document.getElementById('modal-dettaglio').classList.add('active');
+    document.getElementById('m-importo').value = rec.importo.toFixed(2);
+    document.getElementById('m-acconto').value = rec.acconto.toFixed(2);
+    document.getElementById('m-saldo_resta').value = rec.saldo_resta.toFixed(2);
+    document.getElementById('m-saldato').value = rec.saldato.toFixed(2);
+    document.getElementById('m-data_saldato').value = rec.data_saldato !== '-' ? rec.data_saldato : '';
+    document.getElementById('modal-pagamento').classList.add('active');
 }
 
-function chiudiDettaglio() {
-    document.getElementById('modal-dettaglio').classList.remove('active');
+function chiudiModal() {
+    document.getElementById('modal-pagamento').classList.remove('active');
+    editingPagamentoId = null;
+}
+
+function ricalcolaDaImporto() {
+    const imp = parseNum(document.getElementById('m-importo').value, 0);
+    const acc = parseNum(document.getElementById('m-acconto').value, 0);
+    document.getElementById('m-saldo_resta').value = Math.max(0, Number((imp - acc).toFixed(2))).toFixed(2);
+}
+
+function ricalcolaDaAcconto() {
+    const imp = parseNum(document.getElementById('m-importo').value, 0);
+    const acc = parseNum(document.getElementById('m-acconto').value, 0);
+    document.getElementById('m-saldo_resta').value = Math.max(0, Number((imp - acc).toFixed(2))).toFixed(2);
+}
+
+function ricalcolaDaSaldo() {
+    const acc = parseNum(document.getElementById('m-acconto').value, 0);
+    const salRes = parseNum(document.getElementById('m-saldo_resta').value, 0);
+    document.getElementById('m-importo').value = Number((acc + salRes).toFixed(2)).toFixed(2);
+}
+
+async function saldoDaModal() {
+    if (!editingPagamentoId) return;
+    const rec = pagamenti.find(x => Number(x.id) === Number(editingPagamentoId));
+    if (!rec) return;
+
+    const residuoAttuale = Number(parseNum(document.getElementById('m-saldo_resta').value, rec.saldo_resta).toFixed(2));
+    const dataOggiIT = dataSistemaGGMMAAAA();
+    const saldatoAttuale = parseNum(document.getElementById('m-saldato').value, rec.saldato);
+    const accontoAttuale = parseNum(document.getElementById('m-acconto').value, rec.acconto);
+
+    const nuovoSaldato = Number((saldatoAttuale + Math.max(0, residuoAttuale)).toFixed(2));
+    const nuovoAcconto = Number((accontoAttuale + Math.max(0, residuoAttuale)).toFixed(2));
+
+    document.getElementById('m-saldo_resta').value = '0.00';
+    document.getElementById('m-saldato').value = nuovoSaldato.toFixed(2);
+    document.getElementById('m-acconto').value = nuovoAcconto.toFixed(2);
+    document.getElementById('m-data_saldato').value = dataOggiIT;
+
+    await salvaModificheModal();
+}
+
+async function salvaModificheModal() {
+    if (!editingPagamentoId) return;
+    const id = editingPagamentoId;
+
+    const importo = Number(parseNum(document.getElementById('m-importo').value, 0).toFixed(2));
+    const acconto = Number(parseNum(document.getElementById('m-acconto').value, 0).toFixed(2));
+    const saldoResta = Number(parseNum(document.getElementById('m-saldo_resta').value, 0).toFixed(2));
+    const saldato = Number(parseNum(document.getElementById('m-saldato').value, 0).toFixed(2));
+    const dataSaldatoRaw = document.getElementById('m-data_saldato').value.trim();
+    const dataSaldatoIT = dataSaldatoRaw ? formatDataGGMMAAAA(dataSaldatoRaw) : '';
+    const dataSaldatoISO = dataSaldatoRaw ? normalizzaDataISO(dataSaldatoRaw) : '';
+
+    const payloadDati = {
+        importo,
+        importo_acconto: acconto,
+        importo_saldo: saldoResta,
+        importo_resta: saldoResta,
+        saldato,
+        data_saldato: dataSaldatoIT || null,
+        data_saldo: dataSaldatoISO || null
+    };
+
+    try {
+        await inviaAggiornamentoPagamento(id, payloadDati);
+        salvataggiLocali[id] = {
+            override: true,
+            importo,
+            acconto,
+            saldo_resta: saldoResta,
+            saldato,
+            data_saldato: dataSaldatoIT || '-'
+        };
+        chiudiModal();
+        await caricaDati();
+        mostraToast('Pagamento aggiornato');
+    } catch (e) {
+        if (tg && typeof tg.showPopup === 'function') {
+            tg.showPopup({ title: '❌ Errore', message: e.message });
+        } else {
+            alert('❌ ' + e.message);
+        }
+    }
 }
 
 function escapeHtml(str) {
@@ -796,8 +978,8 @@ async function init() {
 document.getElementById('searchSelect').addEventListener('change', applicaFiltri);
 document.getElementById('toggleSoloAperti').addEventListener('change', applicaFiltri);
 document.getElementById('toggleAlfabetico').addEventListener('change', applicaFiltri);
-document.getElementById('modal-dettaglio').addEventListener('click', (e) => {
-    if (e.target.id === 'modal-dettaglio') chiudiDettaglio();
+document.getElementById('modal-pagamento').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-pagamento') chiudiModal();
 });
 
 init();
