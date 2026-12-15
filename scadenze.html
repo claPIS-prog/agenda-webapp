@@ -435,6 +435,31 @@
     return [];
   }
 
+  function formattaDataIT(val) {
+    if (val === null || val === undefined || val === "") return "-";
+    if (val instanceof Date && !Number.isNaN(val.getTime())) {
+      const gg = String(val.getDate()).padStart(2, "0");
+      const mm = String(val.getMonth() + 1).padStart(2, "0");
+      const aaaa = val.getFullYear();
+      return `${gg}/${mm}/${aaaa}`;
+    }
+    const s = String(val).trim();
+    if (!s || s === "-") return "-";
+    const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (iso) {
+      return `${iso[3].padStart(2, "0")}/${iso[2].padStart(2, "0")}/${iso[1]}`;
+    }
+    const it = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (it) {
+      return `${it[1].padStart(2, "0")}/${it[2].padStart(2, "0")}/${it[3]}`;
+    }
+    const parsed = parseData(s);
+    if (parsed) {
+      return formattaDataIT(parsed);
+    }
+    return s;
+  }
+
   function parseData(str) {
     if (!str) return null;
     const s = String(str).trim();
@@ -602,7 +627,6 @@
       return nomeVal.includes(q);
     });
 
-    // Se il filtro è "tutti" e non trova nulla, mostra comunque tutto
     if (filtroPeriodoCorrente === "tutti" && filtrati.length === 0 && tutteScadenze.length > 0) {
       filtrati = tutteScadenze.slice();
     }
@@ -959,64 +983,69 @@
     nascondiBanner();
     const box = document.getElementById("listaScadenze");
     box.innerHTML = '<div class="empty-box">Caricamento scadenze...</div>';
-
-    let rinnoviList = [];
-    for (const urlRinn of ["/api/rinnovi", "/api/calcoli?tipo=Rinnovo"]) {
-      try {
-        const resR = await fetch(urlRinn, { headers: getAuthHeaders() });
-        if (!resR.ok) continue;
-        const jsonR = await resR.json();
-        const arrR = estraiArray(jsonR);
-        if (arrR.length > 0) {
-          rinnoviList = arrR;
-          break;
-        }
-      } catch (e) {}
-    }
-
-    mappaRinnoviPerNominativo = {};
-    rinnoviList.forEach((r) => {
-      const k = normalizzaChiaveNome(leggiNome(r));
-      if (!k) return;
-      if (!mappaRinnoviPerNominativo[k]) {
-        mappaRinnoviPerNominativo[k] = r;
+    try {
+      let rinnoviList = [];
+      for (const urlRinn of ["/api/rinnovi", "/api/calcoli?tipo=Rinnovo"]) {
+        try {
+          const resR = await fetch(urlRinn, { headers: getAuthHeaders() });
+          if (!resR.ok) continue;
+          const jsonR = await resR.json();
+          const arrR = estraiArray(jsonR);
+          if (arrR.length > 0) {
+            rinnoviList = arrR;
+            break;
+          }
+        } catch (e) {}
       }
-    });
 
-    let grezze = [];
-    for (const url of ["/api/scadenze", "/api/contatti", "/api/nominativi"]) {
-      try {
-        const res = await fetch(url, { headers: getAuthHeaders() });
-        if (!res.ok) continue;
-        const json = await res.json();
-        const arr = estraiArray(json);
-        if (arr.length > 0) {
-          grezze = arr;
-          break;
+      mappaRinnoviPerNominativo = {};
+      rinnoviList.forEach((r) => {
+        const k = normalizzaChiaveNome(leggiNome(r));
+        if (!k) return;
+        if (!mappaRinnoviPerNominativo[k]) {
+          mappaRinnoviPerNominativo[k] = r;
         }
-      } catch (e) {}
+      });
+
+      let grezze = [];
+      for (const url of ["/api/scadenze", "/api/contatti", "/api/nominativi"]) {
+        try {
+          const res = await fetch(url, { headers: getAuthHeaders() });
+          if (!res.ok) continue;
+          const json = await res.json();
+          const arr = estraiArray(json);
+          if (arr.length > 0) {
+            grezze = arr;
+            break;
+          }
+        } catch (e) {}
+      }
+
+      await caricaNominativiPerRicerca(grezze);
+
+      const soloConScadenza = grezze.filter((it) => {
+        const scad = it.data_fine || it.scadenza || it.data_scadenza || "";
+        if (!String(scad).trim()) return false;
+        return true;
+      });
+
+      soloConScadenza.sort((a, b) => {
+        const da = parseData(a.data_fine || a.scadenza || a.data_scadenza);
+        const db = parseData(b.data_fine || b.scadenza || b.data_scadenza);
+        if (!da && !db) return 0;
+        if (!da) return 1;
+        if (!db) return -1;
+        return da.getTime() - db.getTime();
+      });
+
+      tutteScadenze = soloConScadenza;
+      applicaFiltri();
+    } catch (err) {
+      console.error("Errore caricamento scadenze:", err);
+      tutteScadenze = [];
+      applicaFiltri();
+      mostraBanner("Errore durante il caricamento delle scadenze. Verifica server e connessione.", false);
     }
-
-    await caricaNominativiPerRicerca(grezze);
-
-    const soloConScadenza = grezze.filter((it) => {
-      const scad = it.data_fine || it.scadenza || it.data_scadenza || "";
-      if (!String(scad).trim()) return false;
-      // Mostra tutte le scadenze (non filtrare quelle rinnovate in anticipo)
-      return true;
-    });
-
-    soloConScadenza.sort((a, b) => {
-      const da = parseData(a.data_fine || a.scadenza || a.data_scadenza);
-      const db = parseData(b.data_fine || b.scadenza || b.data_scadenza);
-      if (!da && !db) return 0;
-      if (!da) return 1;
-      if (!db) return -1;
-      return da.getTime() - db.getTime();
-    });
-
-    tutteScadenze = soloConScadenza;
-    applicaFiltri();
   }
 
   caricaScadenze();
