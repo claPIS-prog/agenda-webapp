@@ -481,30 +481,31 @@ function formattaValoreCrediti(val) {
     return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '');
 }
 
-function parseDataToTimestamp(val) {
+function dataToIso(val) {
     const s = String(val ?? '').trim();
-    if (!s || s === '-') return 0;
+    if (!s || s === '-') return '';
     const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-    if (iso) return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+    if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
     const it = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-    if (it) return Date.UTC(Number(it[3]), Number(it[2]) - 1, Number(it[1]));
-    return 0;
+    if (it) return `${it[3]}-${it[2].padStart(2, '0')}-${it[1].padStart(2, '0')}`;
+    return s.slice(0, 10);
+}
+
+function parseDataToTimestamp(val) {
+    const iso = dataToIso(val);
+    const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return 0;
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
 function formattaDataSecondoScelta(val) {
     const s = String(val ?? '').trim();
     if (!s || s === '-') return '-';
     const fmt = (document.getElementById('date-format-select')?.value || 'gg/mm/aaaa');
-    let y = '', m = '', d = '';
-    const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-    if (iso) {
-        y = iso[1]; m = iso[2].padStart(2, '0'); d = iso[3].padStart(2, '0');
-    } else {
-        const it = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-        if (it) { d = it[1].padStart(2, '0'); m = it[2].padStart(2, '0'); y = it[3]; }
-        else return s;
-    }
-    return fmt === 'aaaa-mm-gg' ? `${y}-${m}-${d}` : `${d}/${m}/${y}`;
+    const iso = dataToIso(s);
+    const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return s;
+    return fmt === 'aaaa-mm-gg' ? `${m[1]}-${m[2]}-${m[3]}` : `${m[3]}/${m[2]}/${m[1]}`;
 }
 
 function onSortChange(mode) {
@@ -533,6 +534,42 @@ function ordinaRecordDettaglio(records) {
         arr.sort((a, b) => String(a.nominativo || '').trim().localeCompare(String(b.nominativo || '').trim(), 'it', { sensitivity: 'base' }));
     }
     return arr;
+}
+
+function getFiltriAttivi() {
+    return {
+        nominativo: document.getElementById('filter-nominativo').value.trim(),
+        tipo: document.getElementById('filter-tipo').value.trim().toLowerCase(),
+        reseller: document.getElementById('filter-reseller').value.trim(),
+        procuratore: document.getElementById('filter-procuratore').value.trim(),
+        dataDa: dataToIso(document.getElementById('filter-data-da').value),
+        dataA: dataToIso(document.getElementById('filter-data-a').value)
+    };
+}
+
+function applicaFiltriLocali(records, filtri) {
+    const nomL = (filtri.nominativo || '').toLowerCase();
+    const tipoL = (filtri.tipo || '').toLowerCase();
+    const resL = (filtri.reseller || '').toLowerCase();
+    const procL = (filtri.procuratore || '').toLowerCase();
+    const da = filtri.dataDa || '';
+    const a = filtri.dataA || '';
+
+    return (records || []).filter(r => {
+        const nomVal = String(r.nominativo || '').trim().toLowerCase();
+        const tipoVal = String(r.tipo || 'nuovo').trim().toLowerCase();
+        const resVal = String(r.reseller || '').trim().toLowerCase();
+        const procVal = String(r.procuratore || '').trim().toLowerCase();
+        const isoRiga = dataToIso(r.data_operazione || r.data || '');
+
+        if (nomL && nomVal !== nomL) return false;
+        if (tipoL && tipoVal !== tipoL) return false;
+        if (resL && resVal !== resL && !resVal.includes(resL)) return false;
+        if (procL && procVal !== procL && !procVal.includes(procL)) return false;
+        if (da && isoRiga && isoRiga < da) return false;
+        if (a && isoRiga && isoRiga > a) return false;
+        return true;
+    });
 }
 
 function popolaSelectUnici(selectId, valori) {
@@ -581,7 +618,7 @@ async function caricaOpzioniFiltri() {
     }
 }
 
-function calcolaRiepilogoDaRighe(records, datiApi) {
+function calcolaRiepilogoDaRighe(records) {
     let nuovi = 0, rinnovi = 0, omaggi = 0;
     let importoNuovi = 0, importoRinnovi = 0, importoOmaggi = 0;
     let creditiDati = 0, creditiOmaggi = 0, creditiDaSaldare = 0, creditiSaldati = 0;
@@ -615,54 +652,56 @@ function calcolaRiepilogoDaRighe(records, datiApi) {
         creditiSaldati += saldoCred;
     });
 
-    const hasFilters = Boolean(
-        document.getElementById('filter-nominativo').value ||
-        document.getElementById('filter-tipo').value ||
-        document.getElementById('filter-reseller').value ||
-        document.getElementById('filter-procuratore').value ||
-        document.getElementById('filter-data-da').value ||
-        document.getElementById('filter-data-a').value
-    );
-
-    const finalNuovi = (!hasFilters && datiApi && datiApi.nuovi !== undefined) ? toNumCalcoli(datiApi.nuovi, nuovi) : nuovi;
-    const finalRinnovi = (!hasFilters && datiApi && datiApi.rinnovi !== undefined) ? toNumCalcoli(datiApi.rinnovi, rinnovi) : rinnovi;
-    const finalOmaggi = (!hasFilters && datiApi && datiApi.omaggi !== undefined) ? toNumCalcoli(datiApi.omaggi, omaggi) : omaggi;
-    const finalImpNuovi = (!hasFilters && datiApi && datiApi.importo_nuovi !== undefined) ? toNumCalcoli(datiApi.importo_nuovi, importoNuovi) : importoNuovi;
-    const finalImpRinnovi = (!hasFilters && datiApi && datiApi.importo_rinnovi !== undefined) ? toNumCalcoli(datiApi.importo_rinnovi, importoRinnovi) : importoRinnovi;
-    const finalImpOmaggi = (!hasFilters && datiApi && datiApi.importo_omaggi !== undefined) ? toNumCalcoli(datiApi.importo_omaggi, importoOmaggi) : importoOmaggi;
-    const finalCredDati = (!hasFilters && datiApi && datiApi.crediti_dati !== undefined) ? toNumCalcoli(datiApi.crediti_dati, creditiDati) : creditiDati;
-    const finalCredOmaggi = (!hasFilters && datiApi && datiApi.crediti_omaggi !== undefined) ? toNumCalcoli(datiApi.crediti_omaggi, creditiOmaggi) : creditiOmaggi;
-    const finalCredDaSaldare = (!hasFilters && datiApi && datiApi.crediti_da_saldare !== undefined) ? toNumCalcoli(datiApi.crediti_da_saldare, creditiDaSaldare) : creditiDaSaldare;
-    const finalCredSaldati = (!hasFilters && datiApi && datiApi.crediti_saldati !== undefined) ? toNumCalcoli(datiApi.crediti_saldati, creditiSaldati) : creditiSaldati;
-    const finalTotCrediti = (!hasFilters && datiApi && datiApi.totale_crediti !== undefined)
-        ? toNumCalcoli(datiApi.totale_crediti, finalCredDati + finalCredOmaggi + finalCredSaldati)
-        : (finalCredDati + finalCredOmaggi + finalCredSaldati);
-
     return {
-        nuovi: finalNuovi, rinnovi: finalRinnovi, omaggi: finalOmaggi,
-        importoNuovi: finalImpNuovi, importoRinnovi: finalImpRinnovi, importoOmaggi: finalImpOmaggi,
-        creditiDati: finalCredDati, creditiOmaggi: finalCredOmaggi,
-        creditiDaSaldare: finalCredDaSaldare, creditiSaldati: finalCredSaldati,
-        totaleCrediti: finalTotCrediti
+        nuovi, rinnovi, omaggi,
+        importoNuovi, importoRinnovi, importoOmaggi,
+        creditiDati, creditiOmaggi, creditiDaSaldare, creditiSaldati,
+        totaleCrediti: creditiDati + creditiOmaggi + creditiSaldati
     };
 }
 
+function aggiornaVistaConFiltri() {
+    const filtri = getFiltriAttivi();
+    const filtrate = applicaFiltriLocali(allRecords, filtri);
+    const calc = calcolaRiepilogoDaRighe(filtrate);
+
+    if (calc.nuovi > 0 || calc.rinnovi > 0 || calc.omaggi > 0) {
+        document.getElementById('nominativi-section').style.display = 'block';
+        document.getElementById('count-nuovi').textContent = `n.${calc.nuovi}`;
+        document.getElementById('count-rinnovi').textContent = `n.${calc.rinnovi}`;
+        document.getElementById('count-omaggi').textContent = `n.${calc.omaggi}`;
+    } else {
+        document.getElementById('nominativi-section').style.display = 'none';
+    }
+
+    const totalePagamenti = calc.importoNuovi + calc.importoRinnovi + calc.importoOmaggi;
+    document.getElementById('summary-section').style.display = 'block';
+    document.getElementById('importo-nuovi').textContent = `€ ${calc.importoNuovi.toFixed(2)}`;
+    document.getElementById('importo-rinnovi').textContent = `€ ${calc.importoRinnovi.toFixed(2)}`;
+    document.getElementById('importo-omaggi').textContent = `€ ${calc.importoOmaggi.toFixed(2)}`;
+    document.getElementById('crediti-dati').textContent = formattaValoreCrediti(calc.creditiDati);
+    document.getElementById('crediti-omaggi').textContent = formattaValoreCrediti(calc.creditiOmaggi);
+    document.getElementById('crediti-da-saldare').textContent = formattaValoreCrediti(calc.creditiDaSaldare);
+    document.getElementById('crediti-saldati').textContent = formattaValoreCrediti(calc.creditiSaldati);
+    document.getElementById('totale-pagamenti').textContent = `€ ${totalePagamenti.toFixed(2)}`;
+    document.getElementById('totale-crediti').textContent = `Nr. ${formattaValoreCrediti(calc.totaleCrediti)}`;
+
+    if (dettaglioRinnovatiAperto) {
+        renderDettaglioRinnovati(filtrate);
+    }
+}
+
 async function caricaDati() {
-    const nominativo = document.getElementById('filter-nominativo').value;
-    const tipo = document.getElementById('filter-tipo').value;
-    const reseller = document.getElementById('filter-reseller').value;
-    const procuratore = document.getElementById('filter-procuratore').value;
-    const dataDa = document.getElementById('filter-data-da').value;
-    const dataA = document.getElementById('filter-data-a').value;
+    const filtri = getFiltriAttivi();
 
     try {
         const params = new URLSearchParams(getQueryUtente());
-        if (nominativo) params.set('nominativo', nominativo);
-        if (tipo) params.set('tipo', tipo);
-        if (reseller) params.set('reseller', reseller);
-        if (procuratore) params.set('procuratore', procuratore);
-        if (dataDa) params.set('data_da', dataDa);
-        if (dataA) params.set('data_a', dataA);
+        if (filtri.nominativo) params.set('nominativo', filtri.nominativo);
+        if (filtri.tipo) params.set('tipo', filtri.tipo);
+        if (filtri.reseller) params.set('reseller', filtri.reseller);
+        if (filtri.procuratore) params.set('procuratore', filtri.procuratore);
+        if (filtri.dataDa) params.set('data_da', filtri.dataDa);
+        if (filtri.dataA) params.set('data_a', filtri.dataA);
         params.set('nocache', String(Date.now()));
 
         const res = await fetch('/api/calcoli?' + params.toString(), { headers: getAuthHeaders() });
@@ -671,8 +710,13 @@ async function caricaDati() {
         const dati = await res.json();
         allRecords = dati.righe || dati.items || [];
 
-        aggiornaRiepilogo(dati, allRecords);
-        if (dettaglioRinnovatiAperto) renderDettaglioRinnovati(allRecords);
+        // Integra eventuali opzioni Reseller/Procuratore presenti solo nelle righe di calcoli
+        const selRes = document.getElementById('filter-reseller');
+        const selProc = document.getElementById('filter-procuratore');
+        popolaSelectUnici('filter-reseller', Array.from(selRes.options).map(o => o.value).concat(allRecords.map(r => r.reseller)));
+        popolaSelectUnici('filter-procuratore', Array.from(selProc.options).map(o => o.value).concat(allRecords.map(r => r.procuratore)));
+
+        aggiornaVistaConFiltri();
     } catch (e) {
         const panel = document.getElementById('rinnovati-exploded-panel');
         const listBox = document.getElementById('rinnovati-list-container');
@@ -693,29 +737,6 @@ function resetFiltri() {
     caricaDati();
 }
 
-function aggiornaRiepilogo(dati, records) {
-    const calc = calcolaRiepilogoDaRighe(records || [], dati || {});
-    if (calc.nuovi > 0 || calc.rinnovi > 0 || calc.omaggi > 0) {
-        document.getElementById('nominativi-section').style.display = 'block';
-        document.getElementById('count-nuovi').textContent = `n.${calc.nuovi}`;
-        document.getElementById('count-rinnovi').textContent = `n.${calc.rinnovi}`;
-        document.getElementById('count-omaggi').textContent = `n.${calc.omaggi}`;
-    } else {
-        document.getElementById('nominativi-section').style.display = 'none';
-    }
-    const totalePagamenti = calc.importoNuovi + calc.importoRinnovi + calc.importoOmaggi;
-    document.getElementById('summary-section').style.display = 'block';
-    document.getElementById('importo-nuovi').textContent = `€ ${calc.importoNuovi.toFixed(2)}`;
-    document.getElementById('importo-rinnovi').textContent = `€ ${calc.importoRinnovi.toFixed(2)}`;
-    document.getElementById('importo-omaggi').textContent = `€ ${calc.importoOmaggi.toFixed(2)}`;
-    document.getElementById('crediti-dati').textContent = formattaValoreCrediti(calc.creditiDati);
-    document.getElementById('crediti-omaggi').textContent = formattaValoreCrediti(calc.creditiOmaggi);
-    document.getElementById('crediti-da-saldare').textContent = formattaValoreCrediti(calc.creditiDaSaldare);
-    document.getElementById('crediti-saldati').textContent = formattaValoreCrediti(calc.creditiSaldati);
-    document.getElementById('totale-pagamenti').textContent = `€ ${totalePagamenti.toFixed(2)}`;
-    document.getElementById('totale-crediti').textContent = `Nr. ${formattaValoreCrediti(calc.totaleCrediti)}`;
-}
-
 function getBadgeInfo(tipoRaw) {
     const tipo = String(tipoRaw || 'nuovo').trim().toLowerCase();
     if (tipo === 'rinnovo') return { cssClass: 'badge-rinnovo', label: 'RINNOVO' };
@@ -726,9 +747,10 @@ function getBadgeInfo(tipoRaw) {
 function renderDettaglioRinnovati(records) {
     const listBox = document.getElementById('rinnovati-list-container');
     if (!listBox) return;
-    const elenco = ordinaRecordDettaglio(records || []);
+    const filtrate = applicaFiltriLocali(records || [], getFiltriAttivi());
+    const elenco = ordinaRecordDettaglio(filtrate);
     if (!elenco.length) {
-        listBox.innerHTML = '<div class="rinnovati-empty">Nessun nominativo trovato.</div>';
+        listBox.innerHTML = '<div class="rinnovati-empty">Nessun nominativo trovato con i filtri selezionati.</div>';
         return;
     }
 
@@ -777,7 +799,10 @@ function toggleDettaglioRinnovati() {
 }
 
 for (const id of ['filter-nominativo', 'filter-tipo', 'filter-reseller', 'filter-procuratore', 'filter-data-da', 'filter-data-a']) {
-    document.getElementById(id).addEventListener('change', caricaDati);
+    document.getElementById(id).addEventListener('change', () => {
+        aggiornaVistaConFiltri();
+        caricaDati();
+    });
 }
 
 caricaOpzioniFiltri().then(caricaDati);
