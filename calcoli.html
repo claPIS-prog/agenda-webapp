@@ -470,6 +470,15 @@ function escapeHtml(val) {
         .replace(/"/g, '&quot;');
 }
 
+function estraiCampo(obj, chiavi) {
+    if (!obj) return '';
+    for (const k of chiavi) {
+        const v = obj[k];
+        if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+    }
+    return '';
+}
+
 function toNumCalcoli(val, fallback = 0) {
     if (val === undefined || val === null || String(val).trim() === '') return fallback;
     const n = Number(String(val).replace(',', '.').trim());
@@ -556,10 +565,10 @@ function applicaFiltriLocali(records, filtri) {
     const a = filtri.dataA || '';
 
     return (records || []).filter(r => {
-        const nomVal = String(r.nominativo || '').trim().toLowerCase();
+        const nomVal = estraiCampo(r, ['nominativo', 'nome', 'cliente']).toLowerCase();
         const tipoVal = String(r.tipo || 'nuovo').trim().toLowerCase();
-        const resVal = String(r.reseller || '').trim().toLowerCase();
-        const procVal = String(r.procuratore || '').trim().toLowerCase();
+        const resVal = estraiCampo(r, ['reseller', 'reseller_nome', 'nome_reseller', 'rivenditore', 'agente']).toLowerCase();
+        const procVal = estraiCampo(r, ['procuratore', 'procuratore_nome', 'nome_procuratore', 'referente']).toLowerCase();
         const isoRiga = dataToIso(r.data_operazione || r.data || '');
 
         if (nomL && nomVal !== nomL) return false;
@@ -598,9 +607,9 @@ async function caricaOpzioniFiltri() {
         if (res.ok) {
             const data = await res.json();
             allNominativi = Array.isArray(data) ? data : (data.items || data.righe || []);
-            popolaSelectUnici('filter-nominativo', allNominativi.map(n => n.nominativo));
-            popolaSelectUnici('filter-reseller', allNominativi.map(n => n.reseller));
-            popolaSelectUnici('filter-procuratore', allNominativi.map(n => n.procuratore));
+            popolaSelectUnici('filter-nominativo', allNominativi.map(n => estraiCampo(n, ['nominativo', 'nome', 'cliente'])));
+            popolaSelectUnici('filter-reseller', allNominativi.map(n => estraiCampo(n, ['reseller', 'reseller_nome', 'nome_reseller', 'rivenditore', 'agente'])));
+            popolaSelectUnici('filter-procuratore', allNominativi.map(n => estraiCampo(n, ['procuratore', 'procuratore_nome', 'nome_procuratore', 'referente'])));
         }
     } catch (e) { console.error('Errore nominativi:', e); }
 
@@ -710,11 +719,10 @@ async function caricaDati() {
         const dati = await res.json();
         allRecords = dati.righe || dati.items || [];
 
-        // Integra eventuali opzioni Reseller/Procuratore presenti solo nelle righe di calcoli
         const selRes = document.getElementById('filter-reseller');
         const selProc = document.getElementById('filter-procuratore');
-        popolaSelectUnici('filter-reseller', Array.from(selRes.options).map(o => o.value).concat(allRecords.map(r => r.reseller)));
-        popolaSelectUnici('filter-procuratore', Array.from(selProc.options).map(o => o.value).concat(allRecords.map(r => r.procuratore)));
+        popolaSelectUnici('filter-reseller', Array.from(selRes.options).map(o => o.value).concat(allRecords.map(r => estraiCampo(r, ['reseller', 'reseller_nome', 'nome_reseller', 'rivenditore', 'agente']))));
+        popolaSelectUnici('filter-procuratore', Array.from(selProc.options).map(o => o.value).concat(allRecords.map(r => estraiCampo(r, ['procuratore', 'procuratore_nome', 'nome_procuratore', 'referente']))));
 
         aggiornaVistaConFiltri();
     } catch (e) {
@@ -760,8 +768,8 @@ function renderDettaglioRinnovati(records) {
         const dataOp = formattaDataSecondoScelta(r.data_operazione || r.data || '-');
         const scad = formattaDataSecondoScelta(r.scadenza || '-');
         const pag = r.metodo_pagamento || '-';
-        const res = r.reseller || '-';
-        const proc = r.procuratore || '-';
+        const res = estraiCampo(r, ['reseller', 'reseller_nome', 'nome_reseller', 'rivenditore', 'agente']) || '-';
+        const proc = estraiCampo(r, ['procuratore', 'procuratore_nome', 'nome_procuratore', 'referente']) || '-';
         const credRich = r.credito_richiesto ?? r.num_credito_rich ?? 0;
         const credDato = r.credito_dato ?? r.num_credito_dato ?? 0;
         const badge = getBadgeInfo(r.tipo);
