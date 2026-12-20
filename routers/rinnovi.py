@@ -50,6 +50,77 @@ def _parse_data(val):
     return None
 
 
+def _sincronizza_calcoli_da_rinnovo(cur, dati: dict, nominativo: str, rinnovo_id: int | None):
+    cur.execute("SELECT to_regclass('public.calcoli') AS tab")
+    tab_row = cur.fetchone()
+    tab_exists = bool(tab_row and (tab_row["tab"] if isinstance(tab_row, dict) else tab_row[0]))
+    if not tab_exists:
+        return
+
+    for col, typ in [
+        ("nominativo", "TEXT"),
+        ("tipo", "TEXT"),
+        ("data", "TEXT"),
+        ("data_operazione", "TEXT"),
+        ("scadenza", "TEXT"),
+        ("importo", "REAL DEFAULT 0"),
+        ("importo_acconto", "REAL DEFAULT 0"),
+        ("importo_saldo", "REAL DEFAULT 0"),
+        ("importo_resta", "REAL DEFAULT 0"),
+        ("metodo_pagamento", "TEXT"),
+        ("numeraz_trans_crediti", "TEXT"),
+        ("credito_richiesto", "REAL DEFAULT 0"),
+        ("credito_dato", "REAL DEFAULT 0"),
+        ("credito_resta", "REAL DEFAULT 0"),
+        ("rinnovo_id", "INTEGER"),
+    ]:
+        try:
+            cur.execute(f"ALTER TABLE calcoli ADD COLUMN IF NOT EXISTS {col} {typ}")
+        except Exception:
+            pass
+
+    tipo = (dati.get("tipo") or "rinnovo").strip().lower()
+    data_op = (dati.get("data_operazione") or dati.get("data") or "").strip()
+    scadenza = (dati.get("scadenza") or "").strip()
+    metodo = (dati.get("metodo_pagamento") or dati.get("pagamento") or dati.get("modalita_pagamento") or "").strip()
+    note = (dati.get("note") or "").strip()
+
+    importo = dati.get("importo")
+    if importo in (None, ""):
+        importo = dati.get("importo_acconto") or dati.get("importo_saldo") or 0
+    importo_acconto = dati.get("importo_acconto") if dati.get("importo_acconto") not in (None, "") else importo
+    importo_saldo = dati.get("importo_saldo") if dati.get("importo_saldo") not in (None, "") else 0
+    importo_resta = dati.get("importo_resta") if dati.get("importo_resta") not in (None, "") else importo_saldo
+
+    cred_rich = dati.get("credito_richiesto") if dati.get("credito_richiesto") not in (None, "") else (dati.get("num_credito_rich") or 0)
+    cred_dato = dati.get("credito_dato") if dati.get("credito_dato") not in (None, "") else (dati.get("num_credito_dato") or 0)
+    cred_resta = dati.get("credito_resta") if dati.get("credito_resta") not in (None, "") else (dati.get("num_credito_dare") or 0)
+    num_trans = dati.get("numeraz_trans_crediti") or dati.get("NumerazTransCrediti") or ""
+
+    if rinnovo_id is not None:
+        cur.execute("DELETE FROM calcoli WHERE rinnovo_id = %s", (rinnovo_id,))
+
+    cur.execute(
+        """
+        INSERT INTO calcoli (
+            nominativo, tipo, data, data_operazione, scadenza,
+            importo, importo_acconto, importo_saldo, importo_resta,
+            metodo_pagamento, numeraz_trans_crediti,
+            credito_richiesto, credito_dato, credito_resta,
+            note, creato_il, rinnovo_id
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """,
+        (
+            nominativo, tipo, data_op, data_op, scadenza,
+            importo, importo_acconto, importo_saldo, importo_resta,
+            metodo, num_trans,
+            cred_rich, cred_dato, cred_resta,
+            note, datetime.now().isoformat(), rinnovo_id,
+        ),
+    )
+
+
 @router.get("/api/lista_rinnovi")
 @router.get("/api/rinnovi")
 def api_lista_rinnovi(request: Request):
@@ -178,10 +249,22 @@ async def _salva_rinnovo(request: Request, item_id: int | None):
                 )
 
             row = cur.fetchone()
+            row_dict = dict(row) if row and isinstance(row, dict) else {}
+            row_id = row_dict.get("id") if row_dict.get("id") is not None else item_id
+
+            nom_txt = str(dati.get("nominativo") or "").strip()
+            nom_id = valori.get("nominativo_id") or row_dict.get("nominativo_id")
+            if not nom_txt and nom_id:
+                cur.execute("SELECT nominativo FROM nominativi WHERE id = %s LIMIT 1", (nom_id,))
+                nr = cur.fetchone()
+                if nr:
+                    nom_txt = str(nr["nominativo"] if isinstance(nr, dict) else nr[0]).strip()
+
+            _sincronizza_calcoli_da_rinnovo(cur, dati, nom_txt or "N/D", row_id)
             conn.commit()
-            if row and isinstance(row, dict):
-                return {"ok": True, **dict(row)}
-            return {"ok": True, "id": item_id}
+            if row_dict:
+                return {"ok": True, **row_dict}
+            return {"ok": True, "id": row_id}
     except HTTPException:
         conn.rollback()
         raise

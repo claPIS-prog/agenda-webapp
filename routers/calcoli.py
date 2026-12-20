@@ -38,6 +38,32 @@ def _data_to_iso(val) -> str:
     return s[:10]
 
 
+def _assicura_colonne_calcoli(cur):
+    colonne = [
+        ("nominativo", "TEXT"),
+        ("tipo", "TEXT"),
+        ("data", "TEXT"),
+        ("data_operazione", "TEXT"),
+        ("scadenza", "TEXT"),
+        ("importo", "REAL DEFAULT 0"),
+        ("importo_acconto", "REAL DEFAULT 0"),
+        ("importo_saldo", "REAL DEFAULT 0"),
+        ("importo_resta", "REAL DEFAULT 0"),
+        ("metodo_pagamento", "TEXT"),
+        ("numeraz_trans_crediti", "TEXT"),
+        ("credito_richiesto", "REAL DEFAULT 0"),
+        ("credito_dato", "REAL DEFAULT 0"),
+        ("credito_resta", "REAL DEFAULT 0"),
+        ("saldo_crediti", "REAL DEFAULT 0"),
+        ("rinnovo_id", "INTEGER"),
+    ]
+    for col, typ in colonne:
+        try:
+            cur.execute(f"ALTER TABLE calcoli ADD COLUMN IF NOT EXISTS {col} {typ}")
+        except Exception:
+            pass
+
+
 def _normalizza_riga_calcolo(row: dict) -> dict:
     item = dict(row)
     if "data_operazione" not in item and "data" in item:
@@ -223,9 +249,49 @@ def _esegui_query_calcoli(
                 "totale_crediti": 0.0,
             }
 
+        _assicura_colonne_calcoli(cur)
         cur.execute("SELECT * FROM calcoli ORDER BY id DESC")
         rows = cur.fetchall() or []
         tutte = [_normalizza_riga_calcolo(dict(r)) for r in rows]
+
+        # Se calcoli ha righe senza nominativo/data ma esiste rinnovi, integra i rinnovi mancanti
+        try:
+            cur.execute("""
+                SELECT r.*,
+                    COALESCE(
+                        (SELECT n.nominativo FROM nominativi n WHERE n.id = r.nominativo_id LIMIT 1),
+                        ''
+                    ) as nominativo
+                FROM rinnovi r
+                ORDER BY r.id DESC
+            """)
+            rinnovi_rows = cur.fetchall() or []
+            ids_gia_presenti = {
+                _to_int(x.get("rinnovo_id")) for x in tutte if x.get("rinnovo_id") not in (None, "")
+            }
+            chiavi_gia_presenti = {
+                (
+                    str(x.get("nominativo") or "").strip().lower(),
+                    _data_to_iso(x.get("data_operazione") or x.get("data") or ""),
+                    _to_float(x.get("importo") or x.get("importo_acconto"), 0.0),
+                )
+                for x in tutte
+            }
+            for rr in rinnovi_rows:
+                rd = dict(rr)
+                rid = _to_int(rd.get("id"))
+                nom_r = str(rd.get("nominativo") or "").strip()
+                iso_r = _data_to_iso(rd.get("data_operazione") or rd.get("data") or "")
+                imp_r = _to_float(rd.get("importo") or rd.get("importo_acconto") or rd.get("importo_saldo"), 0.0)
+                if rid and rid in ids_gia_presenti:
+                    continue
+                if (nom_r.lower(), iso_r, imp_r) in chiavi_gia_presenti:
+                    continue
+                rd["rinnovo_id"] = rid
+                tutte.append(_normalizza_riga_calcolo(rd))
+        except Exception:
+            pass
+
         righe = _filtra_righe(
             tutte,
             nominativo=nominativo,
@@ -328,13 +394,14 @@ async def api_calcoli_crea(request: Request):
     conn = db_conn()
     try:
         with conn.cursor() as cur:
+            _assicura_colonne_calcoli(cur)
             cur.execute(
                 """
-                INSERT INTO calcoli (nominativo, data, importo, note, creato_il)
-                VALUES (%s, %s, %s, %s, %s)
+                INSERT INTO calcoli (nominativo, data, data_operazione, importo, note, creato_il)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 RETURNING id
                 """,
-                (nominativo, data_val, importo, note, datetime.now().isoformat()),
+                (nominativo, data_val, data_val, importo, note, datetime.now().isoformat()),
             )
             row = cur.fetchone()
             record_id = row["id"] if isinstance(row, dict) else (row[0] if row else None)
