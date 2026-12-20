@@ -158,7 +158,6 @@ body {
 }
 .rinnovati-exploded-panel.open { display: block; }
 
-/* Toolbar filtri/ordinamento come Lista Rinnovi */
 .detail-sort-bar {
     display: flex;
     flex-wrap: wrap;
@@ -317,6 +316,20 @@ body {
     </div>
     <div class="filter-row">
         <div class="filter-group">
+            <label>Reseller:</label>
+            <select id="filter-reseller">
+                <option value="">-- Tutti --</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Procuratore:</label>
+            <select id="filter-procuratore">
+                <option value="">-- Tutti --</option>
+            </select>
+        </div>
+    </div>
+    <div class="filter-row">
+        <div class="filter-group">
             <label>Data DA:</label>
             <input type="date" id="filter-data-da">
         </div>
@@ -432,7 +445,7 @@ if (tg && typeof tg.expand === 'function') {
 let allRecords = [];
 let allNominativi = [];
 let dettaglioRinnovatiAperto = false;
-let sortMode = 'none'; // 'none' | 'data' | 'alfa'
+let sortMode = 'none';
 
 function getAuthHeaders() {
     const h = {};
@@ -472,13 +485,9 @@ function parseDataToTimestamp(val) {
     const s = String(val ?? '').trim();
     if (!s || s === '-') return 0;
     const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-    if (iso) {
-        return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
-    }
+    if (iso) return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
     const it = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-    if (it) {
-        return Date.UTC(Number(it[3]), Number(it[2]) - 1, Number(it[1]));
-    }
+    if (it) return Date.UTC(Number(it[3]), Number(it[2]) - 1, Number(it[1]));
     return 0;
 }
 
@@ -486,47 +495,28 @@ function formattaDataSecondoScelta(val) {
     const s = String(val ?? '').trim();
     if (!s || s === '-') return '-';
     const fmt = (document.getElementById('date-format-select')?.value || 'gg/mm/aaaa');
-
     let y = '', m = '', d = '';
     const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
     if (iso) {
-        y = iso[1];
-        m = iso[2].padStart(2, '0');
-        d = iso[3].padStart(2, '0');
+        y = iso[1]; m = iso[2].padStart(2, '0'); d = iso[3].padStart(2, '0');
     } else {
         const it = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-        if (it) {
-            d = it[1].padStart(2, '0');
-            m = it[2].padStart(2, '0');
-            y = it[3];
-        } else {
-            return s;
-        }
+        if (it) { d = it[1].padStart(2, '0'); m = it[2].padStart(2, '0'); y = it[3]; }
+        else return s;
     }
-
     return fmt === 'aaaa-mm-gg' ? `${y}-${m}-${d}` : `${d}/${m}/${y}`;
 }
 
 function onSortChange(mode) {
     const cbData = document.getElementById('sort-data-op');
     const cbAlfa = document.getElementById('sort-alfabetico');
-
     if (mode === 'data') {
-        if (cbData.checked) {
-            sortMode = 'data';
-            if (cbAlfa) cbAlfa.checked = false;
-        } else {
-            sortMode = 'none';
-        }
+        if (cbData.checked) { sortMode = 'data'; if (cbAlfa) cbAlfa.checked = false; }
+        else sortMode = 'none';
     } else if (mode === 'alfa') {
-        if (cbAlfa.checked) {
-            sortMode = 'alfa';
-            if (cbData) cbData.checked = false;
-        } else {
-            sortMode = 'none';
-        }
+        if (cbAlfa.checked) { sortMode = 'alfa'; if (cbData) cbData.checked = false; }
+        else sortMode = 'none';
     }
-
     renderDettaglioRinnovati(allRecords);
 }
 
@@ -536,17 +526,59 @@ function ordinaRecordDettaglio(records) {
         arr.sort((a, b) => {
             const ta = parseDataToTimestamp(a.data_operazione || a.data || '');
             const tb = parseDataToTimestamp(b.data_operazione || b.data || '');
-            if (tb !== ta) return tb - ta; // più recente prima
+            if (tb !== ta) return tb - ta;
             return Number(b.id || 0) - Number(a.id || 0);
         });
     } else if (sortMode === 'alfa') {
-        arr.sort((a, b) => {
-            const na = String(a.nominativo || '').trim();
-            const nb = String(b.nominativo || '').trim();
-            return na.localeCompare(nb, 'it', { sensitivity: 'base' });
-        });
+        arr.sort((a, b) => String(a.nominativo || '').trim().localeCompare(String(b.nominativo || '').trim(), 'it', { sensitivity: 'base' }));
     }
     return arr;
+}
+
+function popolaSelectUnici(selectId, valori) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const corrente = sel.value;
+    const unici = Array.from(new Set(
+        (valori || []).map(v => String(v || '').trim()).filter(Boolean)
+    )).sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' }));
+    sel.innerHTML = '<option value="">-- Tutti --</option>';
+    unici.forEach(val => {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        sel.appendChild(opt);
+    });
+    if (corrente && unici.includes(corrente)) sel.value = corrente;
+}
+
+async function caricaOpzioniFiltri() {
+    const qUser = getQueryUtente();
+    const h = getAuthHeaders();
+
+    try {
+        const res = await fetch('/api/nominativi?' + (qUser ? qUser + '&' : '') + 'nocache=' + Date.now(), { headers: h });
+        if (res.ok) {
+            const data = await res.json();
+            allNominativi = Array.isArray(data) ? data : (data.items || data.righe || []);
+            popolaSelectUnici('filter-nominativo', allNominativi.map(n => n.nominativo));
+            popolaSelectUnici('filter-reseller', allNominativi.map(n => n.reseller));
+            popolaSelectUnici('filter-procuratore', allNominativi.map(n => n.procuratore));
+        }
+    } catch (e) { console.error('Errore nominativi:', e); }
+
+    for (const [url, selectId] of [['/api/resellers', 'filter-reseller'], ['/api/procuratori', 'filter-procuratore']]) {
+        try {
+            const res = await fetch(url + '?nocache=' + Date.now(), { headers: h });
+            if (!res.ok) continue;
+            const data = await res.json();
+            const arr = Array.isArray(data) ? data : (data.items || data.righe || []);
+            const sel = document.getElementById(selectId);
+            const esistenti = Array.from(sel.options).map(o => o.value).filter(Boolean);
+            const extra = arr.map(x => typeof x === 'string' ? x : (x.nominativo || x.nome || ''));
+            popolaSelectUnici(selectId, esistenti.concat(extra));
+        } catch (_) {}
+    }
 }
 
 function calcolaRiepilogoDaRighe(records, datiApi) {
@@ -573,19 +605,12 @@ function calcolaRiepilogoDaRighe(records, datiApi) {
             : Math.max(0, credRich - credDato);
 
         if (tipo === 'rinnovo') {
-            rinnovi += 1;
-            importoRinnovi += imp;
-            creditiDati += credDato > 0 ? credDato : credRich;
+            rinnovi += 1; importoRinnovi += imp; creditiDati += credDato > 0 ? credDato : credRich;
         } else if (tipo === 'omaggio') {
-            omaggi += 1;
-            importoOmaggi += imp;
-            creditiOmaggi += credDato > 0 ? credDato : (credRich > 0 ? credRich : 1);
+            omaggi += 1; importoOmaggi += imp; creditiOmaggi += credDato > 0 ? credDato : (credRich > 0 ? credRich : 1);
         } else {
-            nuovi += 1;
-            importoNuovi += imp;
-            creditiDati += credDato > 0 ? credDato : credRich;
+            nuovi += 1; importoNuovi += imp; creditiDati += credDato > 0 ? credDato : credRich;
         }
-
         creditiDaSaldare += credResta;
         creditiSaldati += saldoCred;
     });
@@ -593,6 +618,8 @@ function calcolaRiepilogoDaRighe(records, datiApi) {
     const hasFilters = Boolean(
         document.getElementById('filter-nominativo').value ||
         document.getElementById('filter-tipo').value ||
+        document.getElementById('filter-reseller').value ||
+        document.getElementById('filter-procuratore').value ||
         document.getElementById('filter-data-da').value ||
         document.getElementById('filter-data-a').value
     );
@@ -600,11 +627,9 @@ function calcolaRiepilogoDaRighe(records, datiApi) {
     const finalNuovi = (!hasFilters && datiApi && datiApi.nuovi !== undefined) ? toNumCalcoli(datiApi.nuovi, nuovi) : nuovi;
     const finalRinnovi = (!hasFilters && datiApi && datiApi.rinnovi !== undefined) ? toNumCalcoli(datiApi.rinnovi, rinnovi) : rinnovi;
     const finalOmaggi = (!hasFilters && datiApi && datiApi.omaggi !== undefined) ? toNumCalcoli(datiApi.omaggi, omaggi) : omaggi;
-
     const finalImpNuovi = (!hasFilters && datiApi && datiApi.importo_nuovi !== undefined) ? toNumCalcoli(datiApi.importo_nuovi, importoNuovi) : importoNuovi;
     const finalImpRinnovi = (!hasFilters && datiApi && datiApi.importo_rinnovi !== undefined) ? toNumCalcoli(datiApi.importo_rinnovi, importoRinnovi) : importoRinnovi;
     const finalImpOmaggi = (!hasFilters && datiApi && datiApi.importo_omaggi !== undefined) ? toNumCalcoli(datiApi.importo_omaggi, importoOmaggi) : importoOmaggi;
-
     const finalCredDati = (!hasFilters && datiApi && datiApi.crediti_dati !== undefined) ? toNumCalcoli(datiApi.crediti_dati, creditiDati) : creditiDati;
     const finalCredOmaggi = (!hasFilters && datiApi && datiApi.crediti_omaggi !== undefined) ? toNumCalcoli(datiApi.crediti_omaggi, creditiOmaggi) : creditiOmaggi;
     const finalCredDaSaldare = (!hasFilters && datiApi && datiApi.crediti_da_saldare !== undefined) ? toNumCalcoli(datiApi.crediti_da_saldare, creditiDaSaldare) : creditiDaSaldare;
@@ -614,44 +639,19 @@ function calcolaRiepilogoDaRighe(records, datiApi) {
         : (finalCredDati + finalCredOmaggi + finalCredSaldati);
 
     return {
-        nuovi: finalNuovi,
-        rinnovi: finalRinnovi,
-        omaggi: finalOmaggi,
-        importoNuovi: finalImpNuovi,
-        importoRinnovi: finalImpRinnovi,
-        importoOmaggi: finalImpOmaggi,
-        creditiDati: finalCredDati,
-        creditiOmaggi: finalCredOmaggi,
-        creditiDaSaldare: finalCredDaSaldare,
-        creditiSaldati: finalCredSaldati,
+        nuovi: finalNuovi, rinnovi: finalRinnovi, omaggi: finalOmaggi,
+        importoNuovi: finalImpNuovi, importoRinnovi: finalImpRinnovi, importoOmaggi: finalImpOmaggi,
+        creditiDati: finalCredDati, creditiOmaggi: finalCredOmaggi,
+        creditiDaSaldare: finalCredDaSaldare, creditiSaldati: finalCredSaldati,
         totaleCrediti: finalTotCrediti
     };
-}
-
-async function caricaNominativi() {
-    try {
-        const qUser = getQueryUtente();
-        const url = '/api/nominativi?' + (qUser ? qUser + '&' : '') + 'nocache=' + Date.now();
-        const res = await fetch(url, { headers: getAuthHeaders() });
-        if (!res.ok) return;
-        const data = await res.json();
-        allNominativi = Array.isArray(data) ? data : (data.items || data.righe || []);
-        const select = document.getElementById('filter-nominativo');
-        select.innerHTML = '<option value="">-- Tutti --</option>';
-        allNominativi.forEach(n => {
-            const opt = document.createElement('option');
-            opt.value = n.nominativo || '';
-            opt.textContent = n.nominativo || 'N/D';
-            select.appendChild(opt);
-        });
-    } catch (e) {
-        console.error('Errore caricamento nominativi:', e);
-    }
 }
 
 async function caricaDati() {
     const nominativo = document.getElementById('filter-nominativo').value;
     const tipo = document.getElementById('filter-tipo').value;
+    const reseller = document.getElementById('filter-reseller').value;
+    const procuratore = document.getElementById('filter-procuratore').value;
     const dataDa = document.getElementById('filter-data-da').value;
     const dataA = document.getElementById('filter-data-a').value;
 
@@ -659,6 +659,8 @@ async function caricaDati() {
         const params = new URLSearchParams(getQueryUtente());
         if (nominativo) params.set('nominativo', nominativo);
         if (tipo) params.set('tipo', tipo);
+        if (reseller) params.set('reseller', reseller);
+        if (procuratore) params.set('procuratore', procuratore);
         if (dataDa) params.set('data_da', dataDa);
         if (dataA) params.set('data_a', dataA);
         params.set('nocache', String(Date.now()));
@@ -670,9 +672,7 @@ async function caricaDati() {
         allRecords = dati.righe || dati.items || [];
 
         aggiornaRiepilogo(dati, allRecords);
-        if (dettaglioRinnovatiAperto) {
-            renderDettaglioRinnovati(allRecords);
-        }
+        if (dettaglioRinnovatiAperto) renderDettaglioRinnovati(allRecords);
     } catch (e) {
         const panel = document.getElementById('rinnovati-exploded-panel');
         const listBox = document.getElementById('rinnovati-list-container');
@@ -686,6 +686,8 @@ async function caricaDati() {
 function resetFiltri() {
     document.getElementById('filter-nominativo').value = '';
     document.getElementById('filter-tipo').value = '';
+    document.getElementById('filter-reseller').value = '';
+    document.getElementById('filter-procuratore').value = '';
     document.getElementById('filter-data-da').value = '';
     document.getElementById('filter-data-a').value = '';
     caricaDati();
@@ -693,7 +695,6 @@ function resetFiltri() {
 
 function aggiornaRiepilogo(dati, records) {
     const calc = calcolaRiepilogoDaRighe(records || [], dati || {});
-
     if (calc.nuovi > 0 || calc.rinnovi > 0 || calc.omaggi > 0) {
         document.getElementById('nominativi-section').style.display = 'block';
         document.getElementById('count-nuovi').textContent = `n.${calc.nuovi}`;
@@ -702,19 +703,15 @@ function aggiornaRiepilogo(dati, records) {
     } else {
         document.getElementById('nominativi-section').style.display = 'none';
     }
-
     const totalePagamenti = calc.importoNuovi + calc.importoRinnovi + calc.importoOmaggi;
-
     document.getElementById('summary-section').style.display = 'block';
     document.getElementById('importo-nuovi').textContent = `€ ${calc.importoNuovi.toFixed(2)}`;
     document.getElementById('importo-rinnovi').textContent = `€ ${calc.importoRinnovi.toFixed(2)}`;
     document.getElementById('importo-omaggi').textContent = `€ ${calc.importoOmaggi.toFixed(2)}`;
-
     document.getElementById('crediti-dati').textContent = formattaValoreCrediti(calc.creditiDati);
     document.getElementById('crediti-omaggi').textContent = formattaValoreCrediti(calc.creditiOmaggi);
     document.getElementById('crediti-da-saldare').textContent = formattaValoreCrediti(calc.creditiDaSaldare);
     document.getElementById('crediti-saldati').textContent = formattaValoreCrediti(calc.creditiSaldati);
-
     document.getElementById('totale-pagamenti').textContent = `€ ${totalePagamenti.toFixed(2)}`;
     document.getElementById('totale-crediti').textContent = `Nr. ${formattaValoreCrediti(calc.totaleCrediti)}`;
 }
@@ -741,6 +738,8 @@ function renderDettaglioRinnovati(records) {
         const dataOp = formattaDataSecondoScelta(r.data_operazione || r.data || '-');
         const scad = formattaDataSecondoScelta(r.scadenza || '-');
         const pag = r.metodo_pagamento || '-';
+        const res = r.reseller || '-';
+        const proc = r.procuratore || '-';
         const credRich = r.credito_richiesto ?? r.num_credito_rich ?? 0;
         const credDato = r.credito_dato ?? r.num_credito_dato ?? 0;
         const badge = getBadgeInfo(r.tipo);
@@ -756,7 +755,8 @@ function renderDettaglioRinnovati(records) {
                 </div>
                 <div class="rinnovati-item-meta">
                     Data: ${escapeHtml(dataOp)} | Scadenza: ${escapeHtml(scad)}<br>
-                    Pagamento: ${escapeHtml(pag)} | Crediti: ${escapeHtml(credRich)}/${escapeHtml(credDato)}
+                    Pagamento: ${escapeHtml(pag)} | Crediti: ${escapeHtml(credRich)}/${escapeHtml(credDato)}<br>
+                    Reseller: ${escapeHtml(res)} | Procuratore: ${escapeHtml(proc)}
                 </div>
             </li>
         `;
@@ -776,13 +776,11 @@ function toggleDettaglioRinnovati() {
     }
 }
 
-document.getElementById('filter-nominativo').addEventListener('change', caricaDati);
-document.getElementById('filter-tipo').addEventListener('change', caricaDati);
-document.getElementById('filter-data-da').addEventListener('change', caricaDati);
-document.getElementById('filter-data-a').addEventListener('change', caricaDati);
+for (const id of ['filter-nominativo', 'filter-tipo', 'filter-reseller', 'filter-procuratore', 'filter-data-da', 'filter-data-a']) {
+    document.getElementById(id).addEventListener('change', caricaDati);
+}
 
-caricaNominativi();
-caricaDati();
+caricaOpzioniFiltri().then(caricaDati);
 </script>
 </body>
 </html>
