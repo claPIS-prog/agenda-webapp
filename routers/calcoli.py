@@ -41,6 +41,8 @@ def _data_to_iso(val) -> str:
 def _assicura_colonne_calcoli(cur):
     colonne = [
         ("nominativo", "TEXT"),
+        ("reseller", "TEXT"),
+        ("procuratore", "TEXT"),
         ("tipo", "TEXT"),
         ("data", "TEXT"),
         ("data_operazione", "TEXT"),
@@ -64,6 +66,14 @@ def _assicura_colonne_calcoli(cur):
             pass
 
 
+def _estrai_campo_ruolo(d: dict, chiavi: list) -> str:
+    for k in chiavi:
+        v = d.get(k)
+        if v is not None and str(v).strip():
+            return str(v).strip()
+    return ""
+
+
 def _normalizza_riga_calcolo(row: dict) -> dict:
     item = dict(row)
     if "data_operazione" not in item and "data" in item:
@@ -76,6 +86,12 @@ def _normalizza_riga_calcolo(row: dict) -> dict:
         item["importo_saldo"] = _to_float(item.get("importo_resta"), 0.0)
     if "tipo" not in item or not item.get("tipo"):
         item["tipo"] = "nuovo"
+    item["reseller"] = _estrai_campo_ruolo(
+        item, ["reseller", "reseller_nome", "nome_reseller", "rivenditore", "agente"]
+    )
+    item["procuratore"] = _estrai_campo_ruolo(
+        item, ["procuratore", "procuratore_nome", "nome_procuratore", "referente"]
+    )
     return item
 
 
@@ -96,7 +112,11 @@ def _calcola_conteggi_per_tipo(righe: list) -> dict:
         importo = _to_float(
             r.get("importo")
             if r.get("importo") not in (None, "")
-            else (r.get("importo_acconto") if r.get("importo_acconto") not in (None, "") else r.get("importo_saldo")),
+            else (
+                r.get("importo_acconto")
+                if r.get("importo_acconto") not in (None, "")
+                else r.get("importo_saldo")
+            ),
             0.0,
         )
 
@@ -115,7 +135,11 @@ def _calcola_conteggi_per_tipo(righe: list) -> dict:
         cred_saldati_riga = _to_float(
             r.get("saldo_crediti")
             if r.get("saldo_crediti") not in (None, "")
-            else (r.get("SaldoCrediti") if r.get("SaldoCrediti") not in (None, "") else r.get("num_credito_saldo")),
+            else (
+                r.get("SaldoCrediti")
+                if r.get("SaldoCrediti") not in (None, "")
+                else r.get("num_credito_saldo")
+            ),
             0.0,
         )
         raw_resta = (
@@ -171,6 +195,8 @@ def _filtra_righe(
     nominativo: str = "",
     nominativo_da: str = "",
     nominativo_a: str = "",
+    reseller: str = "",
+    procuratore: str = "",
     tipo: str = "",
     data_da: str = "",
     data_a: str = "",
@@ -179,6 +205,8 @@ def _filtra_righe(
     nom_l = (nominativo or "").strip().lower()
     nom_da = (nominativo_da or "").strip().lower()
     nom_a = (nominativo_a or "").strip().lower()
+    res_l = (reseller or "").strip().lower()
+    proc_l = (procuratore or "").strip().lower()
     tipo_l = (tipo or "").strip().lower()
     cred_l = (credito or "").strip().lower()
     iso_da = _data_to_iso(data_da)
@@ -193,6 +221,15 @@ def _filtra_righe(
             continue
         if nom_a and nom_val.lower() > nom_a:
             continue
+
+        res_val = str(item.get("reseller") or "").strip().lower()
+        if res_l and res_val != res_l and res_l not in res_val:
+            continue
+
+        proc_val = str(item.get("procuratore") or "").strip().lower()
+        if proc_l and proc_val != proc_l and proc_l not in proc_val:
+            continue
+
         if tipo_l and str(item.get("tipo") or "").strip().lower() != tipo_l:
             continue
         if cred_l:
@@ -214,11 +251,40 @@ def _filtra_righe(
     return filtrate
 
 
+def _carica_mappa_nominativi(cur) -> dict:
+    mappa = {}
+    try:
+        cur.execute("SELECT to_regclass('public.nominativi') AS tab")
+        trow = cur.fetchone()
+        if not (trow and (trow["tab"] if isinstance(trow, dict) else trow[0])):
+            return mappa
+        cur.execute("SELECT * FROM nominativi")
+        for r in (cur.fetchall() or []):
+            d = dict(r)
+            nome = _estrai_campo_ruolo(d, ["nominativo", "nome", "cliente"])
+            res = _estrai_campo_ruolo(
+                d, ["reseller", "reseller_nome", "nome_reseller", "rivenditore", "agente"]
+            )
+            proc = _estrai_campo_ruolo(
+                d, ["procuratore", "procuratore_nome", "nome_procuratore", "referente"]
+            )
+            info = {"reseller": res, "procuratore": proc}
+            if d.get("id") is not None:
+                mappa[f"id:{d['id']}"] = info
+            if nome:
+                mappa[f"nome:{nome.lower()}"] = info
+    except Exception:
+        pass
+    return mappa
+
+
 def _esegui_query_calcoli(
     conn,
     nominativo: str = "",
     nominativo_da: str = "",
     nominativo_a: str = "",
+    reseller: str = "",
+    procuratore: str = "",
     tipo: str = "",
     data_da: str = "",
     data_a: str = "",
@@ -250,18 +316,42 @@ def _esegui_query_calcoli(
             }
 
         _assicura_colonne_calcoli(cur)
+        mappa_nom = _carica_mappa_nominativi(cur)
+
         cur.execute("SELECT * FROM calcoli ORDER BY id DESC")
         rows = cur.fetchall() or []
-        tutte = [_normalizza_riga_calcolo(dict(r)) for r in rows]
+        tutte = []
+        for r in rows:
+            item = _normalizza_riga_calcolo(dict(r))
+            nom_l = str(item.get("nominativo") or "").strip().lower()
+            nom_id = item.get("nominativo_id")
+            info = None
+            if nom_id is not None and f"id:{nom_id}" in mappa_nom:
+                info = mappa_nom[f"id:{nom_id}"]
+            elif f"nome:{nom_l}" in mappa_nom:
+                info = mappa_nom[f"nome:{nom_l}"]
+            if info and (not item["reseller"] or not item["procuratore"]):
+                if not item["reseller"]:
+                    item["reseller"] = info["reseller"]
+                if not item["procuratore"]:
+                    item["procuratore"] = info["procuratore"]
+            tutte.append(item)
 
-        # Se calcoli ha righe senza nominativo/data ma esiste rinnovi, integra i rinnovi mancanti
         try:
             cur.execute("""
                 SELECT r.*,
                     COALESCE(
                         (SELECT n.nominativo FROM nominativi n WHERE n.id = r.nominativo_id LIMIT 1),
                         ''
-                    ) as nominativo
+                    ) as nominativo,
+                    COALESCE(
+                        (SELECT n.reseller FROM nominativi n WHERE n.id = r.nominativo_id LIMIT 1),
+                        ''
+                    ) as reseller,
+                    COALESCE(
+                        (SELECT n.procuratore FROM nominativi n WHERE n.id = r.nominativo_id LIMIT 1),
+                        ''
+                    ) as procuratore
                 FROM rinnovi r
                 ORDER BY r.id DESC
             """)
@@ -282,7 +372,9 @@ def _esegui_query_calcoli(
                 rid = _to_int(rd.get("id"))
                 nom_r = str(rd.get("nominativo") or "").strip()
                 iso_r = _data_to_iso(rd.get("data_operazione") or rd.get("data") or "")
-                imp_r = _to_float(rd.get("importo") or rd.get("importo_acconto") or rd.get("importo_saldo"), 0.0)
+                imp_r = _to_float(
+                    rd.get("importo") or rd.get("importo_acconto") or rd.get("importo_saldo"), 0.0
+                )
                 if rid and rid in ids_gia_presenti:
                     continue
                 if (nom_r.lower(), iso_r, imp_r) in chiavi_gia_presenti:
@@ -297,6 +389,8 @@ def _esegui_query_calcoli(
             nominativo=nominativo,
             nominativo_da=nominativo_da,
             nominativo_a=nominativo_a,
+            reseller=reseller,
+            procuratore=procuratore,
             tipo=tipo,
             data_da=data_da,
             data_a=data_a,
@@ -318,6 +412,8 @@ def api_calcoli_lista(
     nominativo: str = "",
     nominativo_da: str = "",
     nominativo_a: str = "",
+    reseller: str = "",
+    procuratore: str = "",
     tipo: str = "",
     data_da: str = "",
     data_a: str = "",
@@ -332,6 +428,8 @@ def api_calcoli_lista(
             nominativo=nominativo,
             nominativo_da=nominativo_da,
             nominativo_a=nominativo_a,
+            reseller=reseller,
+            procuratore=procuratore,
             tipo=tipo,
             data_da=data_da,
             data_a=data_a,
@@ -352,6 +450,8 @@ def api_calcoli(
     nominativo: str = "",
     nominativo_da: str = "",
     nominativo_a: str = "",
+    reseller: str = "",
+    procuratore: str = "",
     tipo: str = "",
     data_da: str = "",
     data_a: str = "",
@@ -366,6 +466,8 @@ def api_calcoli(
             nominativo=nominativo,
             nominativo_da=nominativo_da,
             nominativo_a=nominativo_a,
+            reseller=reseller,
+            procuratore=procuratore,
             tipo=tipo,
             data_da=data_da,
             data_a=data_a,
@@ -388,7 +490,11 @@ async def api_calcoli_crea(request: Request):
         raise HTTPException(status_code=400, detail=f"JSON non valido: {e}")
     d = estrai_dati(raw_body)
     nominativo = str(d.get("nominativo") or "").strip()
-    data_val = str(d.get("data") or d.get("data_operazione") or datetime.now().strftime("%Y-%m-%d")).strip()
+    reseller = str(d.get("reseller") or "").strip()
+    procuratore = str(d.get("procuratore") or "").strip()
+    data_val = str(
+        d.get("data") or d.get("data_operazione") or datetime.now().strftime("%Y-%m-%d")
+    ).strip()
     importo = _to_float(d.get("importo"), 0.0)
     note = str(d.get("note") or "").strip()
     conn = db_conn()
@@ -397,11 +503,20 @@ async def api_calcoli_crea(request: Request):
             _assicura_colonne_calcoli(cur)
             cur.execute(
                 """
-                INSERT INTO calcoli (nominativo, data, data_operazione, importo, note, creato_il)
-                VALUES (%s, %s, %s, %s, %s, %s)
+                INSERT INTO calcoli (nominativo, reseller, procuratore, data, data_operazione, importo, note, creato_il)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING id
                 """,
-                (nominativo, data_val, data_val, importo, note, datetime.now().isoformat()),
+                (
+                    nominativo,
+                    reseller,
+                    procuratore,
+                    data_val,
+                    data_val,
+                    importo,
+                    note,
+                    datetime.now().isoformat(),
+                ),
             )
             row = cur.fetchone()
             record_id = row["id"] if isinstance(row, dict) else (row[0] if row else None)
