@@ -4,9 +4,7 @@ from db import db_conn, get_current_user
 
 router = APIRouter()
 
-# -----------------------------------------------------------------------------
-# Helper: assicura colonne
-# -----------------------------------------------------------------------------
+
 def _assicura_colonne_rinnovi(cur):
     colonne = [
         ("nominativo_id", "INTEGER"),
@@ -39,9 +37,19 @@ def _assicura_colonne_rinnovi(cur):
         except Exception:
             pass
 
-# -----------------------------------------------------------------------------
-# 1. LISTA RINNOVI
-# -----------------------------------------------------------------------------
+
+def _parse_data(val):
+    if not val:
+        return None
+    s = str(val).strip()[:10]
+    for fmt in ("%d/%m/%Y", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(s, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
 @router.get("/api/lista_rinnovi")
 @router.get("/api/rinnovi")
 def api_lista_rinnovi(request: Request):
@@ -63,10 +71,9 @@ def api_lista_rinnovi(request: Request):
             rows = cur.fetchall() or []
             result = []
             for row in rows:
-                if isinstance(row, dict):
-                    rec = dict(row)
-                else:
+                if not isinstance(row, dict):
                     continue
+                rec = dict(row)
                 rec["nominativo"] = rec.get("nominativo") or "N/D"
                 for campo in (
                     "data_operazione", "scadenza", "data_acconto",
@@ -100,19 +107,20 @@ def api_lista_rinnovi(request: Request):
         except Exception:
             pass
 
-# -----------------------------------------------------------------------------
-# 2. CREA / AGGIORNA RINNOVO
-# -----------------------------------------------------------------------------
+
 @router.post("/api/rinnovi")
 async def api_rinnovi_crea(request: Request):
     return await _salva_rinnovo(request, item_id=None)
+
 
 @router.put("/api/rinnovi/{item_id}")
 @router.patch("/api/rinnovi/{item_id}")
 async def api_rinnovi_aggiorna(item_id: int, request: Request):
     return await _salva_rinnovo(request, item_id=item_id)
 
+
 async def _salva_rinnovo(request: Request, item_id: int | None):
+    get_current_user(request)
     try:
         payload = await request.json()
     except Exception as e:
@@ -141,6 +149,15 @@ async def _salva_rinnovo(request: Request, item_id: int | None):
             for c in campi:
                 if c in dati:
                     valori[c] = dati[c]
+
+            if not valori.get("nominativo_id") and dati.get("nominativo"):
+                cur.execute(
+                    "SELECT id FROM nominativi WHERE LOWER(TRIM(nominativo)) = LOWER(TRIM(%s)) LIMIT 1",
+                    (str(dati["nominativo"]),),
+                )
+                row_nom = cur.fetchone()
+                if row_nom:
+                    valori["nominativo_id"] = row_nom["id"] if isinstance(row_nom, dict) else row_nom[0]
 
             if not valori:
                 raise HTTPException(status_code=400, detail="Nessun campo valido")
@@ -177,9 +194,7 @@ async def _salva_rinnovo(request: Request, item_id: int | None):
         except Exception:
             pass
 
-# -----------------------------------------------------------------------------
-# 3. SCADENZE
-# -----------------------------------------------------------------------------
+
 @router.get("/api/scadenze")
 def api_scadenze(request: Request):
     get_current_user(request)
@@ -189,27 +204,15 @@ def api_scadenze(request: Request):
         with conn.cursor() as cur:
             cur.execute("""
                 SELECT r.id, r.scadenza, r.orario_scadenza, r.nominativo_id, n.nominativo, r.data_operazione
-                FROM rinnovi r JOIN nominativi n ON n.id = r.nominativo_id ORDER BY r.scadenza ASC
+                FROM rinnovi r JOIN nominativi n ON n.id = r.nominativo_id
             """)
-            rows = cur.fetchall()
+            rows = cur.fetchall() or []
             out = []
             for r in rows:
                 if not isinstance(r, dict):
                     continue
                 raw_date = r.get("scadenza")
-                scad_date = None
-                if raw_date:
-                    date_str = str(raw_date).strip()
-                    if '/' in date_str:
-                        try:
-                            scad_date = datetime.strptime(date_str, "%d/%m/%Y").date()
-                        except Exception:
-                            pass
-                    elif '-' in date_str:
-                        try:
-                            scad_date = datetime.strptime(date_str, "%Y-%m-%d").date()
-                        except Exception:
-                            pass
+                scad_date = _parse_data(raw_date)
                 if not scad_date:
                     continue
                 delta = (scad_date - oggi).days
@@ -221,17 +224,19 @@ def api_scadenze(request: Request):
                         "scadenza": raw_date,
                         "orario_scadenza": r.get("orario_scadenza", ""),
                         "scaduta": delta < 0,
-                        "giorni": delta
+                        "giorni": delta,
+                        "_sort_date": scad_date,
                     })
+            out.sort(key=lambda x: x["_sort_date"])
+            for item in out:
+                item.pop("_sort_date", None)
             return out
     finally:
         conn.close()
 
-# -----------------------------------------------------------------------------
-# 4. CALCOLI LISTA
-# -----------------------------------------------------------------------------
-@router.get("/api/calcoli/lista")
-def api_calcoli_lista(
+
+@router.get("/api/rinnovi/calcoli_lista")
+def api_rinnovi_calcoli_lista(
     request: Request,
     nominativo: str = Query(""),
     tipo: str = Query(""),
@@ -257,23 +262,27 @@ def api_calcoli_lista(
             if tipo:
                 query += " AND COALESCE(r.tipo, 'rinnovo') ILIKE %s"
                 params.append(f"%{tipo}%")
-            if data_da:
-                query += " AND r.data_operazione >= %s"
-                params.append(data_da)
-            if data_a:
-                query += " AND r.data_operazione <= %s"
-                params.append(data_a)
             query += " ORDER BY r.id DESC"
             cur.execute(query, params)
             rows = cur.fetchall() or []
+
+            d_da = _parse_data(data_da)
+            d_a = _parse_data(data_a)
+
             result = []
             for row in rows:
-                if isinstance(row, dict):
-                    record = dict(row)
-                    for k in list(record.keys()):
-                        if record[k] is None:
-                            record[k] = "" if k not in ("id", "nominativo_id") else 0
-                    result.append(record)
+                if not isinstance(row, dict):
+                    continue
+                d_op = _parse_data(row.get("data_operazione"))
+                if d_da and d_op and d_op < d_da:
+                    continue
+                if d_a and d_op and d_op > d_a:
+                    continue
+                record = dict(row)
+                for k in list(record.keys()):
+                    if record[k] is None:
+                        record[k] = "" if k not in ("id", "nominativo_id") else 0
+                result.append(record)
             return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
