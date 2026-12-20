@@ -55,7 +55,6 @@ textarea { resize: vertical; min-height: 60px; }
 <div id="lista"><div class="empty">Caricamento...</div></div>
 </div>
 
-<!-- Modal Info -->
 <div class="modal-overlay" id="infoModal">
     <div class="modal">
         <button class="close-modal" onclick="chiudiInfo()">×</button>
@@ -64,7 +63,6 @@ textarea { resize: vertical; min-height: 60px; }
     </div>
 </div>
 
-<!-- Modal Modifica -->
 <div class="modal-overlay" id="editModal">
 <div class="modal" style="max-width: 500px;">
 <button class="close-modal" onclick="chiudiEdit()">×</button>
@@ -80,186 +78,184 @@ textarea { resize: vertical; min-height: 60px; }
 <div class="toast" id="toast"></div>
 
 <script>
-const tg = window.Telegram.WebApp;
-tg.expand();
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+if (tg && typeof tg.expand === "function") tg.expand();
 
 function getHeaders(contentType) {
     const headers = {};
-    if (contentType) headers['Content-Type'] = contentType;
-    const initData = tg.initData;
-    if (initData) headers['X-Telegram-Init-Data'] = initData;
+    if (contentType) headers["Content-Type"] = contentType;
+    const initData = tg && tg.initData;
+    if (initData) headers["X-Telegram-Init-Data"] = initData;
     return headers;
 }
 
 let rinnovi = [];
 let idModifica = null;
 
-// Helper per convertire YYYY-MM-DD o DD/MM/YYYY in GG/MM/AAAA per visualizzazione
 const formatItalianDate = (dateStr) => {
-    if (!dateStr) return '-';
-    // Se è già in formato ISO (YYYY-MM-DD)
-    if (dateStr.includes('-')) {
-        const parts = dateStr.split('-');
+    if (!dateStr) return "-";
+    if (dateStr.includes("-")) {
+        const parts = dateStr.split("-");
         return `${parts[2]}/${parts[1]}/${parts[0]}`;
     }
-    // Se è già in formato italiano
     return dateStr;
 };
 
-// Helper per convertire qualsiasi formato in YYYY-MM-DD per input type="date"
 const toDateInputValue = (dateStr) => {
-    if (!dateStr) return '';
-    // Se è in formato italiano DD/MM/YYYY
-    if (dateStr.includes('/')) {
-        const parts = dateStr.split('/');
+    if (!dateStr) return "";
+    if (dateStr.includes("/")) {
+        const parts = dateStr.split("/");
         return `${parts[2]}-${parts[1]}-${parts[0]}`;
     }
-    // Se è già ISO
     return dateStr;
 };
 
-async function carica() {
-    const box = document.getElementById('lista');
-    try {
-        const res = await fetch('/api/elenco_rinnovi', { headers: getHeaders() });
-        if (!res.ok) { box.innerHTML = '<div class="error">Errore server: HTTP ' + res.status + '</div>'; return; }
-        rinnovi = await res.json();
-        aggiornaContatore(rinnovi.length);
-        render();
-    } catch (e) { box.innerHTML = '<div class="error">Errore: ' + e.message + '</div>'; }
+function estraiArray(raw) {
+    if (Array.isArray(raw)) return raw;
+    if (raw && typeof raw === "object") {
+        for (const k of ["righe", "items", "rinnovi", "data", "results"]) {
+            if (Array.isArray(raw[k])) return raw[k];
+        }
+    }
+    return [];
 }
 
-function aggiornaContatore(totale) { document.getElementById('counter').textContent = 'Totale: ' + totale; }
+async function carica() {
+    const box = document.getElementById("lista");
+    try {
+        for (const url of ["/api/rinnovi", "/api/lista_rinnovi", "/api/elenco_rinnovi"]) {
+            const res = await fetch(url + "?t=" + Date.now(), { headers: getHeaders() });
+            if (!res.ok) continue;
+            const json = await res.json();
+            rinnovi = estraiArray(json);
+            aggiornaContatore(rinnovi.length);
+            render(document.getElementById("search").value);
+            return;
+        }
+        box.innerHTML = "<div class="error">Errore caricamento rinnovi</div>";
+    } catch (e) { box.innerHTML = "<div class="error">Errore: " + e.message + "</div>"; }
+}
 
-// --- RENDER CON CONTATORE ---
+function aggiornaContatore(totale) { document.getElementById("counter").textContent = "Totale: " + totale; }
+
 function render(filter) {
-    filter = (filter || '').toLowerCase();
-    const f = rinnovi.filter(r => (r.nominativo || '').toLowerCase().includes(filter));
+    filter = (filter || "").toLowerCase();
+    const f = rinnovi.filter(r => (r.nominativo || "").toLowerCase().includes(filter));
     if (f.length === 0) {
-        document.getElementById('lista').innerHTML = '<div class="empty">Nessun rinnovo trovato.</div>';
+        document.getElementById("lista").innerHTML = "<div class="empty">Nessun rinnovo trovato.</div>";
         return;
     }
-    document.getElementById('lista').innerHTML = f.map((r, index) => {
-        // Visualizza scadenza in formato italiano nella lista
+    document.getElementById("lista").innerHTML = f.map((r, index) => {
         const scadenzaIt = formatItalianDate(r.scadenza);
-        return '<div class="item">' +
-            '<div class="item-name">' + 
-                '<span style="color:#888; font-size:12px; margin-right:8px;">' + (index + 1) + ' -</span> ' + 
-                (r.nominativo || '') + 
-                '<div class="item-sub">📅 ' + scadenzaIt + '</div>' +
-            '</div>' +
-            '<div class="item-actions">' +
-            '<button class="btn btn-info" onclick="apriInfo(' + r.id + ')">ℹ️</button>' +
-            '<button class="btn btn-edit" onclick="apriModifica(' + r.id + ')">✏️</button>' +
-            '<button class="btn btn-wa" onclick="whatsapp(\'' + (r.nominativo || '').replace(/'/g,"\\'") + '\')">💬</button>' +
-            '<button class="btn btn-del" onclick="cancella(' + r.id + ', \'' + (r.nominativo || '').replace(/'/g,"\\'") + '\')">🗑️</button>' +
-            '</div></div>';
-    }).join('');
+        return "<div class="item">" +
+            "<div class="item-name">" +
+                "<span style="color:#888; font-size:12px; margin-right:8px;">" + (index + 1) + " -</span> " +
+                (r.nominativo || "") +
+                "<div class="item-sub">📅 " + scadenzaIt + "</div>" +
+            "</div>" +
+            "<div class="item-actions">" +
+            "<button class="btn btn-info" onclick="apriInfo(" + r.id + ")">ℹ️</button>" +
+            "<button class="btn btn-edit" onclick="apriModifica(" + r.id + ")">✏️</button>" +
+            "<button class="btn btn-wa" onclick="whatsapp('" + (r.nominativo || "").replace(/'/g,"\\'") + "')">💬</button>" +
+            "<button class="btn btn-del" onclick="cancella(" + r.id + ", '" + (r.nominativo || "").replace(/'/g,"\\'") + "')">🗑️</button>" +
+            "</div></div>";
+    }).join("");
 }
 
 function apriInfo(id) {
     const r = rinnovi.find(x => x.id === id);
     if (!r) return;
-    const v = (val) => val ? val : '-';
+    const v = (val) => val ? val : "-";
     const tipiLabel = { "rinnovo": "🔄 Rinnovo", "nuovo": "🆕 Nuovo", "omaggio": "🎁 Omaggio" };
-    const tipoDisplay = tipiLabel[r.tipo] || r.tipo || '-';
-    
-    let html = '<div class="info-grid">';
-    html += '<div class="info-section-title">Generale</div>';
+    const tipoDisplay = tipiLabel[r.tipo] || r.tipo || "-";
+    let html = "<div class="info-grid">";
+    html += "<div class="info-section-title">Generale</div>";
     html += `<div class="info-row"><div class="info-label">Nominativo:</div><div class="info-value">${v(r.nominativo)}</div></div>`;
     html += `<div class="info-row"><div class="info-label">Tipo:</div><div class="info-value">${tipoDisplay}</div></div>`;
-    // FIX: Formatta le date in italiano nella maschera info
     html += `<div class="info-row"><div class="info-label">Data Operazione:</div><div class="info-value">${formatItalianDate(r.data_operazione)}</div></div>`;
     html += `<div class="info-row"><div class="info-label">Scadenza:</div><div class="info-value">${formatItalianDate(r.scadenza)}</div></div>`;
-    
-    html += '<div class="info-section-title">Importi</div>';
+    html += "<div class="info-section-title">Importi</div>";
     html += `<div class="info-row"><div class="info-label">Acconto:</div><div class="info-value">€ ${r.importo_acconto || 0}</div></div>`;
     html += `<div class="info-row"><div class="info-label">Saldo:</div><div class="info-value">€ ${r.importo_saldo || 0}</div></div>`;
-    
-    html += '<div class="info-section-title">Crediti</div>';
+    html += "<div class="info-section-title">Crediti</div>";
     html += `<div class="info-row"><div class="info-label">NC Richiesti:</div><div class="info-value">${r.num_credito_rich || 0}</div></div>`;
     html += `<div class="info-row"><div class="info-label">Valore NC:</div><div class="info-value">€ ${r.val_nc_rich || 0}</div></div>`;
-    
-    html += '<div class="info-section-title">Note</div>';
+    html += "<div class="info-section-title">Note</div>";
     html += `<div class="info-row" style="flex-direction:column;"><div class="info-value" style="background:#f9f9f9;padding:8px;border-radius:4px;">${v(r.note)}</div></div>`;
-    html += '</div>';
-    
-    document.getElementById('infoContent').innerHTML = html;
-    document.getElementById('infoModal').classList.add('active');
+    html += "</div>";
+    document.getElementById("infoContent").innerHTML = html;
+    document.getElementById("infoModal").classList.add("active");
 }
 
-function chiudiInfo() { document.getElementById('infoModal').classList.remove('active'); }
+function chiudiInfo() { document.getElementById("infoModal").classList.remove("active"); }
 
-// --- FUNZIONI MODIFICA (PUNTO E: SCADENZA COME DATE INPUT) ---
 function apriModifica(id) {
     const r = rinnovi.find(x => x.id === id);
     if (!r) return;
     idModifica = id;
-
-    let html = '';
-    html += '<label>Nominativo ID:</label><input type="number" id="m_nominativo_id" value="' + (r.nominativo_id || '') + '">';
-    html += '<label>Tipo:</label><select id="m_tipo"><option value="rinnovo" ' + (r.tipo=='rinnovo'?'selected':'') + '>🔄 Rinnovo</option><option value="nuovo" ' + (r.tipo=='nuovo'?'selected':'') + '>🆕 Nuovo</option><option value="omaggio" ' + (r.tipo=='omaggio'?'selected':'') + '>🎁 Omaggio</option></select>';
-    
-    // FIX PUNTO E: Entrambi i campi sono type="date" ma usano il valore ISO per funzionare
-    html += '<div class="row"><div><label>Data Operazione:</label><input type="date" id="m_data_operazione" value="' + toDateInputValue(r.data_operazione) + '"></div>';
-    html += '<div><label>Scadenza:</label><input type="date" id="m_scadenza" value="' + toDateInputValue(r.scadenza) + '"></div></div>';
-    
-    html += '<div class="row"><div><label>Importo Acconto:</label><input type="number" step="0.01" id="m_importo_acconto" value="' + (r.importo_acconto || 0) + '"></div>';
-    html += '<div><label>Importo Saldo:</label><input type="number" step="0.01" id="m_importo_saldo" value="' + (r.importo_saldo || 0) + '"></div></div>';
-    html += '<label>Note:</label><textarea id="m_note">' + (r.note || '') + '</textarea>';
-    
-    html += '<div class="section-title">Accesso (B)</div>';
-    html += '<label>User ID:</label><input type="text" id="m_user_id" value="' + (r.user_id || '') + '">';
-    html += '<label>Password:</label><input type="text" id="m_password" value="' + (r.password || '') + '">';
-    
-    document.getElementById('modal_form').innerHTML = html;
-    document.getElementById('editModal').classList.add('active');
+    let html = "";
+    html += "<label>Nominativo ID:</label><input type="number" id="m_nominativo_id" value="" + (r.nominativo_id || "") + "">";
+    html += "<label>Tipo:</label><select id="m_tipo"><option value="rinnovo" " + (r.tipo=="rinnovo"?"selected":"") + ">🔄 Rinnovo</option><option value="nuovo" " + (r.tipo=="nuovo"?"selected":"") + ">🆕 Nuovo</option><option value="omaggio" " + (r.tipo=="omaggio"?"selected":"") + ">🎁 Omaggio</option></select>";
+    html += "<div class="row"><div><label>Data Operazione:</label><input type="date" id="m_data_operazione" value="" + toDateInputValue(r.data_operazione) + ""></div>";
+    html += "<div><label>Scadenza:</label><input type="date" id="m_scadenza" value="" + toDateInputValue(r.scadenza) + ""></div></div>";
+    html += "<div class="row"><div><label>Importo Acconto:</label><input type="number" step="0.01" id="m_importo_acconto" value="" + (r.importo_acconto || 0) + ""></div>";
+    html += "<div><label>Importo Saldo:</label><input type="number" step="0.01" id="m_importo_saldo" value="" + (r.importo_saldo || 0) + ""></div></div>";
+    html += "<label>Note:</label><textarea id="m_note">" + (r.note || "") + "</textarea>";
+    document.getElementById("modal_form").innerHTML = html;
+    document.getElementById("editModal").classList.add("active");
 }
 
-function chiudiEdit() { document.getElementById('editModal').classList.remove('active'); idModifica = null; }
+function chiudiEdit() { document.getElementById("editModal").classList.remove("active"); idModifica = null; }
 
 async function salvaModifica() {
     if (!idModifica) return;
     const dati = {
-        azione: 'modifica_rinnovo',
+        azione: "modifica_rinnovo",
         id: idModifica,
-        nominativo_id: parseInt(document.getElementById('m_nominativo_id').value),
-        tipo: document.getElementById('m_tipo').value,
-        data_operazione: document.getElementById('m_data_operazione').value, // Invia YYYY-MM-DD al backend
-        scadenza: document.getElementById('m_scadenza').value, // Invia YYYY-MM-DD al backend
-        importo_acconto: parseFloat(document.getElementById('m_importo_acconto').value) || 0,
-        importo_saldo: parseFloat(document.getElementById('m_importo_saldo').value) || 0,
-        note: document.getElementById('m_note').value.trim(),
-        user_id: document.getElementById('m_user_id').value.trim(),
-        password: document.getElementById('m_password').value.trim()
+        nominativo_id: parseInt(document.getElementById("m_nominativo_id").value),
+        tipo: document.getElementById("m_tipo").value,
+        data: document.getElementById("m_data_operazione").value,
+        data_operazione: document.getElementById("m_data_operazione").value,
+        scadenza: document.getElementById("m_scadenza").value,
+        importo_acconto: parseFloat(document.getElementById("m_importo_acconto").value) || 0,
+        importo_saldo: parseFloat(document.getElementById("m_importo_saldo").value) || 0,
+        note: document.getElementById("m_note").value.trim()
     };
     try {
-        const res = await fetch('/api/rinnovo', { method: 'POST', headers: getHeaders('application/json'), body: JSON.stringify({ dati: dati }) });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        chiudiEdit(); mostraToast('✅ Rinnovo modificato!'); await carica();
-    } catch (e) { mostraToast('❌ Errore: ' + e.message); }
+        let res = await fetch("/api/rinnovi/" + idModifica, { method: "PUT", headers: getHeaders("application/json"), body: JSON.stringify({ dati }) });
+        if (!res.ok && (res.status === 404 || res.status === 405)) {
+            res = await fetch("/api/rinnovo", { method: "POST", headers: getHeaders("application/json"), body: JSON.stringify({ dati }) });
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        chiudiEdit(); mostraToast("✅ Rinnovo modificato!"); await carica();
+    } catch (e) { mostraToast("❌ Errore: " + e.message); }
 }
 
 async function cancella(id, nome) {
-    if (!confirm('Cancellare il rinnovo di "' + nome + '"?\n\nQuesta azione è irreversibile.')) return;
+    if (!confirm("Cancellare il rinnovo di "" + nome + ""?
+
+Questa azione è irreversibile.")) return;
     try {
-        const res = await fetch('/api/rinnovo/' + id, { method: 'DELETE', headers: getHeaders() });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        mostraToast('🗑️ Rinnovo cancellato'); await carica();
-    } catch (e) { mostraToast('❌ Errore: ' + e.message); }
+        let res = await fetch("/api/rinnovi/" + id, { method: "DELETE", headers: getHeaders() });
+        if (!res.ok && (res.status === 404 || res.status === 405)) {
+            res = await fetch("/api/rinnovo/" + id, { method: "DELETE", headers: getHeaders() });
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        mostraToast("🗑️ Rinnovo cancellato"); await carica();
+    } catch (e) { mostraToast("❌ Errore: " + e.message); }
 }
 
 function whatsapp(nome) {
-    const testo = 'Ciao ' + nome + ', ti contatto per il rinnovo dal bot AgendaGest.';
-    window.open('https://wa.me/?text=' + encodeURIComponent(testo), '_blank');
+    const testo = "Ciao " + nome + ", ti contatto per il rinnovo dal bot AgendaGest.";
+    window.open("https://wa.me/?text=" + encodeURIComponent(testo), "_blank");
 }
 
 function mostraToast(msg) {
-    const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
-    setTimeout(() => { t.classList.remove('show'); }, 2500);
+    const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
+    setTimeout(() => { t.classList.remove("show"); }, 2500);
 }
 
-document.getElementById('search').addEventListener('input', e => render(e.target.value));
+document.getElementById("search").addEventListener("input", e => render(e.target.value));
 carica();
 </script>
 </body>
