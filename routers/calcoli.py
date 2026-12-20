@@ -23,6 +23,21 @@ def _to_float(val, default: float = 0.0) -> float:
         return default
 
 
+def _data_to_iso(val) -> str:
+    if val is None:
+        return ""
+    s = str(val).strip()
+    if not s or s == "-":
+        return ""
+    if len(s) >= 10 and s[4] == "-" and s[7] == "-":
+        return s[:10]
+    if len(s) >= 10 and s[2] == "/" and s[5] == "/":
+        parts = s[:10].split("/")
+        if len(parts) == 3:
+            return f"{parts[2]}-{parts[1]}-{parts[0]}"
+    return s[:10]
+
+
 def _normalizza_riga_calcolo(row: dict) -> dict:
     item = dict(row)
     if "data_operazione" not in item and "data" in item:
@@ -39,7 +54,6 @@ def _normalizza_riga_calcolo(row: dict) -> dict:
 
 
 def _calcola_conteggi_per_tipo(righe: list) -> dict:
-    """Calcola conteggi, importi e crediti per tipo e stato saldo."""
     nuovi = 0
     rinnovi = 0
     omaggi = 0
@@ -115,9 +129,9 @@ def _calcola_conteggi_per_tipo(righe: list) -> dict:
         "nuovi": nuovi,
         "rinnovi": rinnovi,
         "omaggi": omaggi,
-        "importo_nuovi": importo_nuovi,
-        "importo_rinnovi": importo_rinnovi,
-        "importo_omaggi": importo_omaggi,
+        "importo_nuovi": round(importo_nuovi, 2),
+        "importo_rinnovi": round(importo_rinnovi, 2),
+        "importo_omaggi": round(importo_omaggi, 2),
         "crediti_dati": crediti_dati,
         "crediti_omaggi": crediti_omaggi,
         "crediti_da_saldare": crediti_da_saldare,
@@ -126,19 +140,52 @@ def _calcola_conteggi_per_tipo(righe: list) -> dict:
     }
 
 
-def _estrai_righe_e_conteggi(cur, query: str, params: list):
-    cur.execute(query, params)
-    rows = cur.fetchall() or []
-    righe = [_normalizza_riga_calcolo(dict(r)) for r in rows]
-    totale = len(righe)
-    conteggi = _calcola_conteggi_per_tipo(righe)
-    return {
-        "righe": righe,
-        "items": righe,
-        "totale": totale,
-        "count": totale,
-        **conteggi,
-    }
+def _filtra_righe(
+    righe: list,
+    nominativo: str = "",
+    nominativo_da: str = "",
+    nominativo_a: str = "",
+    tipo: str = "",
+    data_da: str = "",
+    data_a: str = "",
+    credito: str = "",
+) -> list:
+    nom_l = (nominativo or "").strip().lower()
+    nom_da = (nominativo_da or "").strip().lower()
+    nom_a = (nominativo_a or "").strip().lower()
+    tipo_l = (tipo or "").strip().lower()
+    cred_l = (credito or "").strip().lower()
+    iso_da = _data_to_iso(data_da)
+    iso_a = _data_to_iso(data_a)
+
+    filtrate = []
+    for item in righe:
+        nom_val = str(item.get("nominativo") or "").strip()
+        if nom_l and nom_val.lower() != nom_l:
+            continue
+        if nom_da and nom_val.lower() < nom_da:
+            continue
+        if nom_a and nom_val.lower() > nom_a:
+            continue
+        if tipo_l and str(item.get("tipo") or "").strip().lower() != tipo_l:
+            continue
+        if cred_l:
+            cred_match = (
+                str(item.get("numeraz_trans_crediti") or "").strip().lower() == cred_l
+                or str(item.get("credito_richiesto") or "").strip().lower() == cred_l
+                or str(item.get("numero_credito_saldo") or "").strip().lower() == cred_l
+            )
+            if not cred_match:
+                continue
+
+        iso_riga = _data_to_iso(item.get("data_operazione") or item.get("data") or "")
+        if iso_da and iso_riga and iso_riga < iso_da:
+            continue
+        if iso_a and iso_riga and iso_riga > iso_a:
+            continue
+
+        filtrate.append(item)
+    return filtrate
 
 
 def _esegui_query_calcoli(
@@ -175,44 +222,29 @@ def _esegui_query_calcoli(
                 "crediti_saldati": 0.0,
                 "totale_crediti": 0.0,
             }
-        query = "SELECT * FROM calcoli WHERE 1=1"
-        params = []
-        if nominativo:
-            query += " AND LOWER(COALESCE(nominativo::text, '')) = LOWER(%s)"
-            params.append(nominativo.strip())
-        if nominativo_da:
-            query += " AND COALESCE(nominativo::text, '') >= %s"
-            params.append(nominativo_da.strip())
-        if nominativo_a:
-            query += " AND COALESCE(nominativo::text, '') <= %s"
-            params.append(nominativo_a.strip())
-        if tipo:
-            query += " AND LOWER(COALESCE(tipo::text, '')) = LOWER(%s)"
-            params.append(tipo.strip())
-        if credito:
-            # Filtra se il calcolo è collegato a questo credito
-            # (cerca nei campi più comuni che possono riferirsi al credito)
-            query += """ AND (
-                LOWER(COALESCE(numeraz_trans_crediti::text, '')) = LOWER(%s)
-                OR LOWER(COALESCE(credito_richiesto::text, '')) = LOWER(%s)
-                OR LOWER(COALESCE(numero_credito_saldo::text, '')) = LOWER(%s)
-            )"""
-            params.extend([credito.strip(), credito.strip(), credito.strip()])
-        if data_da:
-            query += " AND COALESCE(data::text, '') >= %s"
-            params.append(data_da.strip())
-        if data_a:
-            query += " AND COALESCE(data::text, '') <= %s"
-            params.append(data_a.strip())
-        query += " ORDER BY id DESC"
-        try:
-            return _estrai_righe_e_conteggi(cur, query, params)
-        except Exception:
-            conn.rollback()
-            with conn.cursor() as cur2:
-                return _estrai_righe_e_conteggi(
-                    cur2, "SELECT * FROM calcoli ORDER BY id DESC", []
-                )
+
+        cur.execute("SELECT * FROM calcoli ORDER BY id DESC")
+        rows = cur.fetchall() or []
+        tutte = [_normalizza_riga_calcolo(dict(r)) for r in rows]
+        righe = _filtra_righe(
+            tutte,
+            nominativo=nominativo,
+            nominativo_da=nominativo_da,
+            nominativo_a=nominativo_a,
+            tipo=tipo,
+            data_da=data_da,
+            data_a=data_a,
+            credito=credito,
+        )
+        totale = len(righe)
+        conteggi = _calcola_conteggi_per_tipo(righe)
+        return {
+            "righe": righe,
+            "items": righe,
+            "totale": totale,
+            "count": totale,
+            **conteggi,
+        }
 
 
 @router.get("/api/calcoli/lista")
@@ -239,30 +271,7 @@ def api_calcoli_lista(
             data_a=data_a,
             credito=credito,
         )
-        righe = dati["righe"]
-        if nominativo or tipo or data_da or data_a or nominativo_da or nominativo_a or credito:
-            filtrate = []
-            for item in righe:
-                if nominativo and str(item.get("nominativo") or " ").strip().lower() != nominativo.strip().lower():
-                    continue
-                if tipo and str(item.get("tipo") or " ").strip().lower() != tipo.strip().lower():
-                    continue
-                if credito:
-                    cred_match = (
-                        str(item.get("numeraz_trans_crediti") or "").strip().lower() == credito.strip().lower()
-                        or str(item.get("credito_richiesto") or "").strip().lower() == credito.strip().lower()
-                        or str(item.get("numero_credito_saldo") or "").strip().lower() == credito.strip().lower()
-                    )
-                    if not cred_match:
-                        continue
-                data_riga = str(item.get("data_operazione") or item.get("data") or " ")[:10]
-                if data_da and data_riga and data_riga < data_da[:10]:
-                    continue
-                if data_a and data_riga and data_riga > data_a[:10]:
-                    continue
-                filtrate.append(item)
-            righe = filtrate
-        return righe
+        return dati["righe"]
     except HTTPException:
         raise
     except Exception as e:
