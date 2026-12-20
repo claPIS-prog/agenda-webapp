@@ -114,6 +114,8 @@ def _riga_to_dict(row) -> dict:
 def pagina_evasione():
     percorso = BASE_DIR / "evasione.html"
     if not percorso.exists():
+        percorso = BASE_DIR.parent / "evasione.html"
+    if not percorso.exists():
         raise HTTPException(status_code=404, detail="evasione.html non trovato.")
     return FileResponse(percorso)
 
@@ -122,11 +124,15 @@ def pagina_evasione():
 def pagina_lista_evasioni():
     percorso = BASE_DIR / "lista_evasioni.html"
     if not percorso.exists():
+        percorso = BASE_DIR.parent / "lista_evasioni.html"
+    if not percorso.exists():
         raise HTTPException(status_code=404, detail="lista_evasioni.html non trovato.")
     return FileResponse(percorso)
 
 
 @router.get("/api/evasione")
+@router.get("/api/evasioni")
+@router.get("/api/evasioni/lista")
 def lista_evasioni():
     conn = None
     try:
@@ -169,6 +175,7 @@ def lista_evasioni():
 
 
 @router.get("/api/evasione/{evasione_id}")
+@router.get("/api/evasioni/{evasione_id}")
 def dettaglio_evasione(evasione_id: int):
     conn = None
     try:
@@ -214,6 +221,7 @@ def dettaglio_evasione(evasione_id: int):
 
 
 @router.post("/api/evasione")
+@router.post("/api/evasioni")
 def salva_evasione(payload: EvasionePayload):
     data_acconto = _valida_data_gg_mm_aaaa(
         payload.EvasRisPagAccontoData,
@@ -305,6 +313,7 @@ def salva_evasione(payload: EvasionePayload):
 
 
 @router.put("/api/evasione/{evasione_id}")
+@router.put("/api/evasioni/{evasione_id}")
 def aggiorna_evasione(evasione_id: int, payload: EvasionePayload):
     data_acconto = _valida_data_gg_mm_aaaa(
         payload.EvasRisPagAccontoData,
@@ -382,6 +391,7 @@ def aggiorna_evasione(evasione_id: int, payload: EvasionePayload):
 
 
 @router.delete("/api/evasione/{evasione_id}")
+@router.delete("/api/evasioni/{evasione_id}")
 def elimina_evasione(evasione_id: int):
     conn = None
     try:

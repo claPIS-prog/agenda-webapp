@@ -326,6 +326,7 @@ if (tg && typeof tg.expand === 'function') {
 }
 
 let evasioniCache = [];
+let endpointAttivo = "/api/evasione";
 
 function getAuthHeaders() {
     const headers = { "Content-Type": "application/json" };
@@ -337,22 +338,46 @@ function getAuthHeaders() {
     return headers;
 }
 
+function getQueryUtente() {
+    const params = new URLSearchParams(window.location.search);
+    const out = new URLSearchParams();
+    for (const k of ["telegram_id", "user_id", "nome"]) {
+        if (params.get(k)) out.set(k, params.get(k));
+    }
+    return out.toString();
+}
+
 function mostraBanner(testo, ok) {
     const el = document.getElementById("statusBanner");
     el.textContent = testo;
     el.className = "banner " + (ok ? "ok" : "err");
 }
 
+function nascondiBanner() {
+    const el = document.getElementById("statusBanner");
+    el.className = "banner";
+    el.textContent = "";
+}
+
+function vaiPagina(nomeFile, extraParams = {}) {
+    const params = new URLSearchParams(getQueryUtente());
+    for (const [k, v] of Object.entries(extraParams)) {
+        if (v !== undefined && v !== null && v !== "") params.set(k, String(v));
+    }
+    params.set("t", String(Date.now()));
+    window.location.href = `/${nomeFile}?${params.toString()}`;
+}
+
 function tornaContabilita() {
-    window.location.href = "/contabilita.html?t=" + Date.now();
+    vaiPagina("contabilita.html");
 }
 
 function nuovaEvasione() {
-    window.location.href = "/evasione.html?t=" + Date.now();
+    vaiPagina("evasione.html");
 }
 
 function modificaEvasione(id) {
-    window.location.href = "/evasione.html?id=" + encodeURIComponent(id) + "&t=" + Date.now();
+    vaiPagina("evasione.html", { id });
 }
 
 function formatEuro(val) {
@@ -369,21 +394,36 @@ function escapeHtml(str) {
 }
 
 async function caricaEvasioni() {
-    try {
-        const res = await fetch("/api/evasione?nocache=" + Date.now(), {
-            headers: getAuthHeaders()
-        });
-        if (!res.ok) {
+    const qUser = getQueryUtente();
+    const pref = qUser ? `${qUser}&` : "";
+    const endpoints = [
+        `/api/evasione?${pref}nocache=${Date.now()}`,
+        `/api/evasioni?${pref}nocache=${Date.now()}`,
+        `/api/evasioni/lista?${pref}nocache=${Date.now()}`
+    ];
+
+    const errori = [];
+    for (const url of endpoints) {
+        try {
+            const res = await fetch(url, { headers: getAuthHeaders() });
+            if (res.ok) {
+                endpointAttivo = url.split("?")[0];
+                const dati = await res.json();
+                evasioniCache = Array.isArray(dati) ? dati : (dati.items || dati.righe || dati.evasioni || []);
+                nascondiBanner();
+                renderLista();
+                return;
+            }
             const errTxt = await res.text().catch(() => "");
-            mostraBanner("Errore caricamento evasioni: " + (errTxt || res.status), false);
-            return;
+            errori.push(`${url.split("?")[0]} -> ${res.status} ${errTxt}`);
+        } catch (e) {
+            errori.push(`${url.split("?")[0]} -> ${e.message}`);
         }
-        const dati = await res.json();
-        evasioniCache = Array.isArray(dati) ? dati : (dati.items || dati.righe || []);
-        renderLista();
-    } catch (e) {
-        mostraBanner("Errore di rete durante il caricamento delle evasioni.", false);
     }
+
+    document.getElementById("listaContainer").innerHTML =
+        '<div class="empty-box">Impossibile caricare le evasioni. Verifica che routers/evasione.py sia registrato in main.py.</div>';
+    mostraBanner("Errore caricamento evasioni: " + errori.join(" | "), false);
 }
 
 function renderLista() {
@@ -479,8 +519,9 @@ async function cancellaEvasione(id) {
     const conferma = window.confirm(`Confermi la cancellazione dell'evasione #${id}?`);
     if (!conferma) return;
 
+    const base = endpointAttivo === "/api/evasioni/lista" ? "/api/evasioni" : endpointAttivo;
     try {
-        const res = await fetch("/api/evasione/" + encodeURIComponent(id), {
+        const res = await fetch(`${base}/${encodeURIComponent(id)}`, {
             method: "DELETE",
             headers: getAuthHeaders()
         });
