@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import re
 import smtplib
 import ssl
 import zipfile
@@ -184,7 +185,7 @@ RIGHE_TASTIERA: list[tuple[str, ...]] = [
 ]
 
 _PULSANTI_BY_LABEL: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
-    label: item for item in PULSANTI_CONFIG
+    item[0]: item for item in PULSANTI_CONFIG
 }
 
 COMANDI_PAGINE: dict[str, tuple[str, str]] = {
@@ -720,6 +721,15 @@ def build_main_keyboard(
     return ReplyKeyboardMarkup(rows, resize_keyboard=True)
 
 
+_SAFE_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _quote_ident(name: str) -> str:
+    if not _SAFE_IDENT_RE.match(name):
+        raise ValueError(f"Identificatore SQL non valido: {name!r}")
+    return f'"{name}"'
+
+
 def _crea_archivio_backup_zip() -> tuple[bytes, str, dict[str, int]]:
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     zip_filename = f"backup_agenda_{timestamp}.zip"
@@ -747,7 +757,7 @@ def _crea_archivio_backup_zip() -> tuple[bytes, str, dict[str, int]]:
 
                 for tabella in tabelle:
                     try:
-                        cur.execute(f'SELECT * FROM "{tabella}"')
+                        cur.execute(f"SELECT * FROM {_quote_ident(tabella)}")
                         righe = cur.fetchall() or []
                         righe_serializzabili = [
                             dict(row) if isinstance(row, dict) else list(row)
