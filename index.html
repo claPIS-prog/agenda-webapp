@@ -143,7 +143,6 @@
     <div class="top">
       <h2 style="margin: 0; font-size: 20px;">Agenda WebApp</h2>
       <div class="top-actions">
-        <a id="linkPagamenti" class="btn" href="lista_pagamenti.html">Pagamenti</a>
         <a id="linkPersonale" class="btn" href="personale.html">Personale</a>
         <a id="linkNote" class="btn btn-note" href="note.html">Note</a>
       </div>
@@ -220,7 +219,6 @@
 
     function aggiornaLinkConId(id) {
       const qs = id ? `?telegram_id=${encodeURIComponent(id)}&user_id=${encodeURIComponent(id)}` : "";
-      document.getElementById("linkPagamenti").href = `lista_pagamenti.html${qs}`;
       document.getElementById("linkPersonale").href = `personale.html${qs}`;
       document.getElementById("linkNote").href = `note.html${qs}`;
       document.getElementById("linkRinnoviPers").href = `RinnoviPers.html${qs}`;
