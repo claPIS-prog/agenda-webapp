@@ -170,6 +170,7 @@ PULSANTI_CONFIG: list[tuple[str, str, str, tuple[str, ...]]] = [
     ("Rinnovi", "rinnovi.html", "Rinnovi", ("Rinnovi", "Nuovo Rinnovo")),
     ("Lista Rinnovi", "lista_rinnovi.html", "Lista Rinnovi", ("Lista Rinnovi", "Storico Rinnovi")),
     ("Lista Pagamenti", "lista_pagamenti.html", "Lista Pagamenti", ("Lista Pagamenti", "Pagamenti", "Lista Rinnovi")),
+    ("Pagamenti", "lista_pagamenti.html", "Pagamenti", ("Pagamenti", "Lista Pagamenti")),
     ("Tabelle", "tabelle.html", "Tabelle", ("Tabelle",)),
     ("Sicurezza", "sicurezza.html", "Sicurezza", ("Sicurezza",)),
     ("Contabilità", "contabilita.html", "Contabilità", ("Contabilità",)),
@@ -180,8 +181,8 @@ PULSANTI_CONFIG: list[tuple[str, str, str, tuple[str, ...]]] = [
 RIGHE_TASTIERA: list[tuple[str, ...]] = [
     ("Nominativo", "Lista", "Scadenza"),
     ("Rinnovi", "Lista Rinnovi", "Lista Pagamenti"),
-    ("Tabelle", "Sicurezza"),
-    ("Contabilità", "Note", "Personale"),
+    ("Tabelle", "Sicurezza", "Contabilità"),
+    ("Note", "Pagamenti", "Personale"),
 ]
 
 _PULSANTI_BY_LABEL: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
