@@ -78,6 +78,12 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Agenda WebApp", lifespan=lifespan)
 
+# Controllo accessi alle API (modalita' scelta con la variabile AUTH_MODE: off | log | enforce).
+# Va installato PRIMA del CORS, cosi' anche le risposte 401/403 portano le intestazioni CORS.
+from security import install_security  # noqa: E402
+
+install_security(app, BASE_DIR)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
