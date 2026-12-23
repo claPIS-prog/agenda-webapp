@@ -80,6 +80,9 @@ body {
     font-size: 22px;
     line-height: 1;
 }
+.menu-btn.wide {
+    grid-column: 1 / -1;
+}
 .btn-close {
     width: 100%;
     padding: 12px;
@@ -275,6 +278,11 @@ body {
             <span class="icon">🛠️</span>
             <span>Utilità</span>
         </button>
+
+        <button type="button" class="menu-btn wide" onclick="apriSezione('alert')">
+            <span class="icon">🔔</span>
+            <span>Alert</span>
+        </button>
     </div>
 
     <button type="button" class="btn-close" onclick="chiudiWebApp()">✖ Chiudi</button>
@@ -326,7 +334,8 @@ document.documentElement.style.setProperty('--tg-theme-secondary-bg-color', tg.t
 const ROTTE = {
     ingressi: '/ingressi',
     amici: '/amici',
-    lista_amici: '/lista_amici'
+    lista_amici: '/lista_amici',
+    alert: '/alert.html'
 };
 
 function apiHeaders() {
@@ -337,10 +346,21 @@ function apiHeaders() {
     return h;
 }
 
+function getQueryUtente() {
+    const params = new URLSearchParams(window.location.search);
+    const out = new URLSearchParams();
+    for (const k of ['telegram_id', 'user_id', 'nome']) {
+        if (params.get(k)) out.set(k, params.get(k));
+    }
+    return out.toString();
+}
+
 function apriSezione(chiave) {
     const url = ROTTE[chiave];
     if (!url) return;
-    window.location.href = url;
+    const qs = getQueryUtente();
+    const sep = url.includes('?') ? '&' : '?';
+    window.location.href = qs ? `${url}${sep}${qs}` : url;
 }
 
 function apriUtilita() {
