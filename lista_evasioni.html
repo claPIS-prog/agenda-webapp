@@ -68,6 +68,102 @@ body {
 .btn-top.primary:hover {
     background: #219a52;
 }
+.filter-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+.filter-row-top {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.select-nominativo {
+    flex: 1;
+    min-width: 180px;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #ffffff;
+    outline: none;
+}
+.select-nominativo:focus {
+    border-color: #0088cc;
+}
+.btn-reset {
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #e2e8f0;
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.btn-reset:hover {
+    background: #cbd5e1;
+}
+.filter-row-toggles {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.toggle-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+    cursor: pointer;
+    user-select: none;
+}
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 38px;
+    height: 22px;
+    flex-shrink: 0;
+}
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: #cbd5e1;
+    transition: 0.2s;
+    border-radius: 22px;
+}
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #ffffff;
+    transition: 0.2s;
+    border-radius: 50%;
+}
+input:checked + .slider {
+    background-color: #0284c7;
+}
+input:checked + .slider:before {
+    transform: translateX(16px);
+}
 .search-row {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -299,6 +395,31 @@ body {
 
     <div id="statusBanner" class="banner"></div>
 
+    <div class="filter-bar">
+        <div class="filter-row-top">
+            <select id="filtroNominativo" class="select-nominativo" onchange="renderLista()">
+                <option value="">Tutti i nominativi</option>
+            </select>
+            <button type="button" class="btn-reset" onclick="resetFiltri()">Reset</button>
+        </div>
+        <div class="filter-row-toggles">
+            <label class="toggle-item" for="toggleDaPagare">
+                <span class="switch">
+                    <input type="checkbox" id="toggleDaPagare" onchange="renderLista()">
+                    <span class="slider"></span>
+                </span>
+                <span>Da Pagare</span>
+            </label>
+            <label class="toggle-item" for="toggleAlfabetico">
+                <span class="switch">
+                    <input type="checkbox" id="toggleAlfabetico" onchange="renderLista()">
+                    <span class="slider"></span>
+                </span>
+                <span>Alfabetico</span>
+            </label>
+        </div>
+    </div>
+
     <div class="search-row">
         <input type="text" id="filtroTesto" placeholder="Cerca per nominativo, data o note..." oninput="renderLista()">
         <button type="button" class="btn-refresh" onclick="caricaEvasioni()">🔄 Aggiorna</button>
@@ -380,9 +501,16 @@ function modificaEvasione(id) {
     vaiPagina("evasione.html", { id });
 }
 
+function parseNum(val) {
+    if (val === null || val === undefined || val === "") return 0;
+    if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+    const cleaned = String(val).replace("€", "").replace(/\s+/g, "").replace(",", ".");
+    const n = parseFloat(cleaned);
+    return Number.isFinite(n) ? n : 0;
+}
+
 function formatEuro(val) {
-    const n = Number(val);
-    return `€ ${(Number.isFinite(n) ? n : 0).toFixed(2)}`;
+    return `€ ${parseNum(val).toFixed(2)}`;
 }
 
 function escapeHtml(str) {
@@ -391,6 +519,49 @@ function escapeHtml(str) {
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+}
+
+function popolaFiltroNominativi() {
+    const sel = document.getElementById("filtroNominativo");
+    const prev = sel.value;
+    const nomi = [...new Set(
+        evasioniCache
+            .map(item => String(item.nominativo || "").trim())
+            .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }));
+
+    sel.innerHTML = '<option value="">Tutti i nominativi</option>';
+    for (const nome of nomi) {
+        const opt = document.createElement("option");
+        opt.value = nome;
+        opt.textContent = nome;
+        sel.appendChild(opt);
+    }
+    if (prev && nomi.includes(prev)) {
+        sel.value = prev;
+    }
+}
+
+function isDaPagare(item) {
+    const saldoCampo = item.importo_saldo ?? item.saldo_resta ?? item.resta_da_pagare ?? item.saldo_residui;
+    if (saldoCampo !== undefined && saldoCampo !== null && saldoCampo !== "") {
+        return parseNum(saldoCampo) > 0;
+    }
+    const importoTot = parseNum(item.importo ?? item.importo_totale ?? item.totale);
+    const acc = parseNum(item.EvasRisPagAcconto);
+    const sal = parseNum(item.EvasRisPagSaldo);
+    if (importoTot > 0) {
+        return (importoTot - acc - sal) > 0.009;
+    }
+    return sal <= 0 && (acc > 0 || parseNum(item.totale_evaso) > 0);
+}
+
+function resetFiltri() {
+    document.getElementById("filtroNominativo").value = "";
+    document.getElementById("toggleDaPagare").checked = false;
+    document.getElementById("toggleAlfabetico").checked = false;
+    document.getElementById("filtroTesto").value = "";
+    renderLista();
 }
 
 async function caricaEvasioni() {
@@ -411,6 +582,7 @@ async function caricaEvasioni() {
                 const dati = await res.json();
                 evasioniCache = Array.isArray(dati) ? dati : (dati.items || dati.righe || dati.evasioni || []);
                 nascondiBanner();
+                popolaFiltroNominativi();
                 renderLista();
                 return;
             }
@@ -427,10 +599,15 @@ async function caricaEvasioni() {
 }
 
 function renderLista() {
+    const nomSel = (document.getElementById("filtroNominativo").value || "").trim();
+    const soloDaPagare = document.getElementById("toggleDaPagare").checked;
+    const alfabetico = document.getElementById("toggleAlfabetico").checked;
     const q = (document.getElementById("filtroTesto").value || "").trim().toLowerCase();
     const box = document.getElementById("listaContainer");
 
-    const filtrate = evasioniCache.filter(item => {
+    let filtrate = evasioniCache.filter(item => {
+        if (nomSel && String(item.nominativo || "").trim() !== nomSel) return false;
+        if (soloDaPagare && !isDaPagare(item)) return false;
         if (!q) return true;
         const blob = [
             item.nominativo,
@@ -442,6 +619,12 @@ function renderLista() {
         ].join(" ").toLowerCase();
         return blob.includes(q);
     });
+
+    if (alfabetico) {
+        filtrate = [...filtrate].sort((a, b) =>
+            String(a.nominativo || "").localeCompare(String(b.nominativo || ""), "it", { sensitivity: "base" })
+        );
+    }
 
     if (!filtrate.length) {
         box.innerHTML = '<div class="empty-box">Nessuna evasione trovata.</div>';
@@ -460,7 +643,7 @@ function renderLista() {
         const tot = formatEuro(
             item.totale_evaso !== undefined
                 ? item.totale_evaso
-                : (Number(item.EvasRisPagAcconto || 0) + Number(item.EvasRisPagSaldo || 0))
+                : (parseNum(item.EvasRisPagAcconto) + parseNum(item.EvasRisPagSaldo))
         );
 
         return `
