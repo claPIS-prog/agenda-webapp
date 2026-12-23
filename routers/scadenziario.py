@@ -55,47 +55,60 @@ def _lookup_amico(cur, tg_id: str) -> dict:
     return {"autorizzato": True, "telegram_id": tg_id, "nominativo": nominativo, "motivo": "OK"}
 
 
-def _carica_scadenze_utente(cur, tg_id: str, nominativo: str) -> list:
-    items = []
+def _table_columns(cur, table_name: str) -> set[str]:
     try:
-        cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'rinnovi';")
-        col_rows = cur.fetchall()
-        cols = {
-            (r["column_name"] if isinstance(r, dict) else r[0])
-            for r in col_rows
-        }
-        if not cols:
-            return []
-
-        has_nominativi = False
-        try:
-            cur.execute("SELECT to_regclass('public.nominativi');")
-            reg = cur.fetchone()
-            has_nominativi = bool(reg and (reg[0] if not isinstance(reg, dict) else list(reg.values())[0]))
-        except Exception:
-            has_nominativi = False
-
-        nom_expr = (
-            "(SELECT n.nominativo FROM nominativi n WHERE n.id = r.nominativo_id LIMIT 1)"
-            if (has_nominativi and "nominativo_id" in cols)
-            else "''"
+        cur.execute(
+            """
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = %s;
+            """,
+            (table_name,),
         )
-        data_op_expr = "r.data_operazione" if "data_operazione" in cols else "''"
-        scad_expr = "r.scadenza" if "scadenza" in cols else "''"
-        ora_expr = "r.orario_scadenza" if "orario_scadenza" in cols else "''"
-        tipo_expr = "COALESCE(r.tipo, 'rinnovo')" if "tipo" in cols else "'rinnovo'"
-        imp_expr = "COALESCE(r.importo, 0)" if "importo" in cols else "0"
-        note_expr = "COALESCE(r.note, '')" if "note" in cols else "''"
+        rows = cur.fetchall() or []
+        return {r["column_name"] if isinstance(r, dict) else r[0] for r in rows}
+    except Exception:
+        return set()
 
-        where_clauses = []
-        params = []
 
+def _carica_scadenze_utente(cur, tg_id: str, nominativo: str, tutti: bool = False, limit: Optional[int] = None) -> list:
+    items = []
+    cols = _table_columns(cur, "rinnovi")
+    if not cols:
+        return []
+
+    has_nominativi = "nominativo_id" in cols and bool(_table_columns(cur, "nominativi"))
+    nom_expr = (
+        "COALESCE(r.nominativo, (SELECT n.nominativo FROM nominativi n WHERE n.id = r.nominativo_id LIMIT 1))"
+        if (has_nominativi and "nominativo" in cols)
+        else ("(SELECT n.nominativo FROM nominativi n WHERE n.id = r.nominativo_id LIMIT 1)" if has_nominativi else ("r.nominativo" if "nominativo" in cols else "''"))
+    )
+
+    data_op_expr = "r.data_operazione" if "data_operazione" in cols else "''"
+    if "data_fine" in cols and "scadenza" in cols:
+        scad_expr = "COALESCE(r.data_fine, r.scadenza)"
+    elif "data_fine" in cols:
+        scad_expr = "r.data_fine"
+    elif "scadenza" in cols:
+        scad_expr = "r.scadenza"
+    else:
+        scad_expr = "''"
+
+    ora_expr = "r.orario_scadenza" if "orario_scadenza" in cols else "''"
+    tipo_expr = "COALESCE(r.tipo, 'rinnovo')" if "tipo" in cols else "'rinnovo'"
+    imp_expr = "COALESCE(r.importo, 0)" if "importo" in cols else "0"
+    note_expr = "COALESCE(r.note, '')" if "note" in cols else "''"
+    id_expr = "r.id" if "id" in cols else "0"
+
+    where_clauses = []
+    params = []
+
+    if not tutti:
         if "telegram_id" in cols and tg_id:
             where_clauses.append("CAST(r.telegram_id AS TEXT) = %s")
             params.append(tg_id)
-
         if nominativo and nominativo.strip() and not nominativo.strip().startswith("ID "):
-            if has_nominativi and "nominativo_id" in cols:
+            if has_nominativi:
                 where_clauses.append(
                     "LOWER(TRIM(COALESCE((SELECT n.nominativo FROM nominativi n WHERE n.id = r.nominativo_id LIMIT 1), ''))) = LOWER(TRIM(%s))"
                 )
@@ -104,44 +117,30 @@ def _carica_scadenze_utente(cur, tg_id: str, nominativo: str) -> list:
                 where_clauses.append("LOWER(TRIM(COALESCE(r.nominativo, ''))) = LOWER(TRIM(%s))")
                 params.append(nominativo.strip())
 
-        order_col = "r.id DESC" if "id" in cols else "1 DESC"
+    where_sql = f"WHERE ({' OR '.join(where_clauses)})" if where_clauses else ""
+    order_col = f"{scad_expr} ASC NULLS LAST, {id_expr} DESC" if scad_expr != "''" else f"{id_expr} DESC"
+    limit_sql = f" LIMIT {int(limit)};" if (limit and limit > 0) else ";"
 
-        if where_clauses:
-            sql = f"""
-                SELECT
-                    { "r.id" if "id" in cols else "0" } AS id,
-                    COALESCE({nom_expr}, %s) AS nominativo,
-                    {data_op_expr} AS data_operazione,
-                    {scad_expr} AS scadenza,
-                    {ora_expr} AS orario_scadenza,
-                    {tipo_expr} AS tipo,
-                    {imp_expr} AS importo,
-                    {note_expr} AS note
-                FROM rinnovi r
-                WHERE ({ " OR ".join(where_clauses) })
-                ORDER BY {order_col}
-                LIMIT 50;
-            """
-            query_params = [nominativo or f"ID {tg_id}"] + params
-        else:
-            sql = f"""
-                SELECT
-                    { "r.id" if "id" in cols else "0" } AS id,
-                    COALESCE({nom_expr}, %s) AS nominativo,
-                    {data_op_expr} AS data_operazione,
-                    {scad_expr} AS scadenza,
-                    {ora_expr} AS orario_scadenza,
-                    {tipo_expr} AS tipo,
-                    {imp_expr} AS importo,
-                    {note_expr} AS note
-                FROM rinnovi r
-                ORDER BY {order_col}
-                LIMIT 20;
-            """
-            query_params = [nominativo or f"ID {tg_id}"]
+    sql = f"""
+        SELECT
+            {id_expr} AS id,
+            COALESCE({nom_expr}, %s) AS nominativo,
+            {data_op_expr} AS data_operazione,
+            {scad_expr} AS scadenza,
+            {ora_expr} AS orario_scadenza,
+            {tipo_expr} AS tipo,
+            {imp_expr} AS importo,
+            {note_expr} AS note
+        FROM rinnovi r
+        {where_sql}
+        ORDER BY {order_col}
+        {limit_sql}
+    """
+    query_params = [nominativo or f"ID {tg_id}"] + params
 
+    try:
         cur.execute(sql, query_params)
-        rows = cur.fetchall()
+        rows = cur.fetchall() or []
         for r in rows:
             if not isinstance(r, dict):
                 desc = [d[0] for d in cur.description]
@@ -152,6 +151,7 @@ def _carica_scadenze_utente(cur, tg_id: str, nominativo: str) -> list:
                     "nominativo": r.get("nominativo") or nominativo or f"ID {tg_id}",
                     "data_operazione": str(r.get("data_operazione") or "")[:10],
                     "scadenza": str(r.get("scadenza") or "")[:10],
+                    "data_fine": str(r.get("scadenza") or "")[:10],
                     "orario_scadenza": str(r.get("orario_scadenza") or ""),
                     "tipo": r.get("tipo") or "rinnovo",
                     "importo": r.get("importo") if r.get("importo") is not None else 0,
@@ -170,6 +170,8 @@ def api_scadenziario_personale(
     request: Request,
     telegram_id: Optional[str] = Query(default=None),
     user_id: Optional[str] = Query(default=None),
+    tutti: bool = Query(default=False),
+    limit: Optional[int] = Query(default=None),
 ):
     resolved_id = _resolve_telegram_id(request, telegram_id or user_id)
     conn = db_conn()
@@ -184,7 +186,7 @@ def api_scadenziario_personale(
                     "messaggio": "Accesso allo scadenzario non consentito.",
                     "items": [],
                 }
-            items = _carica_scadenze_utente(cur, auth["telegram_id"], auth["nominativo"])
+            items = _carica_scadenze_utente(cur, auth["telegram_id"], auth["nominativo"], tutti=tutti, limit=limit)
             return {
                 "autorizzato": True,
                 "telegram_id": auth["telegram_id"],
