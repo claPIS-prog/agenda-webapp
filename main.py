@@ -3,8 +3,9 @@ import os
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -50,6 +51,87 @@ def _carica_router_moduli(app_instance: FastAPI) -> None:
                 setattr(pkg_routers, name, submod)
 
 
+def _esegui_delete_nominativo(contatto_id: int) -> dict[str, Any]:
+    db_url = os.environ.get("DATABASE_URL", "").strip()
+    if not db_url:
+        raise HTTPException(status_code=500, detail="DATABASE_URL non configurata")
+
+    if db_url.startswith("postgres://"):
+        db_url = "postgresql://" + db_url[len("postgres://") :]
+
+    try:
+        import psycopg
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Driver psycopg non disponibile: {e}")
+
+    tabelle_contatti = ("contatti", "nominativi")
+    colonne_fk = ("contatto_id", "nominativo_id", "cliente_id")
+
+    try:
+        with psycopg.connect(db_url) as conn:
+            with conn.cursor() as cur:
+                # Prova a ripulire eventuali riferimenti su tabelle figlie note se esistono
+                for tabella_figlia in ("evasioni", "pagamenti", "rinnovi"):
+                    cur.execute(
+                        """
+                        SELECT column_name
+                        FROM information_schema.columns
+                        WHERE table_schema = 'public'
+                          AND table_name = %s
+                          AND column_name = ANY(%s)
+                        """,
+                        (tabella_figlia, list(colonne_fk)),
+                    )
+                    cols = [r[0] for r in cur.fetchall()]
+                    for col in cols:
+                        cur.execute(f"DELETE FROM {tabella_figlia} WHERE {col} = %s", (contatto_id,))
+
+                cancellato = False
+                tabella_usata = None
+                for tabella in tabelle_contatti:
+                    cur.execute(
+                        """
+                        SELECT 1
+                        FROM information_schema.tables
+                        WHERE table_schema = 'public'
+                          AND table_name = %s
+                        """,
+                        (tabella,),
+                    )
+                    if not cur.fetchone():
+                        continue
+                    cur.execute(f"DELETE FROM {tabella} WHERE id = %s RETURNING id", (contatto_id,))
+                    row = cur.fetchone()
+                    if row:
+                        cancellato = True
+                        tabella_usata = tabella
+                        break
+
+                if not cancellato:
+                    conn.rollback()
+                    raise HTTPException(status_code=404, detail="Nominativo non trovato")
+
+            conn.commit()
+            return {"ok": True, "id": contatto_id, "tabella": tabella_usata}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Errore cancellazione DB: {e}")
+
+
+delete_router = APIRouter()
+
+
+@delete_router.delete("/api/contatti/{contatto_id}")
+def delete_contatto_api(contatto_id: int):
+    return _esegui_delete_nominativo(contatto_id)
+
+
+@delete_router.delete("/api/nominativi/{contatto_id}")
+def delete_nominativo_api(contatto_id: int):
+    return _esegui_delete_nominativo(contatto_id)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     bot_app = None
@@ -92,6 +174,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(delete_router)
 _carica_router_moduli(app)
 
 if telegram_bot is not None and hasattr(telegram_bot, "router"):
