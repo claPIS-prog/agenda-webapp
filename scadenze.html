@@ -306,7 +306,7 @@
 </head>
 <body>
 <div class="container">
-  <h2>📅 Scadenze</h2>
+  <h2>Scadenze</h2>
   <div class="badge-wrap"><span class="badge" id="badgeCount">Totale: 0</span></div>
 
   <div class="filter-pills">
@@ -335,7 +335,7 @@
     </div>
     <div id="dettaglioCorpo"></div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-warn btn-sm" id="btnDettaglioModifica">✏️ Modifica</button>
+      <button type="button" class="btn btn-warn btn-sm" id="btnDettaglioModifica">Modifica</button>
       <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalDettaglio')">Chiudi</button>
     </div>
   </div>
@@ -345,7 +345,7 @@
 <div id="modalModifica" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalModifica')">
   <div class="modal-box">
     <div class="modal-header">
-      <div class="modal-title">✏️ Modifica Record Scadenza</div>
+      <div class="modal-title">Modifica Record Scadenza</div>
       <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">✕</button>
     </div>
     <form id="formModificaScadenza" onsubmit="salvaModifica(event)">
@@ -356,7 +356,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">Annulla</button>
-        <button type="submit" class="btn btn-green btn-sm">💾 Salva Modifiche</button>
+        <button type="submit" class="btn btn-green btn-sm">Salva Modifiche</button>
       </div>
     </form>
   </div>
@@ -366,7 +366,7 @@
 <div id="modalSaldoCredito" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalSaldoCredito')">
   <div class="modal-box">
     <div class="modal-header">
-      <div class="modal-title">⚡ Ricarica Saldo Credito</div>
+      <div class="modal-title">Ricarica Saldo Credito</div>
       <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalSaldoCredito')">✕</button>
     </div>
     <form id="formRicaricaSaldo" onsubmit="confermaRicaricaSaldoCredito(event)">
@@ -384,7 +384,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalSaldoCredito')">Annulla</button>
-        <button type="submit" class="btn btn-purple btn-sm">⚡ Conferma Ricarica Saldo</button>
+        <button type="submit" class="btn btn-purple btn-sm">Conferma Ricarica Saldo</button>
       </div>
     </form>
   </div>
@@ -533,7 +533,36 @@
   }
 
   function normalizzaChiaveNome(nome) {
-    return String(nome || "").trim().toLowerCase();
+    return String(nome || "").trim().replace(/\s+/g, " ").toLowerCase();
+  }
+
+  function deduplicaScadenzePiuRecenti(items) {
+    const map = new Map();
+    for (const it of items) {
+      if (!it) continue;
+      const nomeKey = normalizzaChiaveNome(leggiNome(it));
+      const chiave = nomeKey || `__id_${it.id ?? Math.random()}`;
+
+      const dCurr = parseData(it.data_fine || it.scadenza || it.data_scadenza);
+      const tCurr = dCurr ? dCurr.getTime() : -Infinity;
+      const idCurr = Number(it.id) || 0;
+
+      const esistente = map.get(chiave);
+      if (!esistente) {
+        map.set(chiave, it);
+        continue;
+      }
+
+      const dPrev = parseData(esistente.data_fine || esistente.scadenza || esistente.data_scadenza);
+      const tPrev = dPrev ? dPrev.getTime() : -Infinity;
+      const idPrev = Number(esistente.id) || 0;
+
+      // Tiene la data piu recente (piu alta); a parita' di data tiene l'id piu alto
+      if (tCurr > tPrev || (tCurr === tPrev && idCurr > idPrev)) {
+        map.set(chiave, it);
+      }
+    }
+    return Array.from(map.values());
   }
 
   function popolaDatalistNominativi(listaNomi) {
@@ -552,32 +581,6 @@
     }
     unici.sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }));
     dl.innerHTML = unici.map((nome) => `<option value="${nome.replace(/"/g, "&quot;")}"></option>`).join("");
-  }
-
-  function isRinnovataInAnticipo(item, listaCompleta, rinnoviList) {
-    const stato = String(item.stato || item.status || "").trim().toLowerCase();
-    if (item.rinnovato === true || item.rinnovata === true || stato === "rinnovato" || stato === "rinnovata") {
-      return true;
-    }
-
-    const nomeKey = normalizzaChiaveNome(leggiNome(item));
-    const dCorrente = parseData(item.data_fine || item.scadenza || item.data_scadenza);
-    if (!nomeKey || !dCorrente) return false;
-
-    const now = new Date();
-    const oggi = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if (dCorrente.getTime() < oggi.getTime()) return false;
-
-    const candidati = [...listaCompleta, ...rinnoviList];
-    for (const altro of candidati) {
-      if (!altro || altro === item) continue;
-      if (normalizzaChiaveNome(leggiNome(altro)) !== nomeKey) continue;
-      const dAltra = parseData(altro.data_fine || altro.scadenza || altro.data_scadenza);
-      if (dAltra && dAltra.getTime() > dCorrente.getTime()) {
-        return true;
-      }
-    }
-    return false;
   }
 
   function trovaInfoCreditoPerNominativo(item) {
@@ -670,7 +673,7 @@
       return `
         <div class="card-item ${per.cardClass}">
           <div class="card-top">
-            <span>${String(nom)} &nbsp;•&nbsp; Scadenza: ${scadIT}</span>
+            <span>${String(nom)} &nbsp;&bull;&nbsp; Scadenza: ${scadIT}</span>
             <span class="period-tag ${per.tagClass}">${per.label}</span>
           </div>
           <div class="card-meta">
@@ -685,14 +688,14 @@
               ${infoTransParziale}${infoSaldoExtra}
             </div>
             <button type="button" class="btn btn-purple btn-sm" onclick="apriRicaricaSaldo(${idx})">
-              ⚡ Ricarica Saldo Credito
+              Ricarica Saldo Credito
             </button>
           </div>
           <div class="card-actions">
-            <button type="button" class="btn btn-info btn-sm" onclick="apriNoteDettaglio(${idx})">📝 Note / Dettaglio</button>
-            <button type="button" class="btn btn-warn btn-sm" onclick="apriModifica(${idx})">✏️ Modifica</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="eliminaScadenza(${idx})">🗑️ Cancellazione</button>
-            <button type="button" class="btn btn-wa btn-sm" onclick="inviaWhatsApp(${idx})">💬 WhatsApp</button>
+            <button type="button" class="btn btn-info btn-sm" onclick="apriNoteDettaglio(${idx})">Note / Dettaglio</button>
+            <button type="button" class="btn btn-warn btn-sm" onclick="apriModifica(${idx})">Modifica</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="eliminaScadenza(${idx})">Cancellazione</button>
+            <button type="button" class="btn btn-wa btn-sm" onclick="inviaWhatsApp(${idx})">WhatsApp</button>
           </div>
         </div>
       `;
@@ -736,7 +739,7 @@
     if (!item) return;
     idxCorrente = idx;
 
-    document.getElementById("dettaglioTitolo").textContent = `📄 Dettaglio: ${leggiNome(item)}`;
+    document.getElementById("dettaglioTitolo").textContent = `Dettaglio: ${leggiNome(item)}`;
     const corpo = document.getElementById("dettaglioCorpo");
     corpo.innerHTML = Object.entries(item).map(([k, v]) => {
       const val = formattaValorePerVisualizzazione(k, v);
@@ -821,6 +824,7 @@
     }
 
     tutteScadenze[idxCorrente] = aggiornato;
+    tutteScadenze = deduplicaScadenzePiuRecenti(tutteScadenze);
     applicaFiltri();
     chiudiModale("modalModifica");
     mostraBanner(ok ? "Scadenza modificata e salvata su server." : "Scadenza aggiornata in elenco.", true);
@@ -1025,11 +1029,12 @@
 
       const soloConScadenza = grezze.filter((it) => {
         const scad = it.data_fine || it.scadenza || it.data_scadenza || "";
-        if (!String(scad).trim()) return false;
-        return true;
+        return Boolean(String(scad).trim());
       });
 
-      soloConScadenza.sort((a, b) => {
+      const senzaDoppioni = deduplicaScadenzePiuRecenti(soloConScadenza);
+
+      senzaDoppioni.sort((a, b) => {
         const da = parseData(a.data_fine || a.scadenza || a.data_scadenza);
         const db = parseData(b.data_fine || b.scadenza || b.data_scadenza);
         if (!da && !db) return 0;
@@ -1038,7 +1043,7 @@
         return da.getTime() - db.getTime();
       });
 
-      tutteScadenze = soloConScadenza;
+      tutteScadenze = senzaDoppioni;
       applicaFiltri();
     } catch (err) {
       console.error("Errore caricamento scadenze:", err);
