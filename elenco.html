@@ -150,6 +150,8 @@
       border-radius: 6px;
       font-size: 13px;
       display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
     .status-banner.ok {
       display: block;
@@ -244,14 +246,14 @@
 </head>
 <body>
   <div class="container">
-    <h2>📋 Lista Nominativi</h2>
+    <h2>Lista Nominativi</h2>
     <div class="badge-wrap"><span class="badge" id="badgeCount">Totale: 0</span></div>
 
     <div class="toolbar">
       <input type="text" id="search" class="search-input" list="listaNominativi" placeholder="Cerca per nome o userId..." oninput="filtra()" onchange="filtra()" />
       <datalist id="listaNominativi"></datalist>
-      <button type="button" class="btn btn-green btn-sm" onclick="nuovoNominativo()">➕ Nuovo</button>
-      <button type="button" class="btn btn-gray btn-sm" onclick="caricaContatti()">🔄 Aggiorna</button>
+      <button type="button" class="btn btn-green btn-sm" onclick="nuovoNominativo()">Nuovo</button>
+      <button type="button" class="btn btn-gray btn-sm" onclick="caricaContatti()">Aggiorna</button>
     </div>
 
     <div id="statusBanner" class="status-banner"></div>
@@ -267,7 +269,7 @@
       </div>
       <div id="dettaglioCorpo"></div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-warn btn-sm" id="btnDettaglioModifica">✏️ Modifica</button>
+        <button type="button" class="btn btn-warn btn-sm" id="btnDettaglioModifica">Modifica</button>
         <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalDettaglio')">Chiudi</button>
       </div>
     </div>
@@ -277,7 +279,7 @@
   <div id="modalModifica" class="modal-backdrop" onclick="chiudiModaleSeSfondo(event, 'modalModifica')">
     <div class="modal-box">
       <div class="modal-header">
-        <div class="modal-title">✏️ Modifica Record Nominativo</div>
+        <div class="modal-title">Modifica Record Nominativo</div>
         <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">✕</button>
       </div>
       <form id="formModificaNominativo" onsubmit="salvaModifica(event)">
@@ -288,7 +290,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">Annulla</button>
-          <button type="submit" class="btn btn-green btn-sm">💾 Salva Modifiche</button>
+          <button type="submit" class="btn btn-green btn-sm">Salva Modifiche</button>
         </div>
       </form>
     </div>
@@ -491,13 +493,13 @@
             <span>${numeroRiga}. ${safeNome}</span>
           </div>
           <div class="card-meta">
-            <strong>💶 Quota:</strong> ${safePrezzo}€ / ${safeCadenza}
+            <strong>Quota:</strong> ${safePrezzo}€ / ${safeCadenza}
           </div>
           <div class="card-actions">
-            <button type="button" class="btn btn-info btn-sm" onclick="apriNoteDettaglio(${idx})">📝 Note / Dettaglio</button>
-            <button type="button" class="btn-mod" data-action="edit" data-idx="${idx}">✏️ Modifica</button>
-            <button type="button" class="btn-del" data-action="del" data-idx="${idx}">🗑️ Cancella</button>
-            <button type="button" class="btn btn-wa btn-sm" onclick="inviaWhatsApp(${idx})">💬 WhatsApp</button>
+            <button type="button" class="btn btn-info btn-sm" onclick="apriNoteDettaglio(${idx})">Note / Dettaglio</button>
+            <button type="button" class="btn-mod" data-action="edit" data-idx="${idx}">Modifica</button>
+            <button type="button" class="btn-del" data-action="del" data-idx="${idx}">Cancella</button>
+            <button type="button" class="btn btn-wa btn-sm" onclick="inviaWhatsApp(${idx})">WhatsApp</button>
           </div>
         `;
         listaDiv.appendChild(div);
@@ -533,34 +535,85 @@
       window.location.href = `modifica.html${q ? "?" + q : ""}`;
     }
 
+    async function estraiErroreRisposta(res) {
+      const txt = await res.text().catch(() => "");
+      if (!txt) return `HTTP ${res.status}`;
+      try {
+        const j = JSON.parse(txt);
+        const msg = j?.detail || j?.error || j?.message || txt;
+        return `HTTP ${res.status}: ${typeof msg === "string" ? msg : JSON.stringify(msg)}`;
+      } catch (_) {
+        return `HTTP ${res.status}: ${txt.slice(0, 240)}`;
+      }
+    }
+
     async function cancella(id, nome, idx = -1) {
       if (!confirm(`Sei sicuro di voler cancellare definitivamente ${nome}?`)) return;
-      try {
-        const r = await fetch(buildApiUrl("/api/azione"), {
-          method: "POST",
-          headers: getAuthHeaders(),
-          body: JSON.stringify({
-            telegram_id: telegramId || undefined,
-            user_id: userIdParam || undefined,
-            nome: nomeParam || undefined,
-            dati: { azione: "cancella", id }
-          })
-        });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-
-        if (idx >= 0) {
-          contatti.splice(idx, 1);
-        } else {
-          contatti = contatti.filter((c) => String(c.id) !== String(id));
-        }
-        contatti = ordinaAlfabetico(contatti);
-        aggiornaCache(contatti);
-        popolaDatalistNominativi(contatti);
-        filtra();
-        mostraBanner(`Nominativo "${nome}" cancellato.`, true);
-      } catch (e) {
-        mostraBanner("Errore cancellazione: " + e.message, false);
+      if (id === undefined || id === null || String(id).trim() === "") {
+        mostraBanner("Errore cancellazione: ID nominativo mancante.", false);
+        return;
       }
+
+      const errori = [];
+      let cancellato = false;
+
+      // 1) Prova endpoint REST DELETE dedicati
+      for (const base of ["/api/contatti", "/api/nominativi"]) {
+        try {
+          const r = await fetch(buildApiUrl(`${base}/${encodeURIComponent(id)}`), {
+            method: "DELETE",
+            headers: getAuthHeaders()
+          });
+          if (r.ok) {
+            cancellato = true;
+            break;
+          }
+          if (r.status !== 404 && r.status !== 405) {
+            errori.push(`${base}: ${await estraiErroreRisposta(r)}`);
+          }
+        } catch (e) {
+          errori.push(`${base}: ${e.message}`);
+        }
+      }
+
+      // 2) Fallback su /api/azione se DELETE non è esposto
+      if (!cancellato) {
+        try {
+          const r = await fetch(buildApiUrl("/api/azione"), {
+            method: "POST",
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+              telegram_id: telegramId || undefined,
+              user_id: userIdParam || undefined,
+              nome: nomeParam || undefined,
+              dati: { azione: "cancella", id, nominativo: nome }
+            })
+          });
+          if (r.ok) {
+            cancellato = true;
+          } else {
+            errori.push(`/api/azione: ${await estraiErroreRisposta(r)}`);
+          }
+        } catch (e) {
+          errori.push(`/api/azione: ${e.message}`);
+        }
+      }
+
+      if (!cancellato) {
+        mostraBanner("Errore cancellazione: " + (errori.join(" | ") || "operazione non riuscita"), false);
+        return;
+      }
+
+      if (idx >= 0 && contatti[idx] && String(contatti[idx].id) === String(id)) {
+        contatti.splice(idx, 1);
+      } else {
+        contatti = contatti.filter((c) => String(c.id) !== String(id));
+      }
+      contatti = ordinaAlfabetico(contatti);
+      aggiornaCache(contatti);
+      popolaDatalistNominativi(contatti);
+      filtra();
+      mostraBanner(`Nominativo "${nome}" cancellato.`, true);
     }
 
     function filtra() {
@@ -619,7 +672,7 @@
       if (!item) return;
       idxCorrente = idx;
 
-      document.getElementById("dettaglioTitolo").textContent = `📄 Dettaglio: ${leggiNome(item)}`;
+      document.getElementById("dettaglioTitolo").textContent = `Dettaglio: ${leggiNome(item)}`;
       const corpo = document.getElementById("dettaglioCorpo");
       corpo.innerHTML = Object.entries(item).map(([k, v]) => {
         const val = v === null || v === undefined || v === "" ? "-" : String(v);
