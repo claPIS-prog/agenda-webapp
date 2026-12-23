@@ -279,15 +279,27 @@ async def _salva_rinnovo(request: Request, item_id: int | None):
 
 
 @router.get("/api/scadenze")
-def api_scadenze(request: Request):
+def api_scadenze(request: Request, giorni_max: int | None = Query(default=None)):
     get_current_user(request)
     oggi = datetime.now().date()
     conn = db_conn()
     try:
         with conn.cursor() as cur:
+            _assicura_colonne_rinnovi(cur)
             cur.execute("""
-                SELECT r.id, r.scadenza, r.orario_scadenza, r.nominativo_id, n.nominativo, r.data_operazione
-                FROM rinnovi r JOIN nominativi n ON n.id = r.nominativo_id
+                SELECT
+                    r.id,
+                    r.nominativo_id,
+                    COALESCE(n.nominativo, 'ID:' || COALESCE(r.nominativo_id::text, '?')) AS nominativo,
+                    r.data_operazione,
+                    r.scadenza,
+                    r.orario_scadenza,
+                    COALESCE(r.tipo, 'rinnovo') AS tipo,
+                    COALESCE(r.importo, 0) AS importo,
+                    COALESCE(r.note, '') AS note
+                FROM rinnovi r
+                LEFT JOIN nominativi n ON n.id = r.nominativo_id
+                WHERE r.scadenza IS NOT NULL AND TRIM(r.scadenza::text) <> ''
             """)
             rows = cur.fetchall() or []
             out = []
@@ -299,23 +311,32 @@ def api_scadenze(request: Request):
                 if not scad_date:
                     continue
                 delta = (scad_date - oggi).days
-                if delta <= 7:
-                    out.append({
-                        "id": r.get("id"),
-                        "nominativo_id": r.get("nominativo_id"),
-                        "nominativo": r.get("nominativo"),
-                        "scadenza": raw_date,
-                        "orario_scadenza": r.get("orario_scadenza", ""),
-                        "scaduta": delta < 0,
-                        "giorni": delta,
-                        "_sort_date": scad_date,
-                    })
+                if giorni_max is not None and delta > giorni_max:
+                    continue
+                out.append({
+                    "id": r.get("id"),
+                    "nominativo_id": r.get("nominativo_id"),
+                    "nominativo": r.get("nominativo"),
+                    "data_operazione": str(r.get("data_operazione") or "")[:10],
+                    "scadenza": str(raw_date)[:10],
+                    "data_fine": str(raw_date)[:10],
+                    "orario_scadenza": r.get("orario_scadenza") or "",
+                    "tipo": r.get("tipo") or "rinnovo",
+                    "importo": r.get("importo") if r.get("importo") is not None else 0,
+                    "note": r.get("note") or "",
+                    "scaduta": delta < 0,
+                    "giorni": delta,
+                    "_sort_date": scad_date,
+                })
             out.sort(key=lambda x: x["_sort_date"])
             for item in out:
                 item.pop("_sort_date", None)
             return out
     finally:
-        conn.close()
+        try:
+            conn.close()
+        except Exception:
+            pass
 
 
 @router.get("/api/rinnovi/calcoli_lista")
@@ -370,4 +391,7 @@ def api_rinnovi_calcoli_lista(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:
-        conn.close()
+        try:
+            conn.close()
+        except Exception:
+            pass
