@@ -22,6 +22,14 @@ except Exception as e:
     telegram_bot = None
     print(f"Avviso import bot: {e}")
 
+try:
+    from db import db_conn as _db_conn
+except Exception:
+    try:
+        from database import db_conn as _db_conn
+    except Exception:
+        _db_conn = None
+
 
 def _carica_router_moduli(app_instance: FastAPI) -> None:
     if not ROUTERS_DIR.is_dir():
@@ -51,7 +59,10 @@ def _carica_router_moduli(app_instance: FastAPI) -> None:
                 setattr(pkg_routers, name, submod)
 
 
-def _esegui_delete_nominativo(contatto_id: int) -> dict[str, Any]:
+def _apri_connessione_db():
+    if _db_conn is not None:
+        return _db_conn(), True
+
     db_url = os.environ.get("DATABASE_URL", "").strip()
     if not db_url:
         raise HTTPException(status_code=500, detail="DATABASE_URL non configurata")
@@ -60,18 +71,22 @@ def _esegui_delete_nominativo(contatto_id: int) -> dict[str, Any]:
         db_url = "postgresql://" + db_url[len("postgres://") :]
 
     try:
-        import psycopg
+        import psycopg2
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Driver psycopg non disponibile: {e}")
+        raise HTTPException(status_code=500, detail=f"Driver psycopg2 non disponibile: {e}")
 
+    return psycopg2.connect(db_url), False
+
+
+def _esegui_delete_nominativo(contatto_id: int) -> dict[str, Any]:
     tabelle_contatti = ("contatti", "nominativi")
     colonne_fk = ("contatto_id", "nominativo_id", "cliente_id")
 
+    conn, managed_externally = _apri_connessione_db()
     try:
-        with psycopg.connect(db_url) as conn:
-            with conn.cursor() as cur:
-                # Prova a ripulire eventuali riferimenti su tabelle figlie note se esistono
-                for tabella_figlia in ("evasioni", "pagamenti", "rinnovi"):
+        with conn.cursor() as cur:
+            for tabella_figlia in ("evasioni", "pagamenti", "rinnovi"):
+                try:
                     cur.execute(
                         """
                         SELECT column_name
@@ -82,13 +97,16 @@ def _esegui_delete_nominativo(contatto_id: int) -> dict[str, Any]:
                         """,
                         (tabella_figlia, list(colonne_fk)),
                     )
-                    cols = [r[0] for r in cur.fetchall()]
+                    cols = [r["column_name"] if isinstance(r, dict) else r[0] for r in (cur.fetchall() or [])]
                     for col in cols:
                         cur.execute(f"DELETE FROM {tabella_figlia} WHERE {col} = %s", (contatto_id,))
+                except Exception:
+                    conn.rollback()
 
-                cancellato = False
-                tabella_usata = None
-                for tabella in tabelle_contatti:
+            cancellato = False
+            tabella_usata = None
+            for tabella in tabelle_contatti:
+                try:
                     cur.execute(
                         """
                         SELECT 1
@@ -106,17 +124,29 @@ def _esegui_delete_nominativo(contatto_id: int) -> dict[str, Any]:
                         cancellato = True
                         tabella_usata = tabella
                         break
-
-                if not cancellato:
+                except Exception:
                     conn.rollback()
-                    raise HTTPException(status_code=404, detail="Nominativo non trovato")
 
-            conn.commit()
-            return {"ok": True, "id": contatto_id, "tabella": tabella_usata}
+            if not cancellato:
+                conn.rollback()
+                raise HTTPException(status_code=404, detail="Nominativo non trovato")
+
+        conn.commit()
+        return {"ok": True, "id": contatto_id, "tabella": tabella_usata}
     except HTTPException:
         raise
     except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
         raise HTTPException(status_code=400, detail=f"Errore cancellazione DB: {e}")
+    finally:
+        if not managed_externally:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
 delete_router = APIRouter()
@@ -160,8 +190,6 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Agenda WebApp", lifespan=lifespan)
 
-# Controllo accessi alle API (modalita' scelta con la variabile AUTH_MODE: off | log | enforce).
-# Va installato PRIMA del CORS, cosi' anche le risposte 401/403 portano le intestazioni CORS.
 from security import install_security  # noqa: E402
 
 install_security(app, BASE_DIR)
