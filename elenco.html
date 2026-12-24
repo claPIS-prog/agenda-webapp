@@ -541,7 +541,8 @@
       aggiornaCache(contatti);
       try {
         if (record) {
-          const serialized = JSON.stringify(record);
+          const payload = { ...record, linea_visione: leggiLineaVisione(record) };
+          const serialized = JSON.stringify(payload);
           sessionStorage.setItem("nominativo_in_modifica", serialized);
           localStorage.setItem("nominativo_in_modifica", serialized);
         }
