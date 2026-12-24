@@ -170,11 +170,22 @@
 
       <div class="row">
         <div>
+          <label for="linea_visione">Linea Visione</label>
+          <select id="linea_visione" name="linea_visione">
+            <option value="">-- Seleziona --</option>
+            <option value="Mono">Mono</option>
+            <option value="Multi">Multi</option>
+          </select>
+        </div>
+        <div>
           <label for="procuratore">Procuratore</label>
           <select id="procuratore" name="procuratore">
             <option value="">-- Seleziona --</option>
           </select>
         </div>
+      </div>
+
+      <div class="row">
         <div>
           <label for="uso_vpn">Uso VPN</label>
           <select id="uso_vpn" name="uso_vpn">
@@ -182,17 +193,18 @@
             <option value="1">Si</option>
           </select>
         </div>
-      </div>
-
-      <div class="row">
         <div>
           <label for="quale_vpn">Quale VPN</label>
           <input type="text" id="quale_vpn" name="quale_vpn" />
         </div>
+      </div>
+
+      <div class="row">
         <div>
           <label for="vpn">VPN</label>
           <input type="text" id="vpn" name="vpn" />
         </div>
+        <div></div>
       </div>
 
       <div class="row">
@@ -363,6 +375,7 @@
       "genere",
       "server",
       "reseller",
+      "linea_visione",
       "procuratore",
       "applicazione",
       "dispositivo",
@@ -526,7 +539,9 @@
       for (const field of SELECT_FIELDS) {
         const el = document.getElementById(field);
         if (el) {
-          const fallbackKeys = field === "applicazione" ? ["applicazione", "applicazioni", "apk"] : [field];
+          const fallbackKeys = field === "applicazione"
+            ? ["applicazione", "applicazioni", "apk"]
+            : (field === "linea_visione" ? ["linea_visione", "LineaVisione", "lineaVisione"] : [field]);
           ensureSelectValue(el, pick(d, fallbackKeys, ""));
         }
       }
