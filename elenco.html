@@ -283,6 +283,14 @@
         <button type="button" class="btn btn-gray btn-sm" onclick="chiudiModale('modalModifica')">✕</button>
       </div>
       <form id="formModificaNominativo" onsubmit="salvaModifica(event)">
+        <div class="field">
+          <label for="edit_linea_visione">Linea Visione</label>
+          <select id="edit_linea_visione" name="linea_visione">
+            <option value="">-- Seleziona --</option>
+            <option value="Mono">Mono</option>
+            <option value="Multi">Multi</option>
+          </select>
+        </div>
         <div id="editCampiDinamici" class="grid-2"></div>
         <div class="field" style="margin-top:10px;">
           <label for="edit_note">Note / Informazioni</label>
@@ -379,6 +387,12 @@
     function leggiNome(it) {
       if (typeof it === "string") return it;
       return it.nominativo || it.nome || it.cliente || it.user_id || "Senza nominativo";
+    }
+
+    function leggiLineaVisione(it) {
+      if (!it || typeof it !== "object") return "";
+      const v = it.linea_visione ?? it.LineaVisione ?? it.lineaVisione ?? "";
+      return String(v ?? "").trim();
     }
 
     function ordinaAlfabetico(arr) {
@@ -487,13 +501,15 @@
         const safeNome = escapeHtml(leggiNome(c));
         const safePrezzo = escapeHtml(c.prezzo ?? 0);
         const safeCadenza = escapeHtml(c.cadenza || "-");
+        const lineaVal = leggiLineaVisione(c);
+        const lineaHtml = lineaVal ? ` &nbsp;|&nbsp; <strong>Linea Visione:</strong> ${escapeHtml(lineaVal)}` : "";
 
         div.innerHTML = `
           <div class="card-top">
             <span>${numeroRiga}. ${safeNome}</span>
           </div>
           <div class="card-meta">
-            <strong>Quota:</strong> ${safePrezzo}€ / ${safeCadenza}
+            <strong>Quota:</strong> ${safePrezzo}€ / ${safeCadenza}${lineaHtml}
           </div>
           <div class="card-actions">
             <button type="button" class="btn btn-info btn-sm" onclick="apriNoteDettaglio(${idx})">Note / Dettaglio</button>
@@ -557,7 +573,6 @@
       const errori = [];
       let cancellato = false;
 
-      // 1) Prova endpoint REST DELETE dedicati
       for (const base of ["/api/contatti", "/api/nominativi"]) {
         try {
           const r = await fetch(buildApiUrl(`${base}/${encodeURIComponent(id)}`), {
@@ -576,7 +591,6 @@
         }
       }
 
-      // 2) Fallback su /api/azione se DELETE non è esposto
       if (!cancellato) {
         try {
           const r = await fetch(buildApiUrl("/api/azione"), {
@@ -674,10 +688,17 @@
 
       document.getElementById("dettaglioTitolo").textContent = `Dettaglio: ${leggiNome(item)}`;
       const corpo = document.getElementById("dettaglioCorpo");
-      corpo.innerHTML = Object.entries(item).map(([k, v]) => {
+      const entries = Object.entries(item);
+      const hasLinea = entries.some(([k]) => k === "linea_visione");
+      const rows = entries.map(([k, v]) => {
         const val = v === null || v === undefined || v === "" ? "-" : String(v);
         return `<div class="detail-row"><strong>${escapeHtml(k)}:</strong> ${escapeHtml(val)}</div>`;
-      }).join("");
+      });
+      if (!hasLinea) {
+        const lv = leggiLineaVisione(item) || "-";
+        rows.push(`<div class="detail-row"><strong>linea_visione:</strong> ${escapeHtml(lv)}</div>`);
+      }
+      corpo.innerHTML = rows.join("");
 
       document.getElementById("btnDettaglioModifica").onclick = function () {
         chiudiModale("modalDettaglio");
@@ -702,8 +723,12 @@
       }
       document.getElementById("edit_note").value = noteVal;
 
+      const selectLinea = document.getElementById("edit_linea_visione");
+      const currentLinea = leggiLineaVisione(item);
+      selectLinea.value = (currentLinea === "Mono" || currentLinea === "Multi") ? currentLinea : "";
+
       const contenitore = document.getElementById("editCampiDinamici");
-      const escluse = new Set(["id", ...campiNoteKeys]);
+      const escluse = new Set(["id", "linea_visione", ...campiNoteKeys]);
       const chiavi = Object.keys(item).filter((k) => !escluse.has(k));
 
       contenitore.innerHTML = chiavi.map((chiave) => {
@@ -728,6 +753,9 @@
       document.querySelectorAll("#editCampiDinamici input[data-campo]").forEach((inp) => {
         aggiornato[inp.getAttribute("data-campo")] = inp.value;
       });
+
+      const lineaNuova = document.getElementById("edit_linea_visione").value.trim();
+      aggiornato.linea_visione = lineaNuova;
 
       const noteNuove = document.getElementById("edit_note").value;
       if ("note" in aggiornato || !("informazioni" in aggiornato)) aggiornato.note = noteNuove;
