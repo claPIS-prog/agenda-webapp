@@ -233,6 +233,14 @@ input:checked + .slider:before {
                 </span>
                 <span>Alfabetico</span>
             </label>
+
+            <label class="toggle-item" for="toggleStorico">
+                <span class="switch">
+                    <input type="checkbox" id="toggleStorico">
+                    <span class="slider"></span>
+                </span>
+                <span>Storico</span>
+            </label>
         </div>
 
         <div class="date-filter-box" id="dateFilterBox">
@@ -353,6 +361,14 @@ function getDataOperazioneISO(rec) {
     return normalizzaDataISO(rec.data_operazione || rec.data || '');
 }
 
+function getChiaveNominativo(rec) {
+    if (rec.nominativo_id !== undefined && rec.nominativo_id !== null && String(rec.nominativo_id).trim() !== '') {
+        return `id:${String(rec.nominativo_id).trim()}`;
+    }
+    const nome = String(rec.nominativo || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    return nome ? `nome:${nome}` : `rec:${rec.id}`;
+}
+
 function ordinaPerDataOperazioneDesc(items) {
     return [...items].sort((a, b) => {
         const dA = getDataOperazioneISO(a);
@@ -381,6 +397,20 @@ function ordinaAlfabetico(items) {
     });
 }
 
+function mantieniSoloPiuRecentiPerNominativo(items) {
+    const ordinati = ordinaPerDataOperazioneDesc(items);
+    const visti = new Set();
+    const unici = [];
+
+    for (const r of ordinati) {
+        const chiave = getChiaveNominativo(r);
+        if (visti.has(chiave)) continue;
+        visti.add(chiave);
+        unici.push(r);
+    }
+    return unici;
+}
+
 function aggiornaVisibilitaDataToggle() {
     const attivo = document.getElementById('toggleDataOperazione').checked;
     const box = document.getElementById('dateFilterBox');
@@ -396,6 +426,7 @@ function applicaFiltriEOrdine() {
     const selectedNome = document.getElementById('searchSelect').value;
     const dataToggleAttivo = document.getElementById('toggleDataOperazione').checked;
     const alfabeticoAttivo = document.getElementById('toggleAlfabetico').checked;
+    const storicoAttivo = document.getElementById('toggleStorico').checked;
     const selectedData = dataToggleAttivo ? normalizzaDataISO(document.getElementById('filterDataOperazione').value) : '';
 
     let filtrati = rinnovi.filter(r => {
@@ -411,9 +442,15 @@ function applicaFiltriEOrdine() {
         return true;
     });
 
+    if (!storicoAttivo) {
+        filtrati = mantieniSoloPiuRecentiPerNominativo(filtrati);
+    } else {
+        filtrati = ordinaPerDataOperazioneDesc(filtrati);
+    }
+
     if (alfabeticoAttivo) {
         filtrati = ordinaAlfabetico(filtrati);
-    } else if (dataToggleAttivo) {
+    } else {
         filtrati = ordinaPerDataOperazioneDesc(filtrati);
     }
 
@@ -424,6 +461,7 @@ function resetFiltri() {
     document.getElementById('searchSelect').value = '';
     document.getElementById('toggleDataOperazione').checked = false;
     document.getElementById('toggleAlfabetico').checked = false;
+    document.getElementById('toggleStorico').checked = false;
     document.getElementById('filterDataOperazione').value = '';
     aggiornaVisibilitaDataToggle();
     applicaFiltriEOrdine();
@@ -502,7 +540,9 @@ function popolaSelectRicerca() {
 
 function renderLista(items) {
     const container = document.getElementById('listContainer');
-    document.getElementById('total-badge').textContent = 'Rinnovi: ' + items.length;
+    const storicoAttivo = document.getElementById('toggleStorico').checked;
+    const etichetta = storicoAttivo ? 'Storico rinnovi: ' : 'Rinnovi: ';
+    document.getElementById('total-badge').textContent = etichetta + items.length;
     container.innerHTML = '';
 
     if (items.length === 0) {
@@ -721,6 +761,7 @@ document.getElementById('toggleDataOperazione').addEventListener('change', () =>
     applicaFiltriEOrdine();
 });
 document.getElementById('toggleAlfabetico').addEventListener('change', applicaFiltriEOrdine);
+document.getElementById('toggleStorico').addEventListener('change', applicaFiltriEOrdine);
 document.getElementById('filterDataOperazione').addEventListener('change', applicaFiltriEOrdine);
 
 document.querySelectorAll('.modal-overlay').forEach(overlay => {
